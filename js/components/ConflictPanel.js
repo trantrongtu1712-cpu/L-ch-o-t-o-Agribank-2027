@@ -48,7 +48,10 @@ export function ConflictPanel({
   const physicalLocations = locations.filter((l) => !l.isOnline);
 
   return html`
-    <aside className="no-print w-[320px] xl:w-[355px] shrink-0 bg-white border border-slate-200/90 rounded-xl shadow-sm flex flex-col overflow-hidden">
+    <div className="no-print fixed inset-0 z-[115] bg-slate-900/45 backdrop-blur-[1px] flex justify-end lg:static lg:inset-auto lg:z-auto lg:bg-transparent lg:backdrop-blur-none">
+      <!-- Tap backdrop to close on mobile -->
+      <div onClick=${onClose} className="flex-1 lg:hidden"></div>
+      <aside className="w-[min(360px,90vw)] lg:w-[320px] xl:w-[355px] h-full shrink-0 bg-white border-l lg:border border-slate-200/90 lg:rounded-xl shadow-2xl lg:shadow-sm flex flex-col overflow-hidden">
       <!-- Header -->
       <div className="px-3.5 py-2.5 bg-gradient-to-r from-red-50 via-amber-50/40 to-white border-b border-slate-200 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -407,6 +410,7 @@ export function ConflictPanel({
             </div>
           </div>
         `}
-    </aside>
+      </aside>
+    </div>
   `;
 }

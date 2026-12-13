@@ -106,7 +106,9 @@ function App() {
   const [disabledAudienceSections, setDisabledAudienceSections] = useState(boot.disabledAudienceSections);
 
   const [zoomKey, setZoomKey] = useState('standard');
-  const [isConflictPanelOpen, setIsConflictPanelOpen] = useState(true);
+  const [isConflictPanelOpen, setIsConflictPanelOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [conflictPanelTab, setConflictPanelTab] = useState('venue'); // 'venue' | 'audience' | 'settings'
   const [highlightedClassIds, setHighlightedClassIds] = useState(() => new Set());
   const [editingState, setEditingState] = useState(null);
@@ -314,6 +316,11 @@ function App() {
 
         container.scrollTo({ left: targetX, top: targetY, behavior: 'smooth' });
       });
+
+      // On mobile/tablet overlay, close the conflict drawer after jumping so the highlighted bar is visible immediately
+      if (window.innerWidth < 1024) {
+        setIsConflictPanelOpen(false);
+      }
     },
     [filters, zoomKey]
   );
@@ -464,7 +471,7 @@ function App() {
   }, [classes, locations, holidays, programCodes, conflictReport, showToast]);
 
   return html`
-    <div className="h-screen w-screen flex flex-col bg-[#F8FAFC] overflow-hidden print-expand">
+    <div className="min-h-[100dvh] lg:h-screen w-full flex flex-col bg-[#F8FAFC] lg:overflow-hidden print-expand">
       <!-- Print-only Header Banner -->
       <div className="print-only px-4 py-2 border-b-2 border-[#AE1C3F] mb-2">
         <div className="flex items-center justify-between">
@@ -550,7 +557,7 @@ function App() {
       />
 
       <!-- Main Workspace: Interactive Gantt Matrix + 3-Tab Conflict Panel -->
-      <main className="flex-1 min-h-0 px-4 pb-3 flex gap-3 overflow-hidden print-expand">
+      <main className="flex-1 lg:min-h-0 px-3 sm:px-4 pb-3 flex gap-3 lg:overflow-hidden print-expand">
         <${TimelineMatrix}
           classes=${visibleClasses}
           allClasses=${classes}

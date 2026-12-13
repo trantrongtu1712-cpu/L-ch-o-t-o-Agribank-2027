@@ -30,7 +30,8 @@ import {
 const { useState, useMemo, useRef, useEffect, useCallback } = window.React;
 const html = window.htm.bind(window.React.createElement);
 
-const LEFT_COL_WIDTH = 186;
+const DESKTOP_LEFT_COL_WIDTH = 186;
+const MOBILE_LEFT_COL_WIDTH = 114;
 const LANE_HEIGHT = 28;
 const LANE_GAP = 4;
 const ROW_PAD_Y = 6;
@@ -69,6 +70,17 @@ export function TimelineMatrix({
   locationThresholds,
   defaultThreshold,
 }) {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 640);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const LEFT_COL_WIDTH = isMobile ? MOBILE_LEFT_COL_WIDTH : DESKTOP_LEFT_COL_WIDTH;
+
   const calendar = useMemo(() => buildCalendar2027(holidays), [holidays]);
   const zoomPreset = ZOOM_PRESETS[zoomKey] || ZOOM_PRESETS.standard;
   const dayWidth = zoomPreset.dayWidth;
@@ -147,6 +159,8 @@ export function TimelineMatrix({
   const bodyRowsRef = useRef(null);
 
   const startInteraction = useCallback((e, cls, mode) => {
+    // On touchscreens (iPhone/iPad), let native finger swipes scroll smoothly; tap opens Edit Modal via onClick
+    if (e.pointerType === 'touch') return;
     if (e.button !== 0) return;
     e.stopPropagation();
     setTooltip(null);
@@ -275,7 +289,7 @@ export function TimelineMatrix({
       : null;
 
   return html`
-    <div className="relative flex-1 min-h-0 bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden flex flex-col">
+    <div className="relative h-[68dvh] min-h-[420px] lg:h-auto lg:flex-1 lg:min-h-0 bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden flex flex-col">
       <!-- Scrollable Gantt Viewport -->
       <div
         ref=${scrollContainerRef}
@@ -289,19 +303,19 @@ export function TimelineMatrix({
             <!-- Top-left corner sticky cell -->
             <div
               style=${{ width: `${LEFT_COL_WIDTH}px`, minWidth: `${LEFT_COL_WIDTH}px` }}
-              className="sticky left-0 z-40 bg-slate-50 border-r border-slate-300 sticky-left-shadow px-3 py-2 flex flex-col justify-between"
+              className="sticky left-0 z-40 bg-slate-50 border-r border-slate-300 sticky-left-shadow px-2 sm:px-3 py-1.5 sm:py-2 flex flex-col justify-between"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#AE1C3F]">
-                  Địa điểm tổ chức
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#AE1C3F] truncate">
+                  ${isMobile ? 'Địa điểm' : 'Địa điểm tổ chức'}
                 </span>
-                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600 tabular-nums">
+                <span className="hidden sm:inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600 tabular-nums">
                   ${locations.length} điểm
                 </span>
               </div>
-              <div className="text-[10px] text-slate-500 flex items-center justify-between mt-1">
-                <span>${showDays ? 'Chế độ chi tiết ngày' : 'Chế độ theo tuần'}</span>
-                <span className="text-[#007A33] font-bold tabular-nums">${classes.length} lớp</span>
+              <div className="text-[9.5px] sm:text-[10px] text-slate-500 flex items-center justify-between mt-1">
+                <span className="truncate">${showDays ? 'Theo ngày' : 'Theo tuần'}</span>
+                <span className="text-[#007A33] font-bold tabular-nums shrink-0">${classes.length}</span>
               </div>
             </div>
 
@@ -464,7 +478,7 @@ export function TimelineMatrix({
                   <!-- Sticky Left Location Cell -->
                   <div
                     style=${{ width: `${LEFT_COL_WIDTH}px`, minWidth: `${LEFT_COL_WIDTH}px` }}
-                    className=${`sticky left-0 z-20 border-r border-slate-300 sticky-left-shadow px-3 py-1.5 flex flex-col justify-center ${
+                    className=${`sticky left-0 z-20 border-r border-slate-300 sticky-left-shadow px-2 sm:px-3 py-1.5 flex flex-col justify-center ${
                       hasConflict
                         ? 'conflict-location-cell'
                         : loc.isOnline
@@ -472,13 +486,13 @@ export function TimelineMatrix({
                         : 'bg-white'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[10px] font-bold text-slate-400 tabular-nums w-4 shrink-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <span className="hidden sm:inline text-[10px] font-bold text-slate-400 tabular-nums w-4 shrink-0">
                           ${String(row.index).padStart(2, '0')}
                         </span>
                         <span
-                          className=${`text-[12px] font-bold truncate ${
+                          className=${`text-[11px] sm:text-[12px] font-bold truncate ${
                             hasConflict ? 'text-red-800' : loc.isOnline ? 'text-sky-900' : 'text-slate-800'
                           }`}
                           title=${loc.id}
@@ -486,13 +500,13 @@ export function TimelineMatrix({
                           ${loc.id}
                         </span>
                       </div>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 tabular-nums shrink-0 border border-slate-200/80">
+                      <span className="text-[9.5px] sm:text-[10px] font-bold px-1 sm:px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 tabular-nums shrink-0 border border-slate-200/80">
                         ${row.visibleCount}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-1 mt-0.5 pl-5">
-                      <span className="text-[10px] font-medium text-slate-500 truncate">
+                    <div className="flex items-center justify-between gap-1 mt-0.5 sm:pl-5">
+                      <span className="text-[9.5px] sm:text-[10px] font-medium text-slate-500 truncate">
                         ${loc.region}
                         ${!loc.isOnline && row.threshold !== defaultThreshold
                           ? ` • ≥${row.threshold}`
@@ -500,8 +514,8 @@ export function TimelineMatrix({
                       </span>
                       ${hasConflict &&
                         html`
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-red-100 text-red-700 border border-red-200 tabular-nums shrink-0">
-                            ⚠️ ${row.conflictCount}
+                          <span className="inline-flex items-center gap-0.5 text-[9.5px] sm:text-[10px] font-bold px-1 sm:px-1.5 py-0.2 rounded-full bg-red-100 text-red-700 border border-red-200 tabular-nums shrink-0">
+                            ⚠️${row.conflictCount}
                           </span>
                         `}
                     </div>
@@ -592,6 +606,13 @@ export function TimelineMatrix({
                           key=${cls.id}
                           data-class-id=${cls.id}
                           onPointerDown=${(e) => startInteraction(e, cls, 'move')}
+                          onClick=${(e) => {
+                            // Touch devices open the Detail/Edit modal on clean tap
+                            if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+                              e.stopPropagation();
+                              onClassClick(cls);
+                            }
+                          }}
                           onMouseEnter=${(e) => {
                             if (dragRef.current) return;
                             setTooltip({ cls, x: e.clientX, y: e.clientY });

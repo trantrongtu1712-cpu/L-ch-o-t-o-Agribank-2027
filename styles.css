@@ -22,7 +22,27 @@ body {
   font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--bg-page);
   margin: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (min-width: 1024px) {
+  body {
+    overflow: hidden;
+  }
+}
+
+.timeline-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .tabular-nums {
@@ -70,8 +90,19 @@ body {
 /* Event bar interactive polish */
 .event-bar {
   user-select: none;
+  -webkit-user-select: none;
   touch-action: none;
   transition: box-shadow 140ms ease, transform 120ms ease, filter 120ms ease;
+}
+
+/* On touchscreens (iPhone/iPad), allow natural finger scrolling over bars; tap opens edit modal */
+@media (hover: none) and (pointer: coarse) {
+  .event-bar {
+    touch-action: pan-x pan-y;
+  }
+  .resize-handle {
+    display: none;
+  }
 }
 
 .event-bar:hover {

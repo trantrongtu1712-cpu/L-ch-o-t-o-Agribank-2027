@@ -6,6 +6,7 @@ import { Icon } from './Icons.js';
 import { AUDIENCE_SECTION_LIST, GROUP_META } from '../utils/scheduler.js';
 import { ZOOM_PRESETS } from './TimelineMatrix.js';
 
+const { useState } = window.React;
 const html = window.htm.bind(window.React.createElement);
 
 export function FilterBar({
@@ -19,24 +20,28 @@ export function FilterBar({
   onChangeZoom,
   onScrollToMonth,
 }) {
-  const hasActiveFilter =
-    filters.search ||
-    filters.period !== 'ALL' ||
-    filters.location !== 'ALL' ||
-    filters.section !== 'ALL' ||
-    filters.group !== 'ALL' ||
-    filters.mode !== 'ALL' ||
-    filters.onlyConflictLocations ||
-    filters.onlyAudienceConflicts ||
-    filters.onlyModified;
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const activeFilterCount = [
+    filters.period !== 'ALL',
+    filters.location !== 'ALL',
+    filters.section !== 'ALL',
+    filters.group !== 'ALL',
+    filters.mode !== 'ALL',
+    filters.onlyConflictLocations,
+    filters.onlyAudienceConflicts,
+    filters.onlyModified,
+  ].filter(Boolean).length;
+
+  const hasActiveFilter = Boolean(filters.search) || activeFilterCount > 0;
 
   const setF = (patch) => onChangeFilters({ ...filters, ...patch });
 
   return html`
-    <section className="no-print px-4 pb-2 shrink-0">
-      <div className="bg-white rounded-xl border border-slate-200/90 px-3 py-1.5 shadow-2xs flex flex-wrap items-center gap-1.5">
+    <section className="no-print px-3 sm:px-4 pb-2 shrink-0">
+      <div className="bg-white rounded-xl border border-slate-200/90 px-2.5 sm:px-3 py-1.5 shadow-2xs flex flex-wrap items-center gap-1.5">
         <!-- Search box -->
-        <div className="relative flex-1 min-w-[180px] max-w-[240px]">
+        <div className="relative flex-1 min-w-[140px] sm:min-w-[180px] sm:max-w-[240px]">
           <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
             <${Icon.Search} className="w-3.5 h-3.5" />
           </span>
@@ -44,7 +49,7 @@ export function FilterBar({
             type="text"
             value=${filters.search}
             onInput=${(e) => setF({ search: e.target.value })}
-            placeholder="Tìm mã lớp, tên chương trình..."
+            placeholder="Tìm mã lớp, tên..."
             className="w-full pl-8 pr-6 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#AE1C3F] focus:ring-2 focus:ring-[#AE1C3F]/15 transition"
           />
           ${filters.search &&
@@ -57,6 +62,22 @@ export function FilterBar({
               </button>
             `}
         </div>
+
+        <!-- Mobile Filter Expand Button -->
+        <button
+          onClick=${() => setMobileFiltersOpen((v) => !v)}
+          className=${`md:hidden px-2.5 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1 transition ${
+            mobileFiltersOpen || activeFilterCount > 0
+              ? 'bg-rose-50 text-[#AE1C3F] border-[#AE1C3F]/40'
+              : 'bg-slate-50 text-slate-700 border-slate-200'
+          }`}
+        >
+          <${Icon.Sliders} className="w-3.5 h-3.5" />
+          <span>Lọc${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+        </button>
+
+        <!-- Collapsible Filters Container on Mobile, Always Inline on Desktop -->
+        <div className=${`${mobileFiltersOpen ? 'flex' : 'hidden'} md:flex flex-wrap items-center gap-1.5 w-full md:w-auto`}>
 
         <!-- Month / Quarter Filter -->
         <select
@@ -188,18 +209,19 @@ export function FilterBar({
               Xóa lọc
             </button>
           `}
+        </div>
 
         <!-- Right side: Zoom Presets (Weekly -> Daily!) -->
-        <div className="ml-auto flex items-center gap-1.5 flex-wrap">
+        <div className="ml-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
           <div
-            className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11.5px]"
+            className="shrink-0 flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11.5px] whitespace-nowrap"
             title="Ngưỡng mặc định số lớp cùng ngày tại 1 địa điểm"
           >
             <span className="text-slate-500 font-medium">Ngưỡng:</span>
             <select
               value=${defaultThreshold}
               onChange=${(e) => onChangeDefaultThreshold(Number(e.target.value))}
-              className="bg-transparent font-bold text-[#AE1C3F] focus:outline-none cursor-pointer"
+              className="bg-transparent font-bold text-[#AE1C3F] focus:outline-none cursor-pointer whitespace-nowrap"
             >
               <option value=${2}>≥ 2 lớp</option>
               <option value=${3}>≥ 3 lớp</option>
@@ -208,7 +230,7 @@ export function FilterBar({
           </div>
 
           <div
-            className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200"
+            className="shrink-0 flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200"
             title="Phóng to sang 'Theo ngày' hoặc 'Chi tiết ngày' để xem lịch từng ngày cụ thể"
           >
             ${Object.values(ZOOM_PRESETS).map(

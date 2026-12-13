@@ -52,20 +52,20 @@ export function Header({
 
   return html`
     <header className="no-print bg-gradient-to-r from-[#8E1432] via-[#AE1C3F] to-[#9E1B34] text-white shadow-md border-b-2 border-[#D4AF37]/80 shrink-0 z-40">
-      <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-3 sm:px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <!-- Brand & Title -->
-        <div className="flex items-center gap-4 min-w-0">
+        <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
           <${AgribankLogo} />
           <div className="hidden lg:block h-8 w-px bg-white/20"></div>
-          <div className="min-w-0">
-            <h1 className="font-display font-extrabold text-[15px] xl:text-[16.5px] tracking-tight text-white leading-tight truncate">
+          <div className="min-w-0 hidden sm:block">
+            <h1 className="font-display font-extrabold text-[13.5px] lg:text-[15px] xl:text-[16.5px] tracking-tight text-white leading-tight truncate">
               HỆ THỐNG ĐIỀU PHỐI LỊCH TRIỂN KHAI KẾ HOẠCH ĐÀO TẠO NĂM 2027
             </h1>
             <div className="flex items-center gap-2 text-[11px] text-rose-100/90 mt-0.5">
-              <span>Bảng lịch tương tác Gantt Matrix • Kéo-thả điều phối & Cảnh báo xung đột</span>
+              <span className="truncate">Bảng lịch tương tác Gantt Matrix • Kéo-thả điều phối & Cảnh báo xung đột</span>
               ${lastSavedAt &&
                 html`
-                  <span className="hidden xl:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#007A33]/70 text-emerald-100 text-[10px] font-semibold border border-emerald-400/30">
+                  <span className="hidden xl:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#007A33]/70 text-emerald-100 text-[10px] font-semibold border border-emerald-400/30 shrink-0">
                     <${Icon.CheckCircle} className="w-3 h-3" />
                     Đã lưu nháp lúc ${lastSavedAt}
                   </span>
@@ -74,8 +74,13 @@ export function Header({
           </div>
         </div>
 
-        <!-- Action Controls -->
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <!-- Mobile compact subtitle -->
+        <div className="w-full sm:hidden text-[11.5px] font-bold text-rose-50 leading-snug -mt-1">
+          ĐIỀU PHỐI LỊCH KẾ HOẠCH ĐÀO TẠO NĂM 2027
+        </div>
+
+        <!-- Action Controls (horizontally scrollable on narrow iPhones so buttons never break layout) -->
+        <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
           <!-- Undo / Redo / Reset -->
           <div className="flex items-center bg-black/20 rounded-lg p-0.5 border border-white/15">
             <button
@@ -113,7 +118,7 @@ export function Header({
           <button
             onClick=${onSaveDraft}
             title="Lưu nháp phương án sắp xếp vào trình duyệt (LocalStorage)"
-            className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#007A33] hover:bg-[#006329] text-white border border-emerald-400/40 shadow-sm flex items-center gap-1.5 transition"
+            className="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#007A33] hover:bg-[#006329] text-white border border-emerald-400/40 shadow-sm flex items-center gap-1.5 transition whitespace-nowrap"
           >
             <${Icon.Save} className="w-3.5 h-3.5" />
             <span>Lưu nháp</span>
@@ -123,7 +128,7 @@ export function Header({
           <button
             onClick=${onAddNewClass}
             title="Thêm lớp đào tạo mới / phát sinh ngoài kế hoạch"
-            className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center gap-1 transition"
+            className="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center gap-1 transition whitespace-nowrap"
           >
             <${Icon.Plus} className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Thêm lớp</span>
@@ -140,26 +145,27 @@ export function Header({
           <button
             onClick=${() => fileInputRef.current && fileInputRef.current.click()}
             title="Tải lên file Excel kế hoạch mới (.xlsx, .xls)"
-            className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center gap-1.5 transition"
+            className="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center gap-1.5 transition whitespace-nowrap"
           >
             <${Icon.Upload} className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Tải lên Excel</span>
           </button>
 
           <!-- Export Excel Dropdown (2 Modes) -->
-          <div ref=${exportMenuRef} className="relative">
+          <div ref=${exportMenuRef} className="relative shrink-0">
             <button
               onClick=${() => setExportMenuOpen((v) => !v)}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#AE1C3F] hover:bg-rose-50 shadow-sm flex items-center gap-1.5 transition"
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#AE1C3F] hover:bg-rose-50 shadow-sm flex items-center gap-1 transition whitespace-nowrap"
             >
               <${Icon.Download} className="w-3.5 h-3.5" />
-              <span>Xuất Excel</span>
+              <span>Xuất</span>
+              <span className="hidden sm:inline">Excel</span>
               <${Icon.ChevronDown} className="w-3.5 h-3.5" />
             </button>
 
             ${exportMenuOpen &&
               html`
-                <div className="absolute right-0 mt-1.5 w-80 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+                <div className="fixed sm:absolute right-3 sm:right-0 top-24 sm:top-auto mt-1.5 w-[min(320px,calc(100vw-24px))] bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-[130]">
                   <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Chọn chế độ xuất Excel (.xlsx)
                   </div>
@@ -210,7 +216,7 @@ export function Header({
           <!-- Conflict Panel Toggle Button -->
           <button
             onClick=${onToggleConflictPanel}
-            className=${`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition border shadow-sm ${
+            className=${`shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition border shadow-sm whitespace-nowrap ${
               venueConflictCount + audienceConflictCount > 0
                 ? isConflictPanelOpen
                   ? 'bg-amber-300 text-red-950 border-amber-200'
@@ -221,8 +227,8 @@ export function Header({
             <${Icon.AlertTriangle} className="w-3.5 h-3.5" />
             <span className="tabular-nums">
               ${venueConflictCount + audienceConflictCount > 0
-                ? `Xung đột (${venueConflictCount} điểm • ${audienceConflictCount} ĐT)`
-                : 'Không xung đột'}
+                ? `${venueConflictCount} điểm • ${audienceConflictCount} ĐT`
+                : 'Hợp lệ'}
             </span>
           </button>
         </div>

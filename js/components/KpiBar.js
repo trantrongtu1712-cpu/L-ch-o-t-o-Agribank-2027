@@ -16,10 +16,10 @@ export function KpiBar({
   onJumpPeakMonth,
 }) {
   return html`
-    <section className="no-print px-4 pt-2 pb-1.5 shrink-0">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
+    <section className="no-print px-3 sm:px-4 pt-2 pb-1.5 shrink-0">
+      <div className="flex lg:grid lg:grid-cols-5 gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
         <!-- KPI 1: Tổng số lớp -->
-        <div className="bg-white rounded-xl border border-slate-200/90 px-3 py-2 shadow-2xs flex items-center justify-between gap-2">
+        <div className="min-w-[185px] lg:min-w-0 shrink-0 bg-white rounded-xl border border-slate-200/90 px-3 py-2 shadow-2xs flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate">
               Tổng số lớp 2027
@@ -36,7 +36,7 @@ export function KpiBar({
         </div>
 
         <!-- KPI 2: Địa điểm tổ chức -->
-        <div className="bg-white rounded-xl border border-slate-200/90 px-3 py-2 shadow-2xs flex items-center justify-between gap-2">
+        <div className="min-w-[155px] lg:min-w-0 shrink-0 bg-white rounded-xl border border-slate-200/90 px-3 py-2 shadow-2xs flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate">
               Địa điểm tổ chức
@@ -55,7 +55,7 @@ export function KpiBar({
         <button
           onClick=${() => onJumpPeakMonth(kpis.peakMonth)}
           title="Bấm để cuộn tới tháng cao điểm nhất"
-          className="text-left bg-white hover:bg-amber-50/40 rounded-xl border border-slate-200/90 px-3 py-2 shadow-2xs flex items-center justify-between gap-2 transition"
+          className="min-w-[175px] lg:min-w-0 shrink-0 text-left bg-white hover:bg-amber-50/40 rounded-xl border border-slate-200/90 px-3 py-2 shadow-2xs flex items-center justify-between gap-2 transition"
         >
           <div className="min-w-0">
             <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate">
@@ -77,7 +77,7 @@ export function KpiBar({
 
         <!-- KPI 4: Dual Conflict Card (Địa điểm + Đối tượng) -->
         <div
-          className=${`rounded-xl border px-3 py-2 shadow-2xs flex items-center justify-between gap-2 ${
+          className=${`min-w-[215px] lg:min-w-0 shrink-0 rounded-xl border px-3 py-2 shadow-2xs flex items-center justify-between gap-2 ${
             kpis.totalConflictCount > 0
               ? 'bg-red-50/75 border-red-200'
               : 'bg-emerald-50/80 border-emerald-200'
@@ -116,7 +116,7 @@ export function KpiBar({
         <button
           onClick=${onFilterModified}
           title="Bấm để bật/tắt lọc các lớp đã điều chỉnh"
-          className="col-span-2 lg:col-span-1 text-left bg-white hover:bg-sky-50/40 rounded-xl border border-slate-200/90 px-3 py-2 shadow-2xs flex items-center justify-between gap-2 transition"
+          className="min-w-[155px] lg:min-w-0 shrink-0 text-left bg-white hover:bg-sky-50/40 rounded-xl border border-slate-200/90 px-3 py-2 shadow-2xs flex items-center justify-between gap-2 transition"
         >
           <div className="min-w-0">
             <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate">
@@ -135,9 +135,9 @@ export function KpiBar({
         </button>
       </div>
 
-      <!-- Interactive Audience Group Color Legend (Click any pill to filter!) -->
+      <!-- Interactive Audience Group Color Legend (Single-row swipeable on mobile, wrapped on desktop) -->
       <div className="mt-1.5 flex items-center justify-between gap-2 bg-white/80 border border-slate-200/70 rounded-lg px-2.5 py-1.5">
-        <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 flex-nowrap lg:flex-wrap overflow-x-auto no-scrollbar flex-1 min-w-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-0.5 shrink-0">
             Màu đối tượng:
           </span>
@@ -148,7 +148,7 @@ export function KpiBar({
                 key=${sec.key}
                 onClick=${() => onSelectSection(active ? 'ALL' : sec.key)}
                 title=${`${sec.label} (Bấm để lọc nhanh nhóm này)`}
-                className=${`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-semibold transition border ${
+                className=${`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-semibold transition border ${
                   active
                     ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
                     : selectedSection !== 'ALL'

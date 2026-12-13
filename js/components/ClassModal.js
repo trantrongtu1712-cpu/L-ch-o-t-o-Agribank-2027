@@ -144,7 +144,7 @@ export function ClassModal({
   return html`
     <div
       onClick=${onClose}
-      className="no-print fixed inset-0 z-[120] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="no-print fixed inset-0 z-[120] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
     >
       <div
         onClick=${(e) => e.stopPropagation()}
