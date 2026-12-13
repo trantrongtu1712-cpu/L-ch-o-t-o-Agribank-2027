@@ -29,7 +29,7 @@ import {
 const { useState, useMemo, useRef, useEffect, useCallback } = window.React;
 const html = window.htm.bind(window.React.createElement);
 
-const STORAGE_KEY = 'agribank_kh2027_schedule_draft_v2';
+const STORAGE_KEY = 'agribank_kh2027_schedule_draft_30_11_v3';
 
 const DEFAULT_FILTERS = {
   search: '',
@@ -438,7 +438,7 @@ function App() {
   }, [classes, locations, defaultThreshold, locationThresholds, audienceThreshold, includeOnlineInAudience, disabledAudienceSections, showToast]);
 
   const handleReset = useCallback(() => {
-    if (!window.confirm('Khôi phục toàn bộ 412 lớp về lịch gốc ban đầu (xóa các thay đổi hiện tại)?')) return;
+    if (!window.confirm(`Khôi phục toàn bộ ${initialData.classes.length} lớp về lịch gốc (bản 30.11)?`)) return;
     localStorage.removeItem(STORAGE_KEY);
     setLastSavedAt(null);
     setLocations(initialData.locations);

@@ -121,7 +121,7 @@ export function FilterBar({
           onChange=${(e) => setF({ section: e.target.value })}
           className="px-2 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#AE1C3F] max-w-[185px]"
         >
-          <option value="ALL">Mọi đối tượng (I–XV)</option>
+          <option value="ALL">Mọi đối tượng (I–XVII)</option>
           ${AUDIENCE_SECTION_LIST.map((sec) => html`<option key=${sec.key} value=${sec.key}>${sec.label}</option>`)}
         </select>
 

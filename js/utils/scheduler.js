@@ -164,6 +164,26 @@ export const AUDIENCE_SECTIONS = {
     text: '#FFFFFF',
     defaultCheckConflict: true,
   },
+  XVI: {
+    key: 'XVI',
+    short: 'TT Tự chọn',
+    label: 'XVI. Chương trình trực tuyến tự chọn',
+    category: 'Trực tuyến',
+    bg: '#9333EA',
+    border: '#7E22CE',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  XVII: {
+    key: 'XVII',
+    short: 'Chuyển giao ĐV',
+    label: 'XVII. Chuyển giao đơn vị tự đào tạo',
+    category: 'Chuyển giao',
+    bg: '#475569',
+    border: '#334155',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
 };
 
 export const AUDIENCE_SECTION_LIST = Object.values(AUDIENCE_SECTIONS);
