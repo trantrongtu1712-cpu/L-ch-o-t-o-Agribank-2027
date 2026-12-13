@@ -810,6 +810,24 @@ function ClassTooltip({ tooltip, conflictReport, holidays }) {
           ${cls.hp && html`<span className="ml-1 text-[#AE1C3F]">(${cls.hp})</span>`}
         </div>
 
+        <!-- Tổ được giao nhiệm vụ (Tổ 01–07 hoặc 100% Giảng viên Agribank) -->
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/90">
+          <span className="text-[11px] font-semibold text-slate-500 shrink-0">Đơn vị / Tổ phụ trách:</span>
+          ${(cls.assignedTeam || '100% Giảng viên Agribank').startsWith('Tổ')
+            ? html`
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#AE1C3F]/10 text-[#AE1C3F] border border-[#AE1C3F]/30 font-extrabold text-[11px]">
+                  <span>🏷️</span>
+                  <span>${cls.assignedTeam}</span>
+                </span>
+              `
+            : html`
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-[#007A33] border border-emerald-300 font-extrabold text-[11px]">
+                  <span>🏦</span>
+                  <span>${cls.assignedTeam || '100% Giảng viên Agribank'}</span>
+                </span>
+              `}
+        </div>
+
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11.5px] text-slate-600 pt-1 border-t border-slate-100">
           <div>
             <span className="text-slate-400">Thời gian:</span>

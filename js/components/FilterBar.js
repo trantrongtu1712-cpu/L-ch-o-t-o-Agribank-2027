@@ -26,6 +26,7 @@ export function FilterBar({
     filters.period !== 'ALL',
     filters.location !== 'ALL',
     filters.section !== 'ALL',
+    filters.team !== 'ALL',
     filters.group !== 'ALL',
     filters.mode !== 'ALL',
     filters.onlyConflictLocations,
@@ -122,6 +123,23 @@ export function FilterBar({
         >
           <option value="ALL">Mọi đối tượng (I–XV)</option>
           ${AUDIENCE_SECTION_LIST.map((sec) => html`<option key=${sec.key} value=${sec.key}>${sec.label}</option>`)}
+        </select>
+
+        <!-- Assigned Team Filter (Tổ 01–07 / 100% GV Agribank) -->
+        <select
+          value=${filters.team}
+          onChange=${(e) => setF({ team: e.target.value })}
+          className="px-2 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#AE1C3F]"
+        >
+          <option value="ALL">Mọi Tổ phụ trách</option>
+          <option value="Tổ 01">Tổ 01</option>
+          <option value="Tổ 02">Tổ 02</option>
+          <option value="Tổ 03">Tổ 03</option>
+          <option value="Tổ 04">Tổ 04</option>
+          <option value="Tổ 05">Tổ 05</option>
+          <option value="Tổ 06">Tổ 06</option>
+          <option value="Tổ 07">Tổ 07</option>
+          <option value="100% Giảng viên Agribank">100% GV Agribank</option>
         </select>
 
         <!-- Group A/B/C/D Filter -->

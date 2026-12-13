@@ -36,6 +36,7 @@ const DEFAULT_FILTERS = {
   period: 'ALL',
   location: 'ALL',
   section: 'ALL',
+  team: 'ALL',
   group: 'ALL',
   mode: 'ALL',
   onlyConflictLocations: false,
@@ -58,8 +59,16 @@ function App() {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.classes) && parsed.classes.length > 0) {
+          // Backfill assignedTeam from latest initialData if restoring an older draft
+          const teamById = new Map(initialData.classes.map((c) => [c.id, c.assignedTeam]));
+          const teamByProg = new Map(initialData.classes.map((c) => [c.programCode, c.assignedTeam]));
+          const hydratedClasses = parsed.classes.map((c) => ({
+            ...c,
+            assignedTeam:
+              c.assignedTeam || teamById.get(c.id) || teamByProg.get(c.programCode) || '100% Giảng viên Agribank',
+          }));
           return {
-            classes: parsed.classes,
+            classes: hydratedClasses,
             locations: parsed.locations || initialData.locations,
             defaultThreshold: parsed.defaultThreshold || 2,
             locationThresholds: parsed.locationThresholds || {},
@@ -209,6 +218,7 @@ function App() {
       if (!filters.showOnline && onlineSet.has(cls.location)) return false;
       if (filters.location !== 'ALL' && cls.location !== filters.location) return false;
       if (filters.section !== 'ALL' && cls.section !== filters.section) return false;
+      if (filters.team !== 'ALL' && (cls.assignedTeam || '100% Giảng viên Agribank') !== filters.team) return false;
       if (filters.group !== 'ALL' && cls.group !== filters.group) return false;
       if (filters.mode !== 'ALL' && !cls.mode.toLowerCase().includes(filters.mode.toLowerCase())) return false;
       if (filters.onlyModified && !isClassModified(cls)) return false;
@@ -221,7 +231,7 @@ function App() {
       }
 
       if (q) {
-        const hay = `${cls.code} ${cls.programName} ${cls.location} ${cls.lecturer} ${cls.hp} ${cls.sectionTitle}`.toLowerCase();
+        const hay = `${cls.code} ${cls.programName} ${cls.location} ${cls.assignedTeam || ''} ${cls.lecturer} ${cls.hp} ${cls.sectionTitle}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -234,8 +244,8 @@ function App() {
       return true;
     });
 
-    // When filtering by search, section, audience conflicts, or modified only -> hide empty rows for clarity
-    if (q || filters.onlyModified || filters.onlyAudienceConflicts || filters.section !== 'ALL') {
+    // When filtering by search, section, team, audience conflicts, or modified only -> hide empty rows for clarity
+    if (q || filters.onlyModified || filters.onlyAudienceConflicts || filters.section !== 'ALL' || filters.team !== 'ALL') {
       const present = new Set(filtered.map((c) => c.location));
       locs = locs.filter((l) => present.has(l.id));
     }
@@ -523,6 +533,7 @@ function App() {
               endDate: '2027-04-06',
               durationDays: 2,
               learners: 50,
+              assignedTeam: '100% Giảng viên Agribank',
               lecturer: '',
               note: '',
             },

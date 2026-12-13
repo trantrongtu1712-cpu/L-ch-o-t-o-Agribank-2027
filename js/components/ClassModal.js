@@ -52,6 +52,7 @@ export function ClassModal({
       startDate: cls.startDate || '2027-03-01',
       endDate: cls.endDate || '2027-03-02',
       learners: cls.learners || 0,
+      assignedTeam: cls.assignedTeam || '100% Giảng viên Agribank',
       lecturer: cls.lecturer || '',
       audience: cls.audience || '',
       note: cls.note || '',
@@ -368,6 +369,23 @@ export function ClassModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Tổ được giao nhiệm vụ</label>
+              <select
+                value=${form.assignedTeam}
+                onChange=${(e) => updateField('assignedTeam', e.target.value)}
+                className="w-full px-3 py-2 text-xs font-bold bg-white border border-slate-300 rounded-lg text-[#AE1C3F] focus:outline-none focus:border-[#AE1C3F]"
+              >
+                <option value="Tổ 01">Tổ 01</option>
+                <option value="Tổ 02">Tổ 02</option>
+                <option value="Tổ 03">Tổ 03</option>
+                <option value="Tổ 04">Tổ 04</option>
+                <option value="Tổ 05">Tổ 05</option>
+                <option value="Tổ 06">Tổ 06</option>
+                <option value="Tổ 07">Tổ 07</option>
+                <option value="100% Giảng viên Agribank">100% Giảng viên Agribank</option>
+              </select>
+            </div>
+            <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Số học viên dự kiến</label>
               <input
                 type="number"
@@ -377,13 +395,13 @@ export function ClassModal({
                 className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg tabular-nums focus:outline-none focus:border-[#AE1C3F]"
               />
             </div>
-            <div className="sm:col-span-2">
+            <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Giảng viên / Đơn vị phối hợp</label>
               <input
                 type="text"
                 value=${form.lecturer}
                 onInput=${(e) => updateField('lecturer', e.target.value)}
-                placeholder="VD: Mời ngoài (chuyên gia) / Agribank..."
+                placeholder="VD: Mời ngoài / Agribank..."
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#AE1C3F]"
               />
             </div>

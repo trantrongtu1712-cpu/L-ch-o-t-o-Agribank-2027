@@ -46,6 +46,7 @@ export function exportUpdatedPlanExcel(classes, conflictReport) {
     'Ngày kết thúc',
     'Tháng triển khai',
     'Số học viên (dự kiến/lớp)',
+    'Tổ được giao nhiệm vụ',
     'Giảng viên / Đơn vị phối hợp',
     'Cảnh báo trùng địa điểm',
     'Cảnh báo trùng đối tượng',
@@ -86,6 +87,7 @@ export function exportUpdatedPlanExcel(classes, conflictReport) {
       formatVNDate(cls.endDate),
       `Tháng ${String(getMonthFromISO(cls.startDate)).padStart(2, '0')}/2027`,
       cls.learners || 0,
+      cls.assignedTeam || '100% Giảng viên Agribank',
       cls.lecturer || '',
       isVenueConf ? 'TRÙNG ĐỊA ĐIỂM' : 'Hợp lệ',
       isAudConf ? 'TRÙNG ĐỐI TƯỢNG' : 'Hợp lệ',
@@ -396,6 +398,7 @@ export async function parseUploadedExcel(file, existingLocations, programCodes) 
           dur: cells.findIndex((c) => c.includes('thời lượng') || c.includes('số ngày')),
           mode: cells.findIndex((c) => c.includes('hình thức')),
           learners: cells.findIndex((c) => c.includes('học viên') || c.includes('số lượng')),
+          team: cells.findIndex((c) => c.includes('tổ được giao') || c === 'tổ' || c.includes('tổ phụ trách')),
           lecturer: cells.findIndex((c) => c.includes('giảng viên') || c.includes('phối hợp')),
           audience: cells.findIndex((c) => c.includes('đối tượng')),
           section: cells.findIndex((c) => c === 'mục'),
@@ -462,6 +465,10 @@ export async function parseUploadedExcel(file, existingLocations, programCodes) 
           durationDays: dDays,
           mode: colMap.mode >= 0 && row[colMap.mode] ? String(row[colMap.mode]).trim() : 'Trực tiếp',
           learners: colMap.learners >= 0 ? Number(row[colMap.learners]) || 0 : 0,
+          assignedTeam:
+            colMap.team >= 0 && row[colMap.team]
+              ? String(row[colMap.team]).trim()
+              : '100% Giảng viên Agribank',
           location: loc,
           startDate: startISO,
           endDate: endISO,
