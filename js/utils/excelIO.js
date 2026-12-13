@@ -1,0 +1,604 @@
+// ============================================================================
+// SHEETJS EXCEL I/O — DYNAMIC IMPORT (FLAT & KH2027 FORMAT) + 2-MODE EXPORT
+// ============================================================================
+
+import {
+  buildCalendar2027,
+  dateToDayIndex,
+  diffDaysInclusive,
+  formatShortRange,
+  formatVNDate,
+  getMonthFromISO,
+  toISO,
+} from './dateUtils.js';
+import { getAudienceStyle, getClassDiffNote, isClassModified } from './scheduler.js';
+
+function getXLSX() {
+  if (!window.XLSX) {
+    throw new Error('Thư viện SheetJS (XLSX) chưa sẵn sàng. Vui lòng kiểm tra kết nối mạng.');
+  }
+  return window.XLSX;
+}
+
+// ============================================================================
+// MODE 1 EXPORT: DỮ LIỆU KẾ HOẠCH CẬP NHẬT (.xlsx) — ĐỦ CỘT GỐC + DIFF
+// ============================================================================
+export function exportUpdatedPlanExcel(classes, conflictReport) {
+  const XLSX = getXLSX();
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Danh sách đầy đủ toàn bộ lớp đã cập nhật
+  const mainHeaders = [
+    'TT',
+    'Mục',
+    'Nhóm đối tượng học',
+    'Mã lớp',
+    'Mã CT',
+    'Tên chương trình / Lớp đào tạo',
+    'Học phần',
+    'Phân nhóm',
+    'Đối tượng',
+    'Thời lượng gốc',
+    'Số ngày học',
+    'Hình thức',
+    'Địa điểm tổ chức',
+    'Ngày bắt đầu',
+    'Ngày kết thúc',
+    'Tháng triển khai',
+    'Số học viên (dự kiến/lớp)',
+    'Giảng viên / Đơn vị phối hợp',
+    'Cảnh báo trùng địa điểm',
+    'Cảnh báo trùng đối tượng',
+    'Trạng thái điều chỉnh',
+    'Ghi chú điều chỉnh (So với bản gốc)',
+    'Địa điểm gốc',
+    'Ngày bắt đầu gốc',
+    'Ngày kết thúc gốc',
+    'Ghi chú kế hoạch',
+  ];
+
+  const sorted = [...classes].sort((a, b) => {
+    if (a.startDate !== b.startDate) return a.startDate.localeCompare(b.startDate);
+    return a.location.localeCompare(b.location, 'vi');
+  });
+
+  const mainRows = sorted.map((cls, idx) => {
+    const modified = isClassModified(cls);
+    const diffNote = getClassDiffNote(cls);
+    const isVenueConf = conflictReport.venueConflictClassIds.has(cls.id);
+    const isAudConf = conflictReport.audienceConflictClassIds.has(cls.id);
+    const audLabel = getAudienceStyle(cls.section).label;
+    return [
+      idx + 1,
+      cls.section || '',
+      audLabel,
+      cls.code,
+      cls.programCode || '',
+      cls.programName,
+      cls.hp || '',
+      cls.group || 'A',
+      cls.audience || '',
+      cls.durationLabel || `${cls.durationDays} ngày`,
+      diffDaysInclusive(cls.startDate, cls.endDate),
+      cls.mode || 'Trực tiếp',
+      cls.location,
+      formatVNDate(cls.startDate),
+      formatVNDate(cls.endDate),
+      `Tháng ${String(getMonthFromISO(cls.startDate)).padStart(2, '0')}/2027`,
+      cls.learners || 0,
+      cls.lecturer || '',
+      isVenueConf ? 'TRÙNG ĐỊA ĐIỂM' : 'Hợp lệ',
+      isAudConf ? 'TRÙNG ĐỐI TƯỢNG' : 'Hợp lệ',
+      cls.isAdded ? 'Thêm mới' : modified ? 'Đã điều chỉnh' : 'Giữ nguyên',
+      diffNote,
+      cls.original ? cls.original.location : '',
+      cls.original ? formatVNDate(cls.original.startDate) : '',
+      cls.original ? formatVNDate(cls.original.endDate) : '',
+      cls.note || '',
+    ];
+  });
+
+  const wsMain = XLSX.utils.aoa_to_sheet([mainHeaders, ...mainRows]);
+  wsMain['!cols'] = [
+    { wch: 5 },
+    { wch: 6 },
+    { wch: 18 },
+    { wch: 12 },
+    { wch: 46 },
+    { wch: 9 },
+    { wch: 10 },
+    { wch: 30 },
+    { wch: 13 },
+    { wch: 11 },
+    { wch: 14 },
+    { wch: 22 },
+    { wch: 14 },
+    { wch: 14 },
+    { wch: 15 },
+    { wch: 14 },
+    { wch: 24 },
+    { wch: 16 },
+    { wch: 16 },
+    { wch: 42 },
+    { wch: 18 },
+    { wch: 14 },
+    { wch: 14 },
+    { wch: 34 },
+  ];
+  wsMain['!freeze'] = { xSplit: 5, ySplit: 1 };
+  XLSX.utils.book_append_sheet(wb, wsMain, 'KH2027 Cap Nhat');
+
+  // Sheet 2: Nhật ký các lớp đã điều chỉnh (trình ký nhanh)
+  const changed = sorted.filter((c) => isClassModified(c));
+  const diffHeaders = [
+    'TT',
+    'Mã lớp',
+    'Tên chương trình',
+    'Địa điểm gốc',
+    'Địa điểm mới',
+    'Thời gian gốc',
+    'Thời gian mới',
+    'Chi tiết thay đổi',
+  ];
+  const diffRows = changed.map((c, idx) => [
+    idx + 1,
+    c.code,
+    c.programName,
+    c.original ? c.original.location : '(Mới)',
+    c.location,
+    c.original ? `${formatVNDate(c.original.startDate)} - ${formatVNDate(c.original.endDate)}` : '(Mới)',
+    `${formatVNDate(c.startDate)} - ${formatVNDate(c.endDate)}`,
+    getClassDiffNote(c),
+  ]);
+  const wsDiff = XLSX.utils.aoa_to_sheet([
+    ['BẢNG TỔNG HỢP CÁC LỚP ĐÃ ĐIỀU CHỈNH — KẾ HOẠCH ĐÀO TẠO AGRIBANK 2027'],
+    [`Ngày xuất: ${new Date().toLocaleString('vi-VN')} | Tổng số lớp điều chỉnh: ${changed.length}/${classes.length}`],
+    [],
+    diffHeaders,
+    ...diffRows,
+  ]);
+  wsDiff['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 7 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } },
+  ];
+  wsDiff['!cols'] = [
+    { wch: 5 },
+    { wch: 18 },
+    { wch: 46 },
+    { wch: 18 },
+    { wch: 18 },
+    { wch: 24 },
+    { wch: 24 },
+    { wch: 45 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsDiff, 'Nhat Ky Dieu Chinh');
+
+  // Sheet 3: Cảnh báo trùng địa điểm
+  const confHeaders = ['TT', 'Địa điểm', 'Từ ngày', 'Đến ngày', 'Số lớp trùng', 'Danh sách mã lớp trùng'];
+  const confRows = (conflictReport.venueClusters || []).map((cl, i) => [
+    i + 1,
+    cl.location,
+    formatVNDate(cl.startDate),
+    formatVNDate(cl.endDate),
+    cl.maxOverlap,
+    cl.classes.map((x) => `${x.code} (${formatShortRange(x.startDate, x.endDate)})`).join(' ; '),
+  ]);
+  const wsConf = XLSX.utils.aoa_to_sheet([confHeaders, ...confRows]);
+  wsConf['!cols'] = [{ wch: 5 }, { wch: 22 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 65 }];
+  XLSX.utils.book_append_sheet(wb, wsConf, 'Trung Dia Diem');
+
+  // Sheet 4: Cảnh báo trùng nhóm đối tượng học
+  const audHeaders = ['TT', 'Nhóm đối tượng học', 'Từ ngày', 'Đến ngày', 'Số lớp trùng', 'Danh sách mã lớp & địa điểm'];
+  const audRows = (conflictReport.audienceClusters || []).map((cl, i) => [
+    i + 1,
+    cl.sectionLabel,
+    formatVNDate(cl.startDate),
+    formatVNDate(cl.endDate),
+    cl.maxOverlap,
+    cl.classes.map((x) => `${x.code} [${x.location}] (${formatShortRange(x.startDate, x.endDate)})`).join(' ; '),
+  ]);
+  const wsAud = XLSX.utils.aoa_to_sheet([audHeaders, ...audRows]);
+  wsAud['!cols'] = [{ wch: 5 }, { wch: 36 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 70 }];
+  XLSX.utils.book_append_sheet(wb, wsAud, 'Trung Doi Tuong');
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `Agribank_KeHoachDaoTao_2027_CapNhat_${stamp}.xlsx`);
+}
+
+// ============================================================================
+// MODE 2 EXPORT: MA TRẬN LỊCH TUẦN / ĐỊA ĐIỂM (KẾ THỪA MẪU NĂM 2026)
+// ============================================================================
+export function exportMatrixScheduleExcel(classes, locations, holidays, programCodes, conflictReport) {
+  const XLSX = getXLSX();
+  const wb = XLSX.utils.book_new();
+  const cal = buildCalendar2027();
+
+  // Build 2-tier headers: Row 0 = Title, Row 1 = Months, Row 2 = Weeks
+  const totalCols = 2 + cal.weeks.length;
+  const row0 = ['LỊCH TRIỂN KHAI KẾ HOẠCH ĐÀO TẠO NĂM 2027 — AGRIBANK (MA TRẬN TUẦN / ĐỊA ĐIỂM)'];
+  const row1 = ['TT', 'Địa điểm'];
+  const row2 = ['', ''];
+  const merges = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
+    { s: { r: 1, c: 0 }, e: { r: 2, c: 0 } },
+    { s: { r: 1, c: 1 }, e: { r: 2, c: 1 } },
+  ];
+
+  let colIdx = 2;
+  for (const m of cal.months) {
+    const startCol = colIdx;
+    for (let i = 0; i < m.weeks.length; i++) {
+      row1.push(i === 0 ? `Tháng ${m.month}` : '');
+      row2.push(`${m.weeks[i].label}\n(${m.weeks[i].rangeLabel})`);
+      colIdx++;
+    }
+    if (m.weeks.length > 1) {
+      merges.push({ s: { r: 1, c: startCol }, e: { r: 1, c: colIdx - 1 } });
+    }
+  }
+
+  const sheetData = [row0, row1, row2];
+  let curRow = 3;
+
+  // Map each class to the week column where it starts (or spans)
+  const findWeekCol = (iso) => {
+    const dIdx = dateToDayIndex(iso);
+    for (let i = 0; i < cal.weeks.length; i++) {
+      const w = cal.weeks[i];
+      if (dIdx >= w.startDayIdx && dIdx < w.startDayIdx + w.dayCount) return i;
+    }
+    return cal.weeks.length - 1;
+  };
+
+  locations.forEach((loc, locIdx) => {
+    const locClasses = classes
+      .filter((c) => c.location === loc.id)
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+    // Bucket classes into week columns; stack into sub-rows
+    const buckets = cal.weeks.map(() => []);
+    for (const cls of locClasses) {
+      const wkIdx = findWeekCol(cls.startDate);
+      const isConf = conflictReport.conflictingClassIds.has(cls.id);
+      const isMod = isClassModified(cls);
+      const prefix = isConf ? '⚠ ' : isMod ? '*' : '';
+      buckets[wkIdx].push(`${prefix}${cls.code} (${formatShortRange(cls.startDate, cls.endDate)})`);
+    }
+
+    const maxStack = Math.max(1, ...buckets.map((b) => b.length));
+    const startRow = curRow;
+    for (let sr = 0; sr < maxStack; sr++) {
+      const row = [sr === 0 ? locIdx + 1 : '', sr === 0 ? loc.id : ''];
+      for (let w = 0; w < cal.weeks.length; w++) {
+        row.push(buckets[w][sr] || '');
+      }
+      sheetData.push(row);
+      curRow++;
+    }
+    if (maxStack > 1) {
+      merges.push({ s: { r: startRow, c: 0 }, e: { r: curRow - 1, c: 0 } });
+      merges.push({ s: { r: startRow, c: 1 }, e: { r: curRow - 1, c: 1 } });
+    }
+  });
+
+  // Footer: Holidays 2027 (matching 2026 template)
+  sheetData.push([]);
+  sheetData.push(['', 'LỊCH NGHỈ LỄ NĂM 2027', 'Ghi chú: Ký hiệu * = Lớp đã điều chỉnh so với bản gốc; ⚠ = Đang trùng lịch tại địa điểm']);
+  holidays.forEach((h, i) => {
+    sheetData.push(['', `${i + 1}. ${h.name}`, `${formatVNDate(h.start)} – ${formatVNDate(h.end)}`]);
+  });
+
+  const wsMatrix = XLSX.utils.aoa_to_sheet(sheetData);
+  wsMatrix['!merges'] = merges;
+  wsMatrix['!cols'] = [{ wch: 5 }, { wch: 22 }, ...cal.weeks.map(() => ({ wch: 22 }))];
+  wsMatrix['!freeze'] = { xSplit: 2, ySplit: 3 };
+  XLSX.utils.book_append_sheet(wb, wsMatrix, 'THOI GIAN 2027 (MA TRAN)');
+
+  // Sheet 2: Bảng chú giải Mã chương trình 2027
+  const codeHeaders = ['TT', 'Mục', 'Mã CT', 'Ví dụ Mã lớp', 'Tên chương trình đào tạo', 'Ghi chú'];
+  const codeRows = (programCodes || []).map((pc, i) => [
+    i + 1,
+    pc.sec || '',
+    pc.code,
+    pc.example || `${pc.code}/27-01`,
+    pc.name,
+    pc.note || '',
+  ]);
+  const wsCodes = XLSX.utils.aoa_to_sheet([codeHeaders, ...codeRows]);
+  wsCodes['!cols'] = [{ wch: 5 }, { wch: 6 }, { wch: 14 }, { wch: 18 }, { wch: 55 }, { wch: 24 }];
+  XLSX.utils.book_append_sheet(wb, wsCodes, 'Bang Ma Chuong Trinh');
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `Agribank_MaTranLich_2027_${stamp}.xlsx`);
+}
+
+// ============================================================================
+// DYNAMIC EXCEL UPLOAD PARSER (SUPPORTS BOTH EXPORTED/FLAT & KH2027 FORMAT)
+// ============================================================================
+
+function parseExcelDateCell(val) {
+  if (!val) return null;
+  if (val instanceof Date && !isNaN(val)) {
+    return toISO(new Date(Date.UTC(val.getFullYear(), val.getMonth(), val.getDate())));
+  }
+  if (typeof val === 'number' && val > 30000 && val < 60000) {
+    // Excel serial date
+    const dt = new Date(Date.UTC(1899, 11, 30 + Math.floor(val)));
+    return toISO(dt);
+  }
+  const s = String(val).trim();
+  // YYYY-MM-DD
+  let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  // DD/MM/YYYY or DD-MM-YYYY
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$/);
+  if (m) {
+    const yr = m[3].length === 2 ? `20${m[3]}` : m[3];
+    return `${yr}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  }
+  return null;
+}
+
+function normText(s) {
+  return String(s || '')
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function matchCodeFromDict(name, programCodes) {
+  const nk = normText(name);
+  for (const pc of programCodes || []) {
+    const pk = normText(pc.name);
+    if (pk === nk || (pk.length > 10 && nk.includes(pk)) || (nk.length > 10 && pk.includes(nk))) {
+      return pc.code;
+    }
+  }
+  const letters = nk
+    .replace(/[^\p{L}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase())
+    .slice(0, 4)
+    .join('');
+  return `CT-${letters || 'NEW'}`;
+}
+
+export async function parseUploadedExcel(file, existingLocations, programCodes) {
+  const XLSX = getXLSX();
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+
+  // Try Format A: Flat schedule sheet (contains Ngày bắt đầu + Địa điểm + Tên chương trình)
+  for (const sheetName of wb.SheetNames) {
+    const ws = wb.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    if (rows.length < 2) continue;
+
+    // Scan first 6 rows to locate header row
+    let headerIdx = -1;
+    let colMap = {};
+    for (let r = 0; r < Math.min(6, rows.length); r++) {
+      const cells = rows[r].map((c) => normText(c));
+      const idxStart = cells.findIndex((c) => c.includes('ngày bắt đầu') || c === 'start' || c === 'startdate');
+      const idxName = cells.findIndex((c) => c.includes('tên chương trình') || c.includes('tên lớp') || c === 'chương trình');
+      if (idxStart >= 0 && idxName >= 0) {
+        headerIdx = r;
+        colMap = {
+          name: idxName,
+          code: cells.findIndex((c) => c.includes('mã lớp')),
+          progCode: cells.findIndex((c) => c === 'mã ct' || c.includes('mã chương trình')),
+          group: cells.findIndex((c) => c.includes('phân nhóm') || c.includes('nhóm')),
+          loc: cells.findIndex((c) => c.includes('địa điểm')),
+          start: idxStart,
+          end: cells.findIndex((c) => c.includes('ngày kết thúc') || c === 'end' || c === 'enddate'),
+          dur: cells.findIndex((c) => c.includes('thời lượng') || c.includes('số ngày')),
+          mode: cells.findIndex((c) => c.includes('hình thức')),
+          learners: cells.findIndex((c) => c.includes('học viên') || c.includes('số lượng')),
+          lecturer: cells.findIndex((c) => c.includes('giảng viên') || c.includes('phối hợp')),
+          audience: cells.findIndex((c) => c.includes('đối tượng')),
+          section: cells.findIndex((c) => c === 'mục'),
+          hp: cells.findIndex((c) => c.includes('học phần')),
+          note: cells.findIndex((c) => c === 'ghi chú kế hoạch' || c === 'ghi chú'),
+        };
+        break;
+      }
+    }
+
+    if (headerIdx >= 0) {
+      const parsedClasses = [];
+      const locSet = new Set(existingLocations.map((l) => l.id));
+      const newLocations = [...existingLocations];
+      const seqCounter = {};
+
+      for (let r = headerIdx + 1; r < rows.length; r++) {
+        const row = rows[r];
+        const name = String(row[colMap.name] || '').trim();
+        if (!name || normText(name).startsWith('tổng')) continue;
+        const startISO = parseExcelDateCell(row[colMap.start]);
+        if (!startISO) continue;
+        let endISO = colMap.end >= 0 ? parseExcelDateCell(row[colMap.end]) : null;
+        if (!endISO || endISO < startISO) endISO = startISO;
+
+        let loc = colMap.loc >= 0 ? String(row[colMap.loc] || '').trim() : 'Hà Nội';
+        if (!loc) loc = 'Trực tuyến / E-learning';
+        if (!locSet.has(loc)) {
+          locSet.add(loc);
+          newLocations.push({
+            id: loc,
+            short: loc.slice(0, 4).toUpperCase(),
+            region: loc.toLowerCase().includes('trực tuyến') ? 'Trực tuyến' : 'Bổ sung',
+            isOnline: loc.toLowerCase().includes('trực tuyến'),
+          });
+        }
+
+        const progCode =
+          colMap.progCode >= 0 && row[colMap.progCode]
+            ? String(row[colMap.progCode]).trim()
+            : matchCodeFromDict(name, programCodes);
+        seqCounter[progCode] = (seqCounter[progCode] || 0) + 1;
+        const code =
+          colMap.code >= 0 && row[colMap.code]
+            ? String(row[colMap.code]).trim()
+            : `${progCode}/27-${String(seqCounter[progCode]).padStart(2, '0')}`;
+
+        const rawGroup = colMap.group >= 0 ? String(row[colMap.group] || '').trim() : 'A';
+        const group = ['A', 'B', 'C', 'D', 'Tổng hợp'].includes(rawGroup) ? rawGroup : 'A';
+        const dDays = diffDaysInclusive(startISO, endISO);
+
+        parsedClasses.push({
+          id: `UP-${Date.now()}-${parsedClasses.length + 1}`,
+          code,
+          programCode: progCode,
+          programName: name,
+          section: colMap.section >= 0 ? String(row[colMap.section] || '').trim() : '',
+          sectionTitle: '',
+          hp: colMap.hp >= 0 ? String(row[colMap.hp] || '').trim() : '',
+          group,
+          audience: colMap.audience >= 0 ? String(row[colMap.audience] || '').trim() : '',
+          content: '',
+          durationLabel: colMap.dur >= 0 && row[colMap.dur] ? String(row[colMap.dur]).trim() : `${dDays} ngày`,
+          durationDays: dDays,
+          mode: colMap.mode >= 0 && row[colMap.mode] ? String(row[colMap.mode]).trim() : 'Trực tiếp',
+          learners: colMap.learners >= 0 ? Number(row[colMap.learners]) || 0 : 0,
+          location: loc,
+          startDate: startISO,
+          endDate: endISO,
+          plannedMonth: getMonthFromISO(startISO),
+          lecturer: colMap.lecturer >= 0 ? String(row[colMap.lecturer] || '').trim() : '',
+          note: colMap.note >= 0 ? String(row[colMap.note] || '').trim() : '',
+          original: {
+            location: loc,
+            startDate: startISO,
+            endDate: endISO,
+            durationDays: dDays,
+            code,
+          },
+        });
+      }
+
+      if (parsedClasses.length > 0) {
+        return {
+          format: 'flat-schedule',
+          sheetName,
+          classes: parsedClasses,
+          locations: newLocations,
+        };
+      }
+    }
+  }
+
+  // Format B: Multi-sheet KH2027 workbook (Địa điểm + TG mới / BẢNG THOI GIAN)
+  const tgSheetName = wb.SheetNames.find((n) => normText(n).includes('tg mới') || normText(n).includes('thoi gian'));
+  const ddSheetName = wb.SheetNames.find((n) => normText(n).includes('10.11') || normText(n).includes('địa điểm'));
+  if (tgSheetName) {
+    const wsTg = wb.Sheets[tgSheetName];
+    const tgRows = XLSX.utils.sheet_to_json(wsTg, { header: 1, defval: '' });
+    const parsedClasses = [];
+    const seqMap = {};
+    // Find row with T1..T10
+    let monthHeaderRow = tgRows.findIndex((r) => r.some((c) => String(c).trim() === 'T1') && r.some((c) => String(c).trim() === 'T6'));
+    if (monthHeaderRow < 0) monthHeaderRow = 1;
+    const t1Col = tgRows[monthHeaderRow].findIndex((c) => String(c).trim() === 'T1');
+    const nameCol = 1;
+
+    // Optional location lookup from ddSheetName
+    const locLookup = new Map();
+    if (ddSheetName) {
+      const ddRows = XLSX.utils.sheet_to_json(wb.Sheets[ddSheetName], { header: 1, defval: '' });
+      const hdrIdx = ddRows.findIndex((r) => r.some((c) => normText(c).includes('tên chương trình')));
+      if (hdrIdx >= 0) {
+        const hdr = ddRows[hdrIdx].map((c) => String(c || '').trim());
+        const cName = hdr.findIndex((c) => normText(c).includes('tên chương trình'));
+        const cGrp = hdr.findIndex((c) => normText(c).includes('phân nhóm'));
+        const cDur = hdr.findIndex((c) => normText(c).includes('thời lượng'));
+        const cMode = hdr.findIndex((c) => normText(c).includes('hình thức'));
+        const locColIdxs = [];
+        hdr.forEach((h, i) => {
+          const matchedLoc = existingLocations.find((l) => !l.isOnline && normText(l.id) === normText(h));
+          if (matchedLoc && i >= 12) locColIdxs.push({ idx: i, loc: matchedLoc.id });
+        });
+        for (let r = hdrIdx + 1; r < ddRows.length; r++) {
+          const nm = String(ddRows[r][cName] || '').trim();
+          if (!nm) continue;
+          const slots = [];
+          for (const lc of locColIdxs) {
+            const cnt = Number(ddRows[r][lc.idx]) || 0;
+            for (let k = 0; k < cnt; k++) slots.push(lc.loc);
+          }
+          const key = normText(nm);
+          const prev = locLookup.get(key) || { slots: [], group: 'A', dur: '2 ngày', mode: 'Trực tiếp' };
+          prev.slots.push(...slots);
+          if (cGrp >= 0 && ddRows[r][cGrp]) prev.group = String(ddRows[r][cGrp]).trim();
+          if (cDur >= 0 && ddRows[r][cDur]) prev.dur = String(ddRows[r][cDur]).trim();
+          if (cMode >= 0 && ddRows[r][cMode]) prev.mode = String(ddRows[r][cMode]).trim();
+          locLookup.set(key, prev);
+        }
+      }
+    }
+
+    for (let r = monthHeaderRow + 1; r < tgRows.length; r++) {
+      const row = tgRows[r];
+      const name = String(row[nameCol] || '').trim();
+      if (!name || normText(name).startsWith('tổng') || /^[IVX]+$/.test(String(row[0] || '').trim())) continue;
+      const months = [];
+      for (let m = 1; m <= 12; m++) {
+        const v = Number(row[t1Col + m - 1]) || 0;
+        for (let k = 0; k < v; k++) months.push(m);
+      }
+      if (months.length === 0) continue;
+
+      const meta = locLookup.get(normText(name)) || { slots: [], group: 'A', dur: '2 ngày', mode: 'Trực tiếp' };
+      const progCode = matchCodeFromDict(name, programCodes);
+      const durMatch = String(meta.dur).match(/(\d+)/);
+      const dDays = Math.max(1, Math.min(5, durMatch ? Number(durMatch[1]) : 2));
+
+      months.forEach((m, idx) => {
+        seqMap[progCode] = (seqMap[progCode] || 0) + 1;
+        const code = `${progCode}/27-${String(seqMap[progCode]).padStart(2, '0')}`;
+        const loc = meta.slots[idx] || (meta.slots.length > 0 ? meta.slots[meta.slots.length - 1] : 'Trực tuyến / E-learning');
+        const startDay = Math.min(25, 3 + (idx % 4) * 6);
+        const startISO = `2027-${String(m).padStart(2, '0')}-${String(startDay).padStart(2, '0')}`;
+        const endDateObj = new Date(Date.UTC(2027, m - 1, startDay + dDays - 1));
+        const endISO = toISO(endDateObj);
+        parsedClasses.push({
+          id: `KH-${Date.now()}-${parsedClasses.length + 1}`,
+          code,
+          programCode: progCode,
+          programName: name,
+          section: '',
+          sectionTitle: '',
+          hp: '',
+          group: ['A', 'B', 'C', 'D', 'Tổng hợp'].includes(meta.group) ? meta.group : 'A',
+          audience: '',
+          content: '',
+          durationLabel: meta.dur,
+          durationDays: dDays,
+          mode: meta.mode,
+          learners: 0,
+          location: loc,
+          startDate: startISO,
+          endDate: endISO,
+          plannedMonth: m,
+          lecturer: '',
+          note: '',
+          original: { location: loc, startDate: startISO, endDate: endISO, durationDays: dDays, code },
+        });
+      });
+    }
+
+    if (parsedClasses.length > 0) {
+      return {
+        format: 'kh2027-matrix',
+        sheetName: tgSheetName,
+        classes: parsedClasses,
+        locations: existingLocations,
+      };
+    }
+  }
+
+  throw new Error(
+    'Không nhận diện được cấu trúc file Excel. Vui lòng chọn file có cột "Tên chương trình" + "Ngày bắt đầu" (hoặc file xuất từ hệ thống / file KH2027).'
+  );
+}

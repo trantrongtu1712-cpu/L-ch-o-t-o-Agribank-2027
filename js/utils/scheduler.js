@@ -1,0 +1,538 @@
+// ============================================================================
+// AUDIENCE GROUP COLORS, MULTI-LANE STACKING, DUAL CONFLICT ENGINE (VENUE +
+// AUDIENCE), DIFF TRACKER & KPI CALCULATOR
+// ============================================================================
+
+import {
+  dateToDayIndex,
+  dayIndexToISO,
+  diffDaysInclusive,
+  formatShortRange,
+  getMonthFromISO,
+  getOverlappingHoliday,
+} from './dateUtils.js';
+
+// 15 Nhóm đối tượng / Lĩnh vực nghiệp vụ theo Kế hoạch Đào tạo Agribank 2027
+export const AUDIENCE_SECTIONS = {
+  I: {
+    key: 'I',
+    short: 'LĐ Cấp cao',
+    label: 'I. Lãnh đạo cấp cao Agribank',
+    category: 'Lãnh đạo',
+    bg: '#881337',
+    border: '#6B0F2B',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  II: {
+    key: 'II',
+    short: 'LĐ Đơn vị',
+    label: 'II. Lãnh đạo đơn vị',
+    category: 'Lãnh đạo',
+    bg: '#C81E46',
+    border: '#9E1436',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  III: {
+    key: 'III',
+    short: 'LĐ CN loại II',
+    label: 'III. Lãnh đạo Chi nhánh loại II',
+    category: 'Lãnh đạo',
+    bg: '#EA580C',
+    border: '#C2410C',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  IV: {
+    key: 'IV',
+    short: 'LĐ Cấp phòng',
+    label: 'IV. Lãnh đạo cấp phòng',
+    category: 'Lãnh đạo',
+    bg: '#D97706',
+    border: '#B45309',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  V: {
+    key: 'V',
+    short: 'Nhân viên',
+    label: 'V. Nhân viên (Hội nhập / Mới)',
+    category: 'Chung',
+    bg: '#65A30D',
+    border: '#4D7C0F',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  VI: {
+    key: 'VI',
+    short: 'Chung NLĐ',
+    label: 'VI. Đào tạo chung Người lao động',
+    category: 'Chung',
+    bg: '#059669',
+    border: '#047857',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  VII: {
+    key: 'VII',
+    short: 'Tín dụng',
+    label: 'VII. Nghiệp vụ Tín dụng',
+    category: 'Nghiệp vụ',
+    bg: '#1D4ED8',
+    border: '#1E40AF',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  VIII: {
+    key: 'VIII',
+    short: 'Kế toán',
+    label: 'VIII. Nghiệp vụ Kế toán',
+    category: 'Nghiệp vụ',
+    bg: '#0284C7',
+    border: '#0369A1',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  IX: {
+    key: 'IX',
+    short: 'KTGSNB & Pháp chế',
+    label: 'IX. KTGS nội bộ & Pháp chế',
+    category: 'Nghiệp vụ',
+    bg: '#4F46E5',
+    border: '#3730A3',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  X: {
+    key: 'X',
+    short: 'KH & QLRR',
+    label: 'X. Kế hoạch & Quản lý rủi ro',
+    category: 'Nghiệp vụ',
+    bg: '#7C3AED',
+    border: '#5B21B6',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  XI: {
+    key: 'XI',
+    short: 'TTQT & TTTM',
+    label: 'XI. Thanh toán QT & Tài trợ TM',
+    category: 'Nghiệp vụ',
+    bg: '#0D9488',
+    border: '#0F766E',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  XII: {
+    key: 'XII',
+    short: 'Nhân sự & TH',
+    label: 'XII. Nhân sự, Tổng hợp, CNTT...',
+    category: 'Nghiệp vụ',
+    bg: '#334155',
+    border: '#1E293B',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  XIII: {
+    key: 'XIII',
+    short: 'MKT & CSKH',
+    label: 'XIII. Marketing, Truyền thông, CSKH',
+    category: 'Nghiệp vụ',
+    bg: '#DB2777',
+    border: '#BE185D',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  XIV: {
+    key: 'XIV',
+    short: 'Đặc thù / CG',
+    label: 'XIV. Nghiệp vụ đặc thù, chuyên gia',
+    category: 'Chuyên sâu',
+    bg: '#92400E',
+    border: '#78350F',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+  XV: {
+    key: 'XV',
+    short: 'NLĐ & Khách hàng',
+    label: 'XV. NLĐ Agribank & Khách hàng',
+    category: 'Mở rộng',
+    bg: '#007A33',
+    border: '#005F27',
+    text: '#FFFFFF',
+    defaultCheckConflict: true,
+  },
+};
+
+export const AUDIENCE_SECTION_LIST = Object.values(AUDIENCE_SECTIONS);
+
+export function getAudienceStyle(sectionKey) {
+  return (
+    AUDIENCE_SECTIONS[sectionKey] || {
+      key: sectionKey || 'KHAC',
+      short: sectionKey || 'Khác',
+      label: sectionKey ? `Mục ${sectionKey}` : 'Nhóm khác / Phát sinh',
+      category: 'Khác',
+      bg: '#64748B',
+      border: '#475569',
+      text: '#FFFFFF',
+      defaultCheckConflict: true,
+    }
+  );
+}
+
+// Keep Phân nhóm A/B/C/D metadata for secondary filter & modal
+export const GROUP_META = {
+  A: { key: 'A', label: 'Nhóm A', desc: 'Chương trình trọng tâm / Bắt buộc', bg: '#AE1C3F', border: '#8E1432', text: '#FFFFFF' },
+  B: { key: 'B', label: 'Nhóm B', desc: 'Bồi dưỡng nâng cao / Lãnh đạo', bg: '#1D4ED8', border: '#1E40AF', text: '#FFFFFF' },
+  C: { key: 'C', label: 'Nhóm C', desc: 'Chuyên sâu nghiệp vụ / Chuyển đổi số', bg: '#007A33', border: '#005F27', text: '#FFFFFF' },
+  D: { key: 'D', label: 'Nhóm D', desc: 'Chuyên đề đặc thù / Khách hàng', bg: '#D97706', border: '#B45309', text: '#FFFFFF' },
+  'Tổng hợp': { key: 'Tổng hợp', label: 'Tổng hợp', desc: 'Chương trình tổng hợp / Tự chọn', bg: '#6D28D9', border: '#5B21B6', text: '#FFFFFF' },
+};
+
+export function getGroupStyle(group) {
+  return GROUP_META[group] || GROUP_META.A;
+}
+
+/**
+ * Checks whether a class has been modified relative to its original state (or newly added).
+ */
+export function isClassModified(cls) {
+  if (cls.isAdded) return true;
+  if (!cls.original) return false;
+  return (
+    cls.location !== cls.original.location ||
+    cls.startDate !== cls.original.startDate ||
+    cls.endDate !== cls.original.endDate ||
+    cls.code !== cls.original.code
+  );
+}
+
+/**
+ * Produces a concise Vietnamese change note comparing current vs original state.
+ */
+export function getClassDiffNote(cls) {
+  if (cls.isAdded) return 'Thêm lớp mới';
+  if (!cls.original) return '';
+  const parts = [];
+  if (cls.location !== cls.original.location) {
+    parts.push(`Đổi địa điểm: ${cls.original.location} → ${cls.location}`);
+  }
+  if (cls.startDate !== cls.original.startDate || cls.endDate !== cls.original.endDate) {
+    parts.push(
+      `Dời lịch: ${formatShortRange(cls.original.startDate, cls.original.endDate)} → ${formatShortRange(cls.startDate, cls.endDate)}`
+    );
+  }
+  const origDur = diffDaysInclusive(cls.original.startDate, cls.original.endDate);
+  const curDur = diffDaysInclusive(cls.startDate, cls.endDate);
+  if (origDur !== curDur) {
+    parts.push(`Thời lượng: ${origDur} → ${curDur} ngày`);
+  }
+  if (cls.code !== cls.original.code) {
+    parts.push(`Đổi mã: ${cls.original.code} → ${cls.code}`);
+  }
+  return parts.join('; ');
+}
+
+/**
+ * Multi-lane stacking (interval graph coloring):
+ * Guarantees NO two event bars at the same location overlap visually.
+ */
+export function assignLanes(locClasses, minVisualDays = 1) {
+  if (!locClasses || locClasses.length === 0) {
+    return { items: [], laneCount: 1 };
+  }
+  const sorted = [...locClasses].sort((a, b) => {
+    if (a.startDate !== b.startDate) return a.startDate < b.startDate ? -1 : 1;
+    if (a.endDate !== b.endDate) return a.endDate > b.endDate ? -1 : 1;
+    return a.code.localeCompare(b.code);
+  });
+
+  const laneEndIdx = [];
+  const positioned = [];
+
+  for (const cls of sorted) {
+    const sIdx = dateToDayIndex(cls.startDate);
+    const eIdx = dateToDayIndex(cls.endDate);
+    const visualEndIdx = Math.max(eIdx, sIdx + Math.max(1, minVisualDays) - 1);
+    let assigned = -1;
+    for (let l = 0; l < laneEndIdx.length; l++) {
+      if (sIdx > laneEndIdx[l]) {
+        assigned = l;
+        laneEndIdx[l] = visualEndIdx;
+        break;
+      }
+    }
+    if (assigned === -1) {
+      assigned = laneEndIdx.length;
+      laneEndIdx.push(visualEndIdx);
+    }
+    positioned.push({
+      ...cls,
+      lane: assigned,
+      startIdx: sIdx,
+      endIdx: eIdx,
+      spanDays: Math.max(1, eIdx - sIdx + 1),
+    });
+  }
+
+  return {
+    items: positioned,
+    laneCount: Math.max(1, laneEndIdx.length),
+  };
+}
+
+/**
+ * DUAL CONFLICT DETECTION ENGINE
+ * 1. Venue Conflicts (Trùng thời gian & địa điểm)
+ * 2. Audience Conflicts (Trùng thời gian & nhóm đối tượng học — trên toàn hệ thống, kể cả khác địa điểm!)
+ */
+export function detectConflicts(
+  classes,
+  locations,
+  {
+    defaultThreshold = 2,
+    locationThresholds = {},
+    includeOnlineConflicts = false,
+    audienceThreshold = 2,
+    includeOnlineInAudience = false,
+    disabledAudienceSections = {},
+  } = {}
+) {
+  const locMap = new Map(locations.map((l) => [l.id, l]));
+
+  // ---- 1. VENUE CONFLICTS ----
+  const byLoc = new Map();
+  for (const cls of classes) {
+    const locMeta = locMap.get(cls.location);
+    if (locMeta && locMeta.isOnline && !includeOnlineConflicts) continue;
+    if (!byLoc.has(cls.location)) byLoc.set(cls.location, []);
+    byLoc.get(cls.location).push(cls);
+  }
+
+  const venueClusters = [];
+  const venueConflictClassIds = new Set();
+  const conflictCountByLocation = new Map();
+  let venueSeq = 1;
+
+  for (const loc of locations) {
+    const locClasses = byLoc.get(loc.id);
+    if (!locClasses || locClasses.length < 2) continue;
+
+    const threshold = Math.max(2, Number(locationThresholds[loc.id] || defaultThreshold));
+    const dayMap = new Map();
+    for (const cls of locClasses) {
+      const s = dateToDayIndex(cls.startDate);
+      const e = dateToDayIndex(cls.endDate);
+      for (let d = s; d <= e; d++) {
+        if (!dayMap.has(d)) dayMap.set(d, []);
+        dayMap.get(d).push(cls);
+      }
+    }
+
+    const hotDays = Array.from(dayMap.entries())
+      .filter(([, list]) => list.length >= threshold)
+      .sort((a, b) => a[0] - b[0]);
+
+    if (hotDays.length === 0) continue;
+
+    let cur = null;
+    const finalizeVenue = (c) => {
+      const involved = Array.from(c.classMap.values()).sort((a, b) => a.startDate.localeCompare(b.startDate));
+      for (const item of involved) venueConflictClassIds.add(item.id);
+      conflictCountByLocation.set(c.location, (conflictCountByLocation.get(c.location) || 0) + 1);
+      return {
+        id: c.id,
+        type: 'venue',
+        location: c.location,
+        region: c.region,
+        threshold: c.threshold,
+        startDate: dayIndexToISO(c.startIdx),
+        endDate: dayIndexToISO(c.endIdx),
+        startIdx: c.startIdx,
+        endIdx: c.endIdx,
+        maxOverlap: c.maxOverlap,
+        classIds: involved.map((x) => x.id),
+        classes: involved,
+      };
+    };
+
+    for (const [dayIdx, list] of hotDays) {
+      if (!cur || dayIdx > cur.endIdx + 1) {
+        if (cur) venueClusters.push(finalizeVenue(cur));
+        cur = {
+          id: `VCONF-${venueSeq++}`,
+          location: loc.id,
+          region: loc.region,
+          threshold,
+          startIdx: dayIdx,
+          endIdx: dayIdx,
+          maxOverlap: list.length,
+          classMap: new Map(list.map((c) => [c.id, c])),
+        };
+      } else {
+        cur.endIdx = dayIdx;
+        cur.maxOverlap = Math.max(cur.maxOverlap, list.length);
+        for (const c of list) cur.classMap.set(c.id, c);
+      }
+    }
+    if (cur) venueClusters.push(finalizeVenue(cur));
+  }
+
+  venueClusters.sort((a, b) => (a.startIdx !== b.startIdx ? a.startIdx - b.startIdx : b.maxOverlap - a.maxOverlap));
+
+  // ---- 2. AUDIENCE CONFLICTS (TRÙNG NHÓM ĐỐI TƯỢNG HỌC) ----
+  const bySec = new Map();
+  for (const cls of classes) {
+    const sec = cls.section || '';
+    if (!sec || disabledAudienceSections[sec]) continue;
+    const locMeta = locMap.get(cls.location);
+    if (locMeta && locMeta.isOnline && !includeOnlineInAudience) continue;
+    if (!bySec.has(sec)) bySec.set(sec, []);
+    bySec.get(sec).push(cls);
+  }
+
+  const audienceClusters = [];
+  const audienceConflictClassIds = new Set();
+  const conflictCountBySection = new Map();
+  let audSeq = 1;
+  const audThresh = Math.max(2, Number(audienceThreshold || 2));
+
+  for (const [secKey, secClasses] of bySec.entries()) {
+    if (secClasses.length < audThresh) continue;
+    const secMeta = getAudienceStyle(secKey);
+
+    const dayMap = new Map();
+    for (const cls of secClasses) {
+      const s = dateToDayIndex(cls.startDate);
+      const e = dateToDayIndex(cls.endDate);
+      for (let d = s; d <= e; d++) {
+        if (!dayMap.has(d)) dayMap.set(d, []);
+        dayMap.get(d).push(cls);
+      }
+    }
+
+    const hotDays = Array.from(dayMap.entries())
+      .filter(([, list]) => list.length >= audThresh)
+      .sort((a, b) => a[0] - b[0]);
+
+    if (hotDays.length === 0) continue;
+
+    let cur = null;
+    const finalizeAud = (c) => {
+      const involved = Array.from(c.classMap.values()).sort((a, b) => a.startDate.localeCompare(b.startDate));
+      for (const item of involved) audienceConflictClassIds.add(item.id);
+      conflictCountBySection.set(c.section, (conflictCountBySection.get(c.section) || 0) + 1);
+      const uniqueLocs = Array.from(new Set(involved.map((x) => x.location)));
+      return {
+        id: c.id,
+        type: 'audience',
+        section: c.section,
+        sectionShort: secMeta.short,
+        sectionLabel: secMeta.label,
+        sectionColor: secMeta.bg,
+        locationsInvolved: uniqueLocs,
+        location: involved[0]?.location || 'Hà Nội',
+        threshold: audThresh,
+        startDate: dayIndexToISO(c.startIdx),
+        endDate: dayIndexToISO(c.endIdx),
+        startIdx: c.startIdx,
+        endIdx: c.endIdx,
+        maxOverlap: c.maxOverlap,
+        classIds: involved.map((x) => x.id),
+        classes: involved,
+      };
+    };
+
+    for (const [dayIdx, list] of hotDays) {
+      if (!cur || dayIdx > cur.endIdx + 1) {
+        if (cur) audienceClusters.push(finalizeAud(cur));
+        cur = {
+          id: `ACONF-${audSeq++}`,
+          section: secKey,
+          startIdx: dayIdx,
+          endIdx: dayIdx,
+          maxOverlap: list.length,
+          classMap: new Map(list.map((c) => [c.id, c])),
+        };
+      } else {
+        cur.endIdx = dayIdx;
+        cur.maxOverlap = Math.max(cur.maxOverlap, list.length);
+        for (const c of list) cur.classMap.set(c.id, c);
+      }
+    }
+    if (cur) audienceClusters.push(finalizeAud(cur));
+  }
+
+  audienceClusters.sort((a, b) => (a.startIdx !== b.startIdx ? a.startIdx - b.startIdx : b.maxOverlap - a.maxOverlap));
+
+  // Combined sets for convenience
+  const allConflictingClassIds = new Set([...venueConflictClassIds, ...audienceConflictClassIds]);
+
+  return {
+    clusters: venueClusters, // backward-compatible alias for venue conflicts
+    venueClusters,
+    audienceClusters,
+    conflictingClassIds: venueConflictClassIds,
+    venueConflictClassIds,
+    audienceConflictClassIds,
+    allConflictingClassIds,
+    conflictCountByLocation,
+    conflictCountBySection,
+  };
+}
+
+/**
+ * Computes real-time KPI summary metrics.
+ */
+export function computeKpis(classes, locations, conflictReport, holidays) {
+  const monthCounts = new Array(13).fill(0);
+  const activeLocs = new Set();
+  let modifiedCount = 0;
+  let holidayWarningCount = 0;
+  let physicalCount = 0;
+  let onlineCount = 0;
+  const onlineIds = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
+
+  for (const cls of classes) {
+    const m = getMonthFromISO(cls.startDate);
+    if (m >= 1 && m <= 12) monthCounts[m]++;
+    activeLocs.add(cls.location);
+    if (isClassModified(cls)) modifiedCount++;
+    if (onlineIds.has(cls.location)) onlineCount++;
+    else physicalCount++;
+    if (getOverlappingHoliday(cls.startDate, cls.endDate, holidays)) {
+      holidayWarningCount++;
+    }
+  }
+
+  let peakMonth = 1;
+  let peakMonthCount = 0;
+  for (let m = 1; m <= 12; m++) {
+    if (monthCounts[m] > peakMonthCount) {
+      peakMonthCount = monthCounts[m];
+      peakMonth = m;
+    }
+  }
+
+  return {
+    totalClasses: classes.length,
+    physicalCount,
+    onlineCount,
+    activeLocationsCount: activeLocs.size,
+    totalLocationsCount: locations.length,
+    peakMonth,
+    peakMonthCount,
+    conflictCount: conflictReport.venueClusters.length,
+    venueConflictCount: conflictReport.venueClusters.length,
+    audienceConflictCount: conflictReport.audienceClusters.length,
+    totalConflictCount: conflictReport.venueClusters.length + conflictReport.audienceClusters.length,
+    conflictingClassesCount: conflictReport.venueConflictClassIds.size,
+    audienceConflictingClassesCount: conflictReport.audienceConflictClassIds.size,
+    modifiedCount,
+    holidayWarningCount,
+    monthCounts,
+  };
+}

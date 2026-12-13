@@ -1,0 +1,239 @@
+/* ============================================================================
+   AGRIBANK 2027 TRAINING SCHEDULE — CUSTOM UI & TIMELINE MATRIX STYLES
+   Brand Primary: #AE1C3F / #9E1B34 | Accent: #007A33 | Gold: #D4AF37
+   ============================================================================ */
+
+:root {
+  --agri-red: #AE1C3F;
+  --agri-red-dark: #8E1432;
+  --agri-green: #007A33;
+  --agri-gold: #D4AF37;
+  --surface: #FFFFFF;
+  --bg-page: #F8FAFC;
+  --grid-line: #E2E8F0;
+  --grid-line-soft: #F1F5F9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-page);
+  margin: 0;
+  overflow: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbars for dense horizontal timeline */
+.timeline-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 11px;
+}
+.timeline-scroll::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+.timeline-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+  border: 2px solid #F1F5F9;
+}
+.timeline-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+/* Sticky shadow dividers */
+.sticky-left-shadow {
+  box-shadow: 3px 0 10px -3px rgba(15, 23, 42, 0.12);
+}
+
+.sticky-top-shadow {
+  box-shadow: 0 3px 10px -3px rgba(15, 23, 42, 0.1);
+}
+
+/* Event bar interactive polish */
+.event-bar {
+  user-select: none;
+  touch-action: none;
+  transition: box-shadow 140ms ease, transform 120ms ease, filter 120ms ease;
+}
+
+.event-bar:hover {
+  z-index: 25 !important;
+  filter: brightness(1.04);
+  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.25);
+}
+
+.event-bar.is-dragging {
+  z-index: 60 !important;
+  opacity: 0.94;
+  box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.35), 0 0 0 2px #D4AF37;
+  cursor: grabbing !important;
+  transition: none !important;
+}
+
+.event-bar.is-conflict {
+  box-shadow: 0 0 0 2px #DC2626, 0 2px 6px rgba(220, 38, 38, 0.28);
+}
+
+.event-bar.is-audience-conflict {
+  box-shadow: 0 0 0 2px #F59E0B, 0 2px 6px rgba(245, 158, 11, 0.28);
+}
+
+.event-bar.is-both-conflict {
+  box-shadow: 0 0 0 2px #DC2626, 0 0 0 4px #F59E0B, 0 3px 8px rgba(220, 38, 38, 0.32);
+}
+
+.holiday-vertical-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.event-bar.is-highlighted {
+  animation: pulseHighlight 1.1s ease-in-out 3;
+  z-index: 45 !important;
+}
+
+@keyframes pulseHighlight {
+  0%, 100% {
+    box-shadow: 0 0 0 3px #D4AF37, 0 0 0 6px rgba(212, 175, 55, 0.35);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 4px #AE1C3F, 0 0 0 10px rgba(174, 28, 63, 0.35);
+    transform: scale(1.04);
+  }
+}
+
+/* Resize handles on bar edges */
+.resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: ew-resize;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.event-bar:hover .resize-handle,
+.event-bar.is-dragging .resize-handle {
+  opacity: 1;
+}
+
+.resize-handle::after {
+  content: '';
+  width: 2px;
+  height: 12px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.resize-handle-left {
+  left: 0;
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+
+.resize-handle-right {
+  right: 0;
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
+/* Holiday striped overlay */
+.holiday-band {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(212, 175, 55, 0.14),
+    rgba(212, 175, 55, 0.14) 5px,
+    rgba(254, 243, 199, 0.25) 5px,
+    rgba(254, 243, 199, 0.25) 10px
+  );
+  border-left: 1px dashed rgba(180, 130, 10, 0.45);
+  border-right: 1px dashed rgba(180, 130, 10, 0.45);
+}
+
+/* Weekend subtle tint */
+.weekend-tint {
+  background-color: rgba(241, 245, 249, 0.65);
+}
+
+/* Drop target row highlight */
+.drop-target-row {
+  background-color: rgba(174, 28, 63, 0.06) !important;
+  outline: 2px dashed rgba(174, 28, 63, 0.45);
+  outline-offset: -2px;
+}
+
+/* Conflict row subtle tint */
+.conflict-location-cell {
+  background: linear-gradient(90deg, #FEF2F2 0%, #FFFFFF 100%) !important;
+  border-left: 3px solid #DC2626 !important;
+}
+
+/* Toast animation */
+@keyframes slideUpToast {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast-enter {
+  animation: slideUpToast 200ms ease-out forwards;
+}
+
+/* Print / Export PDF A3/A4 Landscape Styles */
+@media print {
+  @page {
+    size: A3 landscape;
+    margin: 8mm;
+  }
+  body {
+    overflow: visible !important;
+    background: #FFFFFF !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-expand {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+  .timeline-scroll {
+    overflow: visible !important;
+    height: auto !important;
+  }
+  .sticky-left-shadow,
+  .sticky-top-shadow {
+    box-shadow: none !important;
+  }
+}
+
+.print-only {
+  display: none;
+}

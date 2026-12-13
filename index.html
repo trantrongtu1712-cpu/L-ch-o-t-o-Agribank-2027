@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agribank — Hệ thống Điều phối Lịch triển khai Kế hoạch Đào tạo năm 2027</title>
+  <link rel="icon" type="image/jpeg" href="./assets/agribank-logo.jpg" />
+
+  <!-- Fonts hỗ trợ tiếng Việt sắc nét -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            agri: {
+              red: '#AE1C3F',
+              redDark: '#8E1432',
+              redDeep: '#760F28',
+              redSoft: '#FDF2F4',
+              green: '#007A33',
+              greenDark: '#005F27',
+              greenSoft: '#ECFDF3',
+              gold: '#D4AF37',
+              goldSoft: '#FEF9E7',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- React 18 & HTM (JSX-like tagged templates without slow runtime Babel) -->
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+
+  <!-- SheetJS (xlsx) để đọc/xuất Excel chuẩn xác -->
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 antialiased selection:bg-[#AE1C3F]/20 selection:text-[#AE1C3F]">
+  <div id="root">
+    <div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:Inter,sans-serif;color:#64748b;gap:12px;">
+      <div style="width:22px;height:22px;border:3px solid #AE1C3F;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+      <span>Đang khởi tạo Hệ thống Điều phối Lịch đào tạo Agribank 2027...</span>
+    </div>
+  </div>
+  <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+
+  <!-- Dữ liệu kế hoạch 2027 đã chuẩn hóa từ Excel & Mã CTĐT -->
+  <script src="./data/initialData2027.js"></script>
+  <!-- Ứng dụng React ES Modules -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
