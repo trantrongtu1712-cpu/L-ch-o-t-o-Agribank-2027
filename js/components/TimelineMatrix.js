@@ -845,22 +845,33 @@ function ClassTooltip({ tooltip, conflictReport, holidays }) {
             </div>
           `}
 
-        <!-- Tổ được giao nhiệm vụ (Tổ 01–07 hoặc 100% Giảng viên Agribank) -->
-        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/90">
-          <span className="text-[11px] font-semibold text-slate-500 shrink-0">Đơn vị / Tổ phụ trách:</span>
-          ${(cls.assignedTeam || '100% Giảng viên Agribank').startsWith('Tổ')
-            ? html`
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#AE1C3F]/10 text-[#AE1C3F] border border-[#AE1C3F]/30 font-extrabold text-[11px]">
-                  <span>🏷️</span>
-                  <span>${cls.assignedTeam}</span>
-                </span>
-              `
-            : html`
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-[#007A33] border border-emerald-300 font-extrabold text-[11px]">
-                  <span>🏦</span>
-                  <span>${cls.assignedTeam || '100% Giảng viên Agribank'}</span>
-                </span>
-              `}
+        <!-- Tổ được giao nhiệm vụ & Trạng thái Mới 2027 / Kế thừa 2026 -->
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/90">
+            <span className="text-[11px] font-semibold text-slate-500 shrink-0">Đơn vị / Tổ phụ trách:</span>
+            ${(cls.assignedTeam || '100% Giảng viên Agribank').startsWith('Tổ')
+              ? html`
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#AE1C3F]/10 text-[#AE1C3F] border border-[#AE1C3F]/30 font-extrabold text-[11px]">
+                    <span>🏷️</span>
+                    <span>${cls.assignedTeam}</span>
+                  </span>
+                `
+              : html`
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-[#007A33] border border-emerald-300 font-extrabold text-[11px]">
+                    <span>🏦</span>
+                    <span>${cls.assignedTeam || '100% Giảng viên Agribank'}</span>
+                  </span>
+                `}
+          </div>
+          ${cls.programStatus &&
+            html`
+              <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-slate-50/70 border border-slate-200/70 text-[10.5px]">
+                <span className="text-slate-500 font-medium shrink-0">Tính chất CT:</span>
+                ${cls.isNew2027
+                  ? html`<span className="font-bold text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.2 rounded">✨ Chương trình mới 2027</span>`
+                  : html`<span className="font-semibold text-slate-700 truncate">${cls.programStatus}</span>`}
+              </div>
+            `}
         </div>
 
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11.5px] text-slate-600 pt-1 border-t border-slate-100">

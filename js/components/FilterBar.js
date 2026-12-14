@@ -32,6 +32,7 @@ export function FilterBar({
     filters.onlyConflictLocations,
     filters.onlyAudienceConflicts,
     filters.onlyHybrid,
+    filters.onlyNew2027,
     filters.onlyModified,
   ].filter(Boolean).length;
 
@@ -201,6 +202,23 @@ export function FilterBar({
             className="accent-cyan-600 rounded"
           />
           <span>🌐 Kết hợp</span>
+        </label>
+
+        <label
+          className=${`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11.5px] font-semibold cursor-pointer border transition select-none ${
+            filters.onlyNew2027
+              ? 'bg-violet-50 text-violet-800 border-violet-300'
+              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+          }`}
+          title="Chỉ hiển thị các Chương trình mới hoàn toàn năm 2027"
+        >
+          <input
+            type="checkbox"
+            checked=${filters.onlyNew2027}
+            onChange=${(e) => setF({ onlyNew2027: e.target.checked })}
+            className="accent-violet-600 rounded"
+          />
+          <span>✨ Mới 2027</span>
         </label>
 
         <label

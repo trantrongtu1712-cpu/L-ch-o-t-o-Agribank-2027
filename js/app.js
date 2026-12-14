@@ -30,7 +30,7 @@ import {
 const { useState, useMemo, useRef, useEffect, useCallback } = window.React;
 const html = window.htm.bind(window.React.createElement);
 
-const STORAGE_KEY = 'agribank_kh2027_schedule_draft_30_11_10rules_v5';
+const STORAGE_KEY = 'agribank_kh2027_schedule_draft_30_11_bhcs3d_v7';
 
 const DEFAULT_LOCATION_THRESHOLDS = { 'Hà Nội': 4 };
 
@@ -45,6 +45,7 @@ const DEFAULT_FILTERS = {
   onlyConflictLocations: false,
   onlyAudienceConflicts: false,
   onlyHybrid: false,
+  onlyNew2027: false,
   onlyModified: false,
   showOnline: true,
 };
@@ -227,6 +228,7 @@ function App() {
       if (filters.mode !== 'ALL' && !cls.mode.toLowerCase().includes(filters.mode.toLowerCase())) return false;
       if (filters.onlyModified && !isClassModified(cls)) return false;
       if (filters.onlyHybrid && !isHybridClass(cls)) return false;
+      if (filters.onlyNew2027 && !cls.isNew2027) return false;
       if (filters.onlyAudienceConflicts && !conflictReport.audienceConflictClassIds.has(cls.id)) return false;
 
       if (filters.period !== 'ALL') {
@@ -249,8 +251,8 @@ function App() {
       return true;
     });
 
-    // When filtering by search, section, team, hybrid, audience conflicts, or modified only -> hide empty rows for clarity
-    if (q || filters.onlyModified || filters.onlyHybrid || filters.onlyAudienceConflicts || filters.section !== 'ALL' || filters.team !== 'ALL') {
+    // When filtering by search, section, team, hybrid, new2027, audience conflicts, or modified only -> hide empty rows for clarity
+    if (q || filters.onlyModified || filters.onlyHybrid || filters.onlyNew2027 || filters.onlyAudienceConflicts || filters.section !== 'ALL' || filters.team !== 'ALL') {
       const present = new Set(filtered.map((c) => c.location));
       locs = locs.filter((l) => present.has(l.id));
     }
