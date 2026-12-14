@@ -594,6 +594,38 @@ export function detectConflicts(
     }
   }
 
+  // Also check Rule 14: Viện NCĐT (SP-BHCS + NV-HNAG) max 3 classes/month combined
+  const facByMonth = new Map();
+  for (const fc of facClasses) {
+    const m = getMonthFromISO(fc.startDate);
+    if (!facByMonth.has(m)) facByMonth.set(m, []);
+    facByMonth.get(m).push(fc);
+  }
+  for (const [m, list] of facByMonth.entries()) {
+    if (list.length > 3) {
+      for (const item of list) audienceConflictClassIds.add(item.id);
+      audienceClusters.push({
+        id: `ACONF-${audSeq++}`,
+        type: 'audience',
+        reason: `Viện NCĐT vượt quá 3 lớp/tháng trong T${String(m).padStart(2, '0')} (${list.length} lớp SP-BHCS + NV-HNAG)`,
+        section: 'GV-TCB',
+        sectionShort: 'GV Viện NCĐT',
+        sectionLabel: 'Giảng viên Viện NCĐT (SP-BHCS & NV-HNAG)',
+        sectionColor: '#AE1C3F',
+        locationsInvolved: Array.from(new Set(list.map((x) => x.location))),
+        location: list[0].location,
+        threshold: 3,
+        startDate: list[0].startDate,
+        endDate: list[list.length - 1].endDate,
+        startIdx: dateToDayIndex(list[0].startDate),
+        endIdx: dateToDayIndex(list[list.length - 1].endDate),
+        maxOverlap: list.length,
+        classIds: list.map((x) => x.id),
+        classes: list,
+      });
+    }
+  }
+
   // ---- 4. LIVE CHECK: HYBRID NATIONWIDE EXCLUSIVITY (MAX 1 HYBRID/DAY) ----
   const hybDayMap = new Map();
   for (const cls of classes) {
