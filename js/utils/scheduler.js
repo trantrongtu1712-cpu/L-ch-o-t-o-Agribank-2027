@@ -10,7 +10,12 @@ import {
   formatShortRange,
   getMonthFromISO,
   getOverlappingHoliday,
+  hasSundayInRange,
 } from './dateUtils.js';
+
+export function isHybridClass(cls) {
+  return String(cls?.mode || '').toLowerCase().includes('kết hợp');
+}
 
 // 15 Nhóm đối tượng / Lĩnh vực nghiệp vụ theo Kế hoạch Đào tạo Agribank 2027
 export const AUDIENCE_SECTIONS = {
@@ -305,25 +310,30 @@ export function assignLanes(locClasses, minVisualDays = 1) {
 }
 
 /**
- * DUAL CONFLICT DETECTION ENGINE
- * 1. Venue Conflicts (Trùng thời gian & địa điểm)
- * 2. Audience Conflicts (Trùng thời gian & nhóm đối tượng học — trên toàn hệ thống, kể cả khác địa điểm!)
+ * DUAL CONFLICT DETECTION ENGINE (5-RULE AGRIBANK 2027 COMPLIANCE)
+ * 1. Venue Conflicts:
+ *    - Hà Nội: default threshold >= 4 (allows up to 3 overlapping classes)
+ *    - Other physical venues: threshold >= 2 (max 1 class at a time) + 2-day turnaround gap check (next.start - prev.end >= 3)
+ * 2. Audience Conflicts (Trùng nhóm đối tượng học):
+ *    - Allows up to 2 overlapping classes of the same audience ONLY IF they are in 2 DIFFERENT regions (Bắc / Trung / Nam) AND neither is Hybrid (Kết hợp toàn quốc).
+ *    - Flags conflict if >= 2 same-audience classes overlap in the SAME region, OR >= 3 overlap nationwide, OR a Hybrid class overlaps another same-audience class!
  */
 export function detectConflicts(
   classes,
   locations,
   {
     defaultThreshold = 2,
-    locationThresholds = {},
+    locationThresholds = { 'Hà Nội': 4 },
     includeOnlineConflicts = false,
     audienceThreshold = 2,
     includeOnlineInAudience = false,
     disabledAudienceSections = {},
+    enforceTwoDayGap = true,
   } = {}
 ) {
   const locMap = new Map(locations.map((l) => [l.id, l]));
 
-  // ---- 1. VENUE CONFLICTS ----
+  // ---- 1. VENUE CONFLICTS (OVERLAP + 2-DAY TURNAROUND GAP FOR NON-HN) ----
   const byLoc = new Map();
   for (const cls of classes) {
     const locMeta = locMap.get(cls.location);
@@ -356,8 +366,6 @@ export function detectConflicts(
       .filter(([, list]) => list.length >= threshold)
       .sort((a, b) => a[0] - b[0]);
 
-    if (hotDays.length === 0) continue;
-
     let cur = null;
     const finalizeVenue = (c) => {
       const involved = Array.from(c.classMap.values()).sort((a, b) => a.startDate.localeCompare(b.startDate));
@@ -366,6 +374,7 @@ export function detectConflicts(
       return {
         id: c.id,
         type: 'venue',
+        reason: 'overlap',
         location: c.location,
         region: c.region,
         threshold: c.threshold,
@@ -399,11 +408,45 @@ export function detectConflicts(
       }
     }
     if (cur) venueClusters.push(finalizeVenue(cur));
+
+    // Check 2-day turnaround gap for single-class venues (threshold === 2, i.e., non-Hà Nội)
+    if (enforceTwoDayGap && threshold === 2 && !loc.isOnline) {
+      const sortedLoc = [...locClasses].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      for (let i = 0; i < sortedLoc.length - 1; i++) {
+        const a = sortedLoc[i];
+        const b = sortedLoc[i + 1];
+        const aEnd = dateToDayIndex(a.endDate);
+        const bStart = dateToDayIndex(b.startDate);
+        const gapEmptyDays = bStart - aEnd - 1;
+        // Overlapping pairs (gapEmptyDays < 0) are already caught above; catch 0 or 1 empty day here!
+        if (gapEmptyDays >= 0 && gapEmptyDays < 2) {
+          venueConflictClassIds.add(a.id);
+          venueConflictClassIds.add(b.id);
+          conflictCountByLocation.set(loc.id, (conflictCountByLocation.get(loc.id) || 0) + 1);
+          venueClusters.push({
+            id: `VCONF-${venueSeq++}`,
+            type: 'venue',
+            reason: 'gap',
+            gapEmptyDays,
+            location: loc.id,
+            region: loc.region,
+            threshold,
+            startDate: a.endDate,
+            endDate: b.startDate,
+            startIdx: aEnd,
+            endIdx: bStart,
+            maxOverlap: 2,
+            classIds: [a.id, b.id],
+            classes: [a, b],
+          });
+        }
+      }
+    }
   }
 
   venueClusters.sort((a, b) => (a.startIdx !== b.startIdx ? a.startIdx - b.startIdx : b.maxOverlap - a.maxOverlap));
 
-  // ---- 2. AUDIENCE CONFLICTS (TRÙNG NHÓM ĐỐI TƯỢNG HỌC) ----
+  // ---- 2. AUDIENCE CONFLICTS (RULE 4 & 5: CROSS-REGION ALLOWANCE & HYBRID NATIONWIDE) ----
   const bySec = new Map();
   for (const cls of classes) {
     const sec = cls.section || '';
@@ -418,10 +461,11 @@ export function detectConflicts(
   const audienceConflictClassIds = new Set();
   const conflictCountBySection = new Map();
   let audSeq = 1;
-  const audThresh = Math.max(2, Number(audienceThreshold || 2));
+  // Max allowed simultaneous classes of same audience across different regions (default 2)
+  const maxCrossRegionAllowed = Math.max(1, Number(audienceThreshold || 2));
 
   for (const [secKey, secClasses] of bySec.entries()) {
-    if (secClasses.length < audThresh) continue;
+    if (secClasses.length < 2) continue;
     const secMeta = getAudienceStyle(secKey);
 
     const dayMap = new Map();
@@ -434,9 +478,24 @@ export function detectConflicts(
       }
     }
 
-    const hotDays = Array.from(dayMap.entries())
-      .filter(([, list]) => list.length >= audThresh)
-      .sort((a, b) => a[0] - b[0]);
+    const hotDays = [];
+    for (const [dayIdx, list] of dayMap.entries()) {
+      if (list.length < 2) continue;
+      // Check Rule 4 & 5:
+      const regions = list.map((c) => locMap.get(c.location)?.region || 'Khác');
+      const hasSameRegionDup = new Set(regions).size < regions.length;
+      const exceedsMaxCrossRegion = list.length > maxCrossRegionAllowed;
+      const hasHybridConflict = list.some((c) => isHybridClass(c));
+      if (hasSameRegionDup || exceedsMaxCrossRegion || hasHybridConflict) {
+        const reason = hasHybridConflict
+          ? 'Trùng lớp Kết hợp toàn quốc'
+          : hasSameRegionDup
+          ? 'Trùng cùng Miền'
+          : `Vượt quá ${maxCrossRegionAllowed} lớp/ngày`;
+        hotDays.push([dayIdx, list, reason]);
+      }
+    }
+    hotDays.sort((a, b) => a[0] - b[0]);
 
     if (hotDays.length === 0) continue;
 
@@ -449,13 +508,14 @@ export function detectConflicts(
       return {
         id: c.id,
         type: 'audience',
+        reason: c.reason,
         section: c.section,
         sectionShort: secMeta.short,
         sectionLabel: secMeta.label,
         sectionColor: secMeta.bg,
         locationsInvolved: uniqueLocs,
         location: involved[0]?.location || 'Hà Nội',
-        threshold: audThresh,
+        threshold: maxCrossRegionAllowed,
         startDate: dayIndexToISO(c.startIdx),
         endDate: dayIndexToISO(c.endIdx),
         startIdx: c.startIdx,
@@ -466,12 +526,13 @@ export function detectConflicts(
       };
     };
 
-    for (const [dayIdx, list] of hotDays) {
+    for (const [dayIdx, list, reason] of hotDays) {
       if (!cur || dayIdx > cur.endIdx + 1) {
         if (cur) audienceClusters.push(finalizeAud(cur));
         cur = {
           id: `ACONF-${audSeq++}`,
           section: secKey,
+          reason,
           startIdx: dayIdx,
           endIdx: dayIdx,
           maxOverlap: list.length,
@@ -488,11 +549,10 @@ export function detectConflicts(
 
   audienceClusters.sort((a, b) => (a.startIdx !== b.startIdx ? a.startIdx - b.startIdx : b.maxOverlap - a.maxOverlap));
 
-  // Combined sets for convenience
   const allConflictingClassIds = new Set([...venueConflictClassIds, ...audienceConflictClassIds]);
 
   return {
-    clusters: venueClusters, // backward-compatible alias for venue conflicts
+    clusters: venueClusters,
     venueClusters,
     audienceClusters,
     conflictingClassIds: venueConflictClassIds,
@@ -512,7 +572,9 @@ export function computeKpis(classes, locations, conflictReport, holidays) {
   const activeLocs = new Set();
   let modifiedCount = 0;
   let holidayWarningCount = 0;
+  let sundayWarningCount = 0;
   let physicalCount = 0;
+  let hybridCount = 0;
   let onlineCount = 0;
   const onlineIds = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
 
@@ -521,10 +583,13 @@ export function computeKpis(classes, locations, conflictReport, holidays) {
     if (m >= 1 && m <= 12) monthCounts[m]++;
     activeLocs.add(cls.location);
     if (isClassModified(cls)) modifiedCount++;
-    if (onlineIds.has(cls.location)) onlineCount++;
-    else physicalCount++;
-    if (getOverlappingHoliday(cls.startDate, cls.endDate, holidays)) {
-      holidayWarningCount++;
+    if (onlineIds.has(cls.location)) {
+      onlineCount++;
+    } else {
+      physicalCount++;
+      if (isHybridClass(cls)) hybridCount++;
+      if (getOverlappingHoliday(cls.startDate, cls.endDate, holidays, 2)) holidayWarningCount++;
+      if (hasSundayInRange(cls.startDate, cls.endDate)) sundayWarningCount++;
     }
   }
 
@@ -540,6 +605,7 @@ export function computeKpis(classes, locations, conflictReport, holidays) {
   return {
     totalClasses: classes.length,
     physicalCount,
+    hybridCount,
     onlineCount,
     activeLocationsCount: activeLocs.size,
     totalLocationsCount: locations.length,
@@ -553,6 +619,7 @@ export function computeKpis(classes, locations, conflictReport, holidays) {
     audienceConflictingClassesCount: conflictReport.audienceConflictClassIds.size,
     modifiedCount,
     holidayWarningCount,
+    sundayWarningCount,
     monthCounts,
   };
 }

@@ -30,7 +30,7 @@ export function KpiBar({
             </div>
           </div>
           <div className="text-right text-[10px] leading-tight text-slate-500 tabular-nums shrink-0">
-            <div><strong className="text-[#AE1C3F]">${kpis.physicalCount}</strong> trực tiếp</div>
+            <div><strong className="text-[#AE1C3F]">${kpis.physicalCount}</strong> trực tiếp/KH <span className="text-cyan-700 font-bold">(${kpis.hybridCount} 🌐)</span></div>
             <div><strong className="text-sky-600">${kpis.onlineCount}</strong> trực tuyến</div>
           </div>
         </div>
@@ -167,6 +167,10 @@ export function KpiBar({
         </div>
 
         <div className="hidden xl:flex items-center gap-2.5 text-[10.5px] text-slate-600 shrink-0 pl-2 border-l border-slate-200">
+          <span className="inline-flex items-center gap-1 whitespace-nowrap font-bold text-cyan-800" title="Lớp Kết hợp: Trực tiếp + Trực tuyến toàn quốc">
+            <span className="px-1 py-0.2 rounded bg-cyan-300 text-slate-950 text-[8.5px] font-extrabold">🌐KH</span>
+            <span>Kết hợp (toàn quốc)</span>
+          </span>
           <span className="inline-flex items-center gap-1 whitespace-nowrap">
             <span className="w-2.5 h-2.5 rounded-xs holiday-band border border-amber-400 inline-block"></span>
             <span>Nghỉ lễ</span>
@@ -175,7 +179,7 @@ export function KpiBar({
             <span>⚠️</span><span>Trùng điểm</span>
           </span>
           <span className="inline-flex items-center gap-0.5 text-amber-800 font-bold whitespace-nowrap">
-            <span>👥</span><span>Trùng đối tượng</span>
+            <span>👥</span><span>Trùng ĐT</span>
           </span>
         </div>
       </div>

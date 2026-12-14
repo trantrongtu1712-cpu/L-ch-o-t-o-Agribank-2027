@@ -28,19 +28,44 @@ export function Header({
   onPrint,
   onAddNewClass,
 }) {
-  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exportMenuPos, setExportMenuPos] = useState(null);
   const fileInputRef = useRef(null);
+  const exportBtnRef = useRef(null);
   const exportMenuRef = useRef(null);
 
   useEffect(() => {
     const onDocClick = (e) => {
-      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target)) {
-        setExportMenuOpen(false);
+      if (
+        exportMenuRef.current &&
+        !exportMenuRef.current.contains(e.target) &&
+        exportBtnRef.current &&
+        !exportBtnRef.current.contains(e.target)
+      ) {
+        setExportMenuPos(null);
       }
     };
+    const onResize = () => setExportMenuPos(null);
     document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
+
+  const toggleExportMenu = () => {
+    if (exportMenuPos) {
+      setExportMenuPos(null);
+      return;
+    }
+    if (exportBtnRef.current) {
+      const rect = exportBtnRef.current.getBoundingClientRect();
+      const menuW = Math.min(330, window.innerWidth - 20);
+      const left = Math.max(10, Math.min(rect.right - menuW, window.innerWidth - menuW - 10));
+      const top = rect.bottom + 8;
+      setExportMenuPos({ left, top, width: menuW });
+    }
+  };
 
   const handleFileChange = (e) => {
     const file = e.target.files && e.target.files[0];
@@ -79,8 +104,8 @@ export function Header({
           ĐIỀU PHỐI LỊCH KẾ HOẠCH ĐÀO TẠO NĂM 2027
         </div>
 
-        <!-- Action Controls (horizontally scrollable on narrow iPhones so buttons never break layout) -->
-        <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
+        <!-- Action Controls (horizontally scrollable on narrow iPhones, visible overflow on desktop) -->
+        <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto sm:overflow-visible no-scrollbar pb-0.5 sm:pb-0">
           <!-- Undo / Redo / Reset -->
           <div className="flex items-center bg-black/20 rounded-lg p-0.5 border border-white/15">
             <button
@@ -151,10 +176,11 @@ export function Header({
             <span className="hidden sm:inline">Tải lên Excel</span>
           </button>
 
-          <!-- Export Excel Dropdown (2 Modes) -->
-          <div ref=${exportMenuRef} className="relative shrink-0">
+          <!-- Export Excel Dropdown (2 Modes — fixed portal positioning so NEVER clipped!) -->
+          <div className="relative shrink-0">
             <button
-              onClick=${() => setExportMenuOpen((v) => !v)}
+              ref=${exportBtnRef}
+              onClick=${toggleExportMenu}
               className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#AE1C3F] hover:bg-rose-50 shadow-sm flex items-center gap-1 transition whitespace-nowrap"
             >
               <${Icon.Download} className="w-3.5 h-3.5" />
@@ -163,15 +189,23 @@ export function Header({
               <${Icon.ChevronDown} className="w-3.5 h-3.5" />
             </button>
 
-            ${exportMenuOpen &&
+            ${exportMenuPos &&
               html`
-                <div className="fixed sm:absolute right-3 sm:right-0 top-24 sm:top-auto mt-1.5 w-[min(320px,calc(100vw-24px))] bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-[130]">
+                <div
+                  ref=${exportMenuRef}
+                  style=${{
+                    left: `${exportMenuPos.left}px`,
+                    top: `${exportMenuPos.top}px`,
+                    width: `${exportMenuPos.width}px`,
+                  }}
+                  className="fixed bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-[220]"
+                >
                   <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Chọn chế độ xuất Excel (.xlsx)
                   </div>
                   <button
                     onClick=${() => {
-                      setExportMenuOpen(false);
+                      setExportMenuPos(null);
                       onExportPlan();
                     }}
                     className="w-full text-left px-3.5 py-3 hover:bg-rose-50/70 transition border-b border-slate-100"
@@ -181,12 +215,12 @@ export function Header({
                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-[#AE1C3F]">Trình ký</span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                      Đủ cột gốc + Ngày/Địa điểm mới + Sheet Nhật ký điều chỉnh & Cảnh báo trùng lịch.
+                      Đủ cột gốc + Tổ phụ trách + Ngày/Địa điểm mới + Sheet Nhật ký điều chỉnh & Cảnh báo.
                     </div>
                   </button>
                   <button
                     onClick=${() => {
-                      setExportMenuOpen(false);
+                      setExportMenuPos(null);
                       onExportMatrix();
                     }}
                     className="w-full text-left px-3.5 py-3 hover:bg-emerald-50/70 transition border-b border-slate-100"
@@ -196,12 +230,12 @@ export function Header({
                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-[#007A33]">Mẫu 2026</span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                      Lưới 12 tháng × Tuần × 14 địa điểm kèm Lịch nghỉ lễ & Bảng chú giải Mã CTĐT.
+                      Lưới 12 tháng × Tuần × 16 địa điểm kèm Lịch nghỉ lễ & Bảng chú giải Mã CTĐT.
                     </div>
                   </button>
                   <button
                     onClick=${() => {
-                      setExportMenuOpen(false);
+                      setExportMenuPos(null);
                       onPrint();
                     }}
                     className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 transition flex items-center gap-2 text-xs font-semibold text-slate-700"

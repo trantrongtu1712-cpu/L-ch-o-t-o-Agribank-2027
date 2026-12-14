@@ -18,6 +18,7 @@ import {
   formatVNDate,
   getDayOfWeekVN,
   getOverlappingHoliday,
+  hasSundayInRange,
   TOTAL_DAYS_2027,
 } from '../utils/dateUtils.js';
 import {
@@ -25,6 +26,7 @@ import {
   getAudienceStyle,
   getClassDiffNote,
   isClassModified,
+  isHybridClass,
 } from '../utils/scheduler.js';
 
 const { useState, useMemo, useRef, useEffect, useCallback } = window.React;
@@ -285,8 +287,12 @@ export function TimelineMatrix({
 
   const dragHoliday =
     dragState && dragState.moved
-      ? getOverlappingHoliday(dragState.previewStart, dragState.previewEnd, holidays)
+      ? getOverlappingHoliday(dragState.previewStart, dragState.previewEnd, holidays, 2)
       : null;
+  const dragHasSunday =
+    dragState && dragState.moved
+      ? hasSundayInRange(dragState.previewStart, dragState.previewEnd)
+      : false;
 
   return html`
     <div className="relative h-[68dvh] min-h-[420px] lg:h-auto lg:flex-1 lg:min-h-0 bg-white border border-slate-200/90 rounded-xl shadow-sm overflow-hidden flex flex-col">
@@ -584,13 +590,15 @@ export function TimelineMatrix({
                           ? dragState.curClientY - dragState.startClientY
                           : 0;
 
-                      // Color by Nhóm đối tượng học (Section I..XV)
+                      // Color by Nhóm đối tượng học (Section I..XVII)
                       const audStyle = getAudienceStyle(cls.section);
                       const isVenueConf = conflictReport.venueConflictClassIds.has(cls.id);
                       const isAudConf = conflictReport.audienceConflictClassIds.has(cls.id);
+                      const isHybrid = isHybridClass(cls);
                       const isMod = isClassModified(cls);
                       const isHilite = highlightedClassIds.has(cls.id);
-                      const hasHoliday = Boolean(getOverlappingHoliday(displayStart, displayEnd, holidays));
+                      const hasHoliday = Boolean(getOverlappingHoliday(displayStart, displayEnd, holidays, 2));
+                      const hasSun = !loc.isOnline && hasSundayInRange(displayStart, displayEnd);
 
                       const conflictClass =
                         isVenueConf && isAudConf
@@ -634,7 +642,7 @@ export function TimelineMatrix({
                           }}
                           className=${`event-bar absolute z-[10] rounded-md border px-1.5 flex items-center gap-1 cursor-grab shadow-xs ${
                             isBeingDragged ? 'is-dragging' : ''
-                          } ${conflictClass} ${isHilite ? 'is-highlighted' : ''}`}
+                          } ${isHybrid ? 'is-hybrid' : ''} ${conflictClass} ${isHilite ? 'is-highlighted' : ''}`}
                         >
                           <!-- Left Resize Handle -->
                           <div
@@ -643,13 +651,24 @@ export function TimelineMatrix({
                             onPointerDown=${(e) => startInteraction(e, cls, 'resize-left')}
                           ></div>
 
+                          <!-- Hybrid (Kết hợp toàn quốc) Distinctive Pill -->
+                          ${isHybrid &&
+                            html`
+                              <span
+                                className="px-1 py-0.2 rounded bg-cyan-300/95 text-slate-950 text-[8.5px] font-extrabold leading-tight shrink-0 shadow-2xs"
+                                title="Hình thức Kết hợp: Trực tiếp + Trực tuyến toàn quốc"
+                              >
+                                🌐KH
+                              </span>
+                            `}
+
                           <!-- Venue Conflict Warning -->
                           ${isVenueConf &&
-                            html`<span className="text-[10.5px] leading-none shrink-0" title="Trùng thời gian & địa điểm">⚠️</span>`}
+                            html`<span className="text-[10.5px] leading-none shrink-0" title="Trùng địa điểm hoặc thiếu 2 ngày nghỉ chuyển tiếp">⚠️</span>`}
 
                           <!-- Audience Conflict Warning -->
                           ${isAudConf &&
-                            html`<span className="text-[10.5px] leading-none shrink-0" title="Trùng thời gian & nhóm đối tượng học">👥</span>`}
+                            html`<span className="text-[10.5px] leading-none shrink-0" title="Trùng đối tượng cùng Miền / vượt quá 2 lớp">👥</span>`}
 
                           <!-- Modified Blue Dot -->
                           ${isMod &&
@@ -671,11 +690,11 @@ export function TimelineMatrix({
                               </span>
                             `}
 
-                          <!-- Holiday indicator dot -->
-                          ${hasHoliday &&
+                          <!-- Holiday ±2d or Sunday indicator dot -->
+                          ${(hasHoliday || hasSun) &&
                             html`<span
                               className="w-2 h-2 rounded-full bg-[#FDE047] ring-1 ring-amber-800 shrink-0"
-                              title="Chạm kỳ nghỉ lễ 2027"
+                              title=${hasHoliday ? 'Chạm kỳ nghỉ lễ hoặc vùng đệm 2 ngày' : 'Rơi vào ngày Chủ nhật'}
                             ></span>`}
 
                           <!-- Right Resize Handle -->
@@ -740,7 +759,13 @@ export function TimelineMatrix({
             ${dragHoliday &&
               html`
                 <div className="mt-1 text-amber-300 font-semibold">
-                  ⚠️ Chạm kỳ nghỉ: ${dragHoliday.name}
+                  ⚠️ ${dragHoliday.isBufferOnly ? 'Cách lễ dưới 2 ngày:' : 'Chạm kỳ nghỉ:'} ${dragHoliday.name}
+                </div>
+              `}
+            ${dragHasSunday &&
+              html`
+                <div className="mt-0.5 text-rose-300 font-semibold">
+                  ⚠️ Rơi vào ngày Chủ nhật (Chủ nhật nghỉ)
                 </div>
               `}
           </div>
@@ -768,7 +793,9 @@ function ClassTooltip({ tooltip, conflictReport, holidays }) {
   const isMod = isClassModified(cls);
   const diffNote = getClassDiffNote(cls);
   const dur = diffDaysInclusive(cls.startDate, cls.endDate);
-  const hol = getOverlappingHoliday(cls.startDate, cls.endDate, holidays);
+  const hol = getOverlappingHoliday(cls.startDate, cls.endDate, holidays, 2);
+  const isHybrid = isHybridClass(cls);
+  const hasSun = hasSundayInRange(cls.startDate, cls.endDate);
 
   // Find specific peer audience classes if audience conflict exists
   const audPeers = isAudConf
@@ -809,6 +836,14 @@ function ClassTooltip({ tooltip, conflictReport, holidays }) {
           ${cls.programName}
           ${cls.hp && html`<span className="ml-1 text-[#AE1C3F]">(${cls.hp})</span>`}
         </div>
+
+        ${isHybrid &&
+          html`
+            <div className="px-2.5 py-1.5 rounded-lg bg-cyan-50 border border-cyan-300 text-cyan-950 font-bold text-[11px] flex items-center gap-1.5">
+              <span>🌐</span>
+              <span>Hình thức Kết hợp (Trực tiếp + Trực tuyến toàn quốc)</span>
+            </div>
+          `}
 
         <!-- Tổ được giao nhiệm vụ (Tổ 01–07 hoặc 100% Giảng viên Agribank) -->
         <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/90">
@@ -876,7 +911,14 @@ function ClassTooltip({ tooltip, conflictReport, holidays }) {
         ${hol &&
           html`
             <div className="px-2 py-1 rounded-lg bg-amber-50/70 border border-amber-200 text-amber-900 font-medium text-[11px]">
-              ${getHolidayShortLabel(hol)} (${formatShortRange(hol.start, hol.end)})
+              ${hol.isBufferOnly ? '⚠️ Cách kỳ nghỉ dưới 2 ngày: ' : ''}${getHolidayShortLabel(hol)} (${formatShortRange(hol.start, hol.end)})
+            </div>
+          `}
+
+        ${hasSun &&
+          html`
+            <div className="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-medium text-[11px]">
+              ⚠️ Lịch học có ngày Chủ nhật (quy tắc: học T2–T7, Chủ nhật nghỉ)
             </div>
           `}
 

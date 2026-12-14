@@ -131,6 +131,18 @@ body {
   box-shadow: 0 0 0 2px #DC2626, 0 0 0 4px #F59E0B, 0 3px 8px rgba(220, 38, 38, 0.32);
 }
 
+/* Hybrid (Kết hợp: Trực tiếp + Trực tuyến toàn quốc) distinctive visual highlight */
+.event-bar.is-hybrid {
+  background-image: repeating-linear-gradient(
+    -55deg,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 8px,
+    rgba(255, 255, 255, 0.13) 8px,
+    rgba(255, 255, 255, 0.13) 12px
+  );
+  border-top: 2.5px solid #67E8F9 !important;
+}
+
 .holiday-vertical-label {
   writing-mode: vertical-rl;
   transform: rotate(180deg);

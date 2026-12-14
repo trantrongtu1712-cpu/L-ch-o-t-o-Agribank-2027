@@ -31,6 +31,7 @@ export function FilterBar({
     filters.mode !== 'ALL',
     filters.onlyConflictLocations,
     filters.onlyAudienceConflicts,
+    filters.onlyHybrid,
     filters.onlyModified,
   ].filter(Boolean).length;
 
@@ -183,6 +184,23 @@ export function FilterBar({
             className="accent-amber-600 rounded"
           />
           <span>👥 Trùng đối tượng</span>
+        </label>
+
+        <label
+          className=${`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11.5px] font-semibold cursor-pointer border transition select-none ${
+            filters.onlyHybrid
+              ? 'bg-cyan-50 text-cyan-900 border-cyan-400'
+              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+          }`}
+          title="Chỉ hiển thị các lớp hình thức Kết hợp (Trực tiếp + Trực tuyến toàn quốc)"
+        >
+          <input
+            type="checkbox"
+            checked=${filters.onlyHybrid}
+            onChange=${(e) => setF({ onlyHybrid: e.target.checked })}
+            className="accent-cyan-600 rounded"
+          />
+          <span>🌐 Kết hợp</span>
         </label>
 
         <label

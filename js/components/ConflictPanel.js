@@ -166,7 +166,7 @@ export function ConflictPanel({
                         </div>
                       </div>
                       <span className="shrink-0 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-red-100 text-red-700 border border-red-200 tabular-nums">
-                        ${cl.maxOverlap} lớp
+                        ${cl.reason === 'gap' ? `Cách ${cl.gapEmptyDays} ngày (<2)` : `${cl.maxOverlap} lớp`}
                       </span>
                     </div>
 
@@ -294,7 +294,7 @@ export function ConflictPanel({
                     </div>
 
                     <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-400 group-hover:text-amber-800 font-medium">
-                      <span>Tại ${cl.locationsInvolved.length} địa điểm</span>
+                      <span>${cl.reason || `Tại ${cl.locationsInvolved.length} địa điểm`}</span>
                       <span>Cuộn & nổi bật các lớp →</span>
                     </div>
                   </div>
@@ -312,16 +312,19 @@ export function ConflictPanel({
                 1. Quy tắc cảnh báo Trùng đối tượng (👥)
               </div>
               <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 space-y-2 text-xs">
+                <div className="text-[11px] text-amber-900 leading-snug">
+                  <strong>Quy tắc 2 Miền:</strong> Cùng nhóm đối tượng chỉ được phép tối đa <strong>2 lớp gối/trùng nhau ở 2 Miền khác nhau</strong> (Bắc/Trung/Nam). Trùng cùng Miền hoặc trùng lớp Kết hợp toàn quốc sẽ báo cảnh báo.
+                </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-amber-950">Ngưỡng báo trùng đối tượng:</span>
+                  <span className="font-semibold text-amber-950">Tối đa khác Miền:</span>
                   <select
                     value=${audienceThreshold}
                     onChange=${(e) => onChangeAudienceThreshold(Number(e.target.value))}
                     className="bg-white border border-amber-300 rounded-md px-2 py-1 font-bold text-amber-900 text-xs"
                   >
-                    <option value=${2}>≥ 2 lớp cùng nhóm</option>
-                    <option value=${3}>≥ 3 lớp cùng nhóm</option>
-                    <option value=${4}>≥ 4 lớp cùng nhóm</option>
+                    <option value=${1}>Không cho phép trùng (tối đa 1)</option>
+                    <option value=${2}>Tối đa 2 lớp (2 Miền khác nhau)</option>
+                    <option value=${3}>Tối đa 3 lớp (3 Miền)</option>
                   </select>
                 </div>
                 <label className="flex items-center gap-2 cursor-pointer select-none text-[11.5px] text-amber-900">

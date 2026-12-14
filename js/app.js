@@ -19,6 +19,7 @@ import {
   computeKpis,
   detectConflicts,
   isClassModified,
+  isHybridClass,
 } from './utils/scheduler.js';
 import {
   exportMatrixScheduleExcel,
@@ -29,7 +30,9 @@ import {
 const { useState, useMemo, useRef, useEffect, useCallback } = window.React;
 const html = window.htm.bind(window.React.createElement);
 
-const STORAGE_KEY = 'agribank_kh2027_schedule_draft_30_11_v3';
+const STORAGE_KEY = 'agribank_kh2027_schedule_draft_30_11_5rules_v4';
+
+const DEFAULT_LOCATION_THRESHOLDS = { 'Hà Nội': 4 };
 
 const DEFAULT_FILTERS = {
   search: '',
@@ -41,6 +44,7 @@ const DEFAULT_FILTERS = {
   mode: 'ALL',
   onlyConflictLocations: false,
   onlyAudienceConflicts: false,
+  onlyHybrid: false,
   onlyModified: false,
   showOnline: true,
 };
@@ -86,7 +90,7 @@ function App() {
       classes: cloneClasses(initialData.classes),
       locations: initialData.locations,
       defaultThreshold: 2,
-      locationThresholds: {},
+      locationThresholds: { ...DEFAULT_LOCATION_THRESHOLDS },
       audienceThreshold: 2,
       includeOnlineInAudience: false,
       disabledAudienceSections: {},
@@ -222,6 +226,7 @@ function App() {
       if (filters.group !== 'ALL' && cls.group !== filters.group) return false;
       if (filters.mode !== 'ALL' && !cls.mode.toLowerCase().includes(filters.mode.toLowerCase())) return false;
       if (filters.onlyModified && !isClassModified(cls)) return false;
+      if (filters.onlyHybrid && !isHybridClass(cls)) return false;
       if (filters.onlyAudienceConflicts && !conflictReport.audienceConflictClassIds.has(cls.id)) return false;
 
       if (filters.period !== 'ALL') {
@@ -244,8 +249,8 @@ function App() {
       return true;
     });
 
-    // When filtering by search, section, team, audience conflicts, or modified only -> hide empty rows for clarity
-    if (q || filters.onlyModified || filters.onlyAudienceConflicts || filters.section !== 'ALL' || filters.team !== 'ALL') {
+    // When filtering by search, section, team, hybrid, audience conflicts, or modified only -> hide empty rows for clarity
+    if (q || filters.onlyModified || filters.onlyHybrid || filters.onlyAudienceConflicts || filters.section !== 'ALL' || filters.team !== 'ALL') {
       const present = new Set(filtered.map((c) => c.location));
       locs = locs.filter((l) => present.has(l.id));
     }
@@ -595,7 +600,7 @@ function App() {
           locationThresholds=${locationThresholds}
           onChangeLocationThreshold=${(locId, val) =>
             setLocationThresholds((prev) => ({ ...prev, [locId]: val }))}
-          onResetLocationThresholds=${() => setLocationThresholds({})}
+          onResetLocationThresholds=${() => setLocationThresholds({ ...DEFAULT_LOCATION_THRESHOLDS })}
           audienceThreshold=${audienceThreshold}
           onChangeAudienceThreshold=${setAudienceThreshold}
           includeOnlineInAudience=${includeOnlineInAudience}

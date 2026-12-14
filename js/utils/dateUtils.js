@@ -184,13 +184,28 @@ export function buildCalendar2027(holidays = []) {
 }
 
 /**
- * Checks if a date range intersects any 2027 Vietnamese public holiday.
+ * Checks if a date range intersects any 2027 Vietnamese public holiday (or optional ±bufferDays around it).
  */
-export function getOverlappingHoliday(startISO, endISO, holidays = []) {
+export function getOverlappingHoliday(startISO, endISO, holidays = [], bufferDays = 0) {
   for (const h of holidays) {
-    if (startISO <= h.end && endISO >= h.start) {
-      return h;
+    const hStart = bufferDays > 0 ? addDaysISO(h.start, -bufferDays) : h.start;
+    const hEnd = bufferDays > 0 ? addDaysISO(h.end, bufferDays) : h.end;
+    if (startISO <= hEnd && endISO >= hStart) {
+      const isDirect = startISO <= h.end && endISO >= h.start;
+      return { ...h, isDirect, isBufferOnly: !isDirect };
     }
   }
   return null;
+}
+
+/**
+ * Checks whether a date range includes a Sunday (Chủ nhật nghỉ).
+ */
+export function hasSundayInRange(startISO, endISO) {
+  let cur = startISO;
+  while (cur <= endISO) {
+    if (parseISO(cur).getUTCDay() === 0) return true;
+    cur = addDaysISO(cur, 1);
+  }
+  return false;
 }

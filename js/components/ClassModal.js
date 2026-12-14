@@ -10,6 +10,7 @@ import {
   formatShortRange,
   formatVNDate,
   getOverlappingHoliday,
+  hasSundayInRange,
 } from '../utils/dateUtils.js';
 import {
   AUDIENCE_SECTION_LIST,
@@ -89,8 +90,15 @@ export function ClassModal({
 
   const holidayHit = useMemo(() => {
     if (!form) return null;
-    return getOverlappingHoliday(form.startDate, form.endDate, holidays);
+    return getOverlappingHoliday(form.startDate, form.endDate, holidays, 2);
   }, [form, holidays]);
+
+  const sundayHit = useMemo(() => {
+    if (!form) return false;
+    const locObj = locations.find((l) => l.id === form.location);
+    if (locObj && locObj.isOnline) return false;
+    return hasSundayInRange(form.startDate, form.endDate);
+  }, [form, locations]);
 
   if (!cls || !form) return null;
 
@@ -217,7 +225,14 @@ export function ClassModal({
           ${holidayHit &&
             html`
               <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
-                🗓️ Khoảng ngày đã chọn chạm kỳ nghỉ lễ: <strong>${holidayHit.name}</strong> (${formatVNDate(holidayHit.start)} – ${formatVNDate(holidayHit.end)}).
+                🗓️ ${holidayHit.isBufferOnly ? 'Vi phạm vùng đệm 2 ngày trước/sau lễ:' : 'Chạm trực tiếp kỳ nghỉ lễ:'} <strong>${holidayHit.name}</strong> (${formatVNDate(holidayHit.start)} – ${formatVNDate(holidayHit.end)}).
+              </div>
+            `}
+
+          ${sundayHit &&
+            html`
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
+                ⚠️ Khoảng ngày học đang rơi vào <strong>Chủ nhật</strong> (quy tắc: học từ Thứ 2 – Thứ 7, Chủ nhật nghỉ).
               </div>
             `}
 

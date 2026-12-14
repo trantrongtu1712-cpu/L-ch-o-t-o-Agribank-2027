@@ -11,13 +11,32 @@ import {
   getMonthFromISO,
   toISO,
 } from './dateUtils.js';
-import { getAudienceStyle, getClassDiffNote, isClassModified } from './scheduler.js';
+import { getAudienceStyle, getClassDiffNote, isClassModified, isHybridClass } from './scheduler.js';
 
 function getXLSX() {
   if (!window.XLSX) {
     throw new Error('Thư viện SheetJS (XLSX) chưa sẵn sàng. Vui lòng kiểm tra kết nối mạng.');
   }
   return window.XLSX;
+}
+
+function downloadWorkbook(wb, filename) {
+  const XLSX = getXLSX();
+  const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([wbout], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 1500);
 }
 
 // ============================================================================
@@ -104,6 +123,7 @@ export function exportUpdatedPlanExcel(classes, conflictReport) {
   wsMain['!cols'] = [
     { wch: 5 },
     { wch: 6 },
+    { wch: 30 },
     { wch: 18 },
     { wch: 12 },
     { wch: 46 },
@@ -112,13 +132,15 @@ export function exportUpdatedPlanExcel(classes, conflictReport) {
     { wch: 30 },
     { wch: 13 },
     { wch: 11 },
-    { wch: 14 },
+    { wch: 18 },
     { wch: 22 },
     { wch: 14 },
     { wch: 14 },
     { wch: 15 },
     { wch: 14 },
     { wch: 24 },
+    { wch: 24 },
+    { wch: 16 },
     { wch: 16 },
     { wch: 16 },
     { wch: 42 },
@@ -127,7 +149,6 @@ export function exportUpdatedPlanExcel(classes, conflictReport) {
     { wch: 14 },
     { wch: 34 },
   ];
-  wsMain['!freeze'] = { xSplit: 5, ySplit: 1 };
   XLSX.utils.book_append_sheet(wb, wsMain, 'KH2027 Cap Nhat');
 
   // Sheet 2: Nhật ký các lớp đã điều chỉnh (trình ký nhanh)
@@ -204,7 +225,7 @@ export function exportUpdatedPlanExcel(classes, conflictReport) {
   XLSX.utils.book_append_sheet(wb, wsAud, 'Trung Doi Tuong');
 
   const stamp = new Date().toISOString().slice(0, 10);
-  XLSX.writeFile(wb, `Agribank_KeHoachDaoTao_2027_CapNhat_${stamp}.xlsx`);
+  downloadWorkbook(wb, `Agribank_KeHoachDaoTao_2027_CapNhat_${stamp}.xlsx`);
 }
 
 // ============================================================================
@@ -261,9 +282,11 @@ export function exportMatrixScheduleExcel(classes, locations, holidays, programC
     const buckets = cal.weeks.map(() => []);
     for (const cls of locClasses) {
       const wkIdx = findWeekCol(cls.startDate);
-      const isConf = conflictReport.conflictingClassIds.has(cls.id);
+      const isConf = conflictReport.venueConflictClassIds?.has(cls.id);
+      const isAudConf = conflictReport.audienceConflictClassIds?.has(cls.id);
+      const isHyb = isHybridClass(cls);
       const isMod = isClassModified(cls);
-      const prefix = isConf ? '⚠ ' : isMod ? '*' : '';
+      const prefix = `${isHyb ? '[KH] ' : ''}${isConf ? '⚠ ' : ''}${isAudConf ? '👥 ' : ''}${isMod ? '*' : ''}`;
       buckets[wkIdx].push(`${prefix}${cls.code} (${formatShortRange(cls.startDate, cls.endDate)})`);
     }
 
@@ -285,7 +308,7 @@ export function exportMatrixScheduleExcel(classes, locations, holidays, programC
 
   // Footer: Holidays 2027 (matching 2026 template)
   sheetData.push([]);
-  sheetData.push(['', 'LỊCH NGHỈ LỄ NĂM 2027', 'Ghi chú: Ký hiệu * = Lớp đã điều chỉnh so với bản gốc; ⚠ = Đang trùng lịch tại địa điểm']);
+  sheetData.push(['', 'LỊCH NGHỈ LỄ NĂM 2027', 'Ghi chú: [KH] = Lớp Kết hợp (Trực tiếp + Trực tuyến toàn quốc); * = Đã điều chỉnh; ⚠ = Trùng địa điểm; 👥 = Trùng đối tượng']);
   holidays.forEach((h, i) => {
     sheetData.push(['', `${i + 1}. ${h.name}`, `${formatVNDate(h.start)} – ${formatVNDate(h.end)}`]);
   });
@@ -311,7 +334,7 @@ export function exportMatrixScheduleExcel(classes, locations, holidays, programC
   XLSX.utils.book_append_sheet(wb, wsCodes, 'Bang Ma Chuong Trinh');
 
   const stamp = new Date().toISOString().slice(0, 10);
-  XLSX.writeFile(wb, `Agribank_MaTranLich_2027_${stamp}.xlsx`);
+  downloadWorkbook(wb, `Agribank_MaTranLich_2027_${stamp}.xlsx`);
 }
 
 // ============================================================================
