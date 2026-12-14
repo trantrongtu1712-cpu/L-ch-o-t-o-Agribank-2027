@@ -30,7 +30,7 @@ import {
 const { useState, useMemo, useRef, useEffect, useCallback } = window.React;
 const html = window.htm.bind(window.React.createElement);
 
-const STORAGE_KEY = 'agribank_kh2027_schedule_draft_30_11_5rules_v4';
+const STORAGE_KEY = 'agribank_kh2027_schedule_draft_30_11_10rules_v5';
 
 const DEFAULT_LOCATION_THRESHOLDS = { 'Hà Nội': 4 };
 

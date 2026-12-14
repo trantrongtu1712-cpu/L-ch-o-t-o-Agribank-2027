@@ -17,6 +17,12 @@ export function isHybridClass(cls) {
   return String(cls?.mode || '').toLowerCase().includes('kết hợp');
 }
 
+export function isSchoolFacultyClass(cls) {
+  const pc = String(cls?.programCode || '').toUpperCase();
+  const code = String(cls?.code || '').toUpperCase();
+  return pc.includes('BHCS') || code.includes('BHCS') || pc.includes('HNAG') || code.includes('HNAG');
+}
+
 // 15 Nhóm đối tượng / Lĩnh vực nghiệp vụ theo Kế hoạch Đào tạo Agribank 2027
 export const AUDIENCE_SECTIONS = {
   I: {
@@ -546,6 +552,97 @@ export function detectConflicts(
     }
     if (cur) audienceClusters.push(finalizeAud(cur));
   }
+
+  // ---- 3. LIVE CHECK: TRƯỜNG ĐTCB FACULTY (SP-BHCS & NV-HNAG) ----
+  const facClasses = classes
+    .filter((c) => !locMap.get(c.location)?.isOnline && isSchoolFacultyClass(c))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  for (let i = 0; i < facClasses.length - 1; i++) {
+    const a = facClasses[i];
+    const b = facClasses[i + 1];
+    const aEnd = dateToDayIndex(a.endDate);
+    const bStart = dateToDayIndex(b.startDate);
+    const regA = locMap.get(a.location)?.region || '';
+    const regB = locMap.get(b.location)?.region || '';
+    const sameReg = regA === regB;
+    const reqEmptyDays = sameReg ? 1 : 2;
+    const gapEmpty = bStart - aEnd - 1;
+    if (gapEmpty < reqEmptyDays) {
+      audienceConflictClassIds.add(a.id);
+      audienceConflictClassIds.add(b.id);
+      audienceClusters.push({
+        id: `ACONF-${audSeq++}`,
+        type: 'audience',
+        reason: gapEmpty < 0
+          ? 'Trùng lịch GV Trường ĐTCB (SP-BHCS / NV-HNAG)'
+          : `GV Trường ĐTCB cần nghỉ ≥${reqEmptyDays} ngày (${sameReg ? 'cùng Miền' : 'khác Miền'})`,
+        section: 'GV-TCB',
+        sectionShort: 'GV Trường ĐTCB',
+        sectionLabel: 'Giảng viên Trường ĐTCB (SP-BHCS & NV-HNAG)',
+        sectionColor: '#AE1C3F',
+        locationsInvolved: Array.from(new Set([a.location, b.location])),
+        location: a.location,
+        threshold: 1,
+        startDate: a.startDate,
+        endDate: b.endDate,
+        startIdx: dateToDayIndex(a.startDate),
+        endIdx: dateToDayIndex(b.endDate),
+        maxOverlap: 2,
+        classIds: [a.id, b.id],
+        classes: [a, b],
+      });
+    }
+  }
+
+  // ---- 4. LIVE CHECK: HYBRID NATIONWIDE EXCLUSIVITY (MAX 1 HYBRID/DAY) ----
+  const hybDayMap = new Map();
+  for (const cls of classes) {
+    if (locMap.get(cls.location)?.isOnline || !isHybridClass(cls)) continue;
+    const s = dateToDayIndex(cls.startDate);
+    const e = dateToDayIndex(cls.endDate);
+    for (let d = s; d <= e; d++) {
+      if (!hybDayMap.has(d)) hybDayMap.set(d, []);
+      hybDayMap.get(d).push(cls);
+    }
+  }
+  const hybHotDays = Array.from(hybDayMap.entries())
+    .filter(([, list]) => list.length >= 2)
+    .sort((a, b) => a[0] - b[0]);
+  let hCur = null;
+  const finalizeHyb = (c) => {
+    const involved = Array.from(c.classMap.values()).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    for (const item of involved) audienceConflictClassIds.add(item.id);
+    return {
+      id: `ACONF-${audSeq++}`,
+      type: 'audience',
+      reason: 'Trùng 2+ lớp Kết hợp toàn quốc (nên chỉ 1 lớp/ngày)',
+      section: 'HYBRID',
+      sectionShort: '🌐 Lớp Kết hợp',
+      sectionLabel: 'Lớp Kết hợp toàn quốc (Trực tiếp + Trực tuyến)',
+      sectionColor: '#0891B2',
+      locationsInvolved: Array.from(new Set(involved.map((x) => x.location))),
+      location: involved[0]?.location || 'Hà Nội',
+      threshold: 1,
+      startDate: dayIndexToISO(c.startIdx),
+      endDate: dayIndexToISO(c.endIdx),
+      startIdx: c.startIdx,
+      endIdx: c.endIdx,
+      maxOverlap: c.maxOverlap,
+      classIds: involved.map((x) => x.id),
+      classes: involved,
+    };
+  };
+  for (const [dayIdx, list] of hybHotDays) {
+    if (!hCur || dayIdx > hCur.endIdx + 1) {
+      if (hCur) audienceClusters.push(finalizeHyb(hCur));
+      hCur = { startIdx: dayIdx, endIdx: dayIdx, maxOverlap: list.length, classMap: new Map(list.map((c) => [c.id, c])) };
+    } else {
+      hCur.endIdx = dayIdx;
+      hCur.maxOverlap = Math.max(hCur.maxOverlap, list.length);
+      for (const c of list) hCur.classMap.set(c.id, c);
+    }
+  }
+  if (hCur) audienceClusters.push(finalizeHyb(hCur));
 
   audienceClusters.sort((a, b) => (a.startIdx !== b.startIdx ? a.startIdx - b.startIdx : b.maxOverlap - a.maxOverlap));
 
