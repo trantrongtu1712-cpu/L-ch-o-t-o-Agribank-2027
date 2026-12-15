@@ -28,6 +28,7 @@ import {
   isClassModified,
   isHybridClass,
 } from '../utils/scheduler.js';
+import { getClassAllocatedTotal } from '../utils/allocationUtils.js';
 
 const { useState, useMemo, useRef, useEffect, useCallback } = window.React;
 const html = window.htm.bind(window.React.createElement);
@@ -64,6 +65,7 @@ export function TimelineMatrix({
   locations,
   holidays,
   conflictReport,
+  allocations = {},
   zoomKey,
   highlightedClassIds,
   scrollContainerRef,
@@ -780,12 +782,14 @@ export function TimelineMatrix({
           tooltip=${tooltip}
           conflictReport=${conflictReport}
           holidays=${holidays}
+          locations=${locations}
+          allocations=${allocations}
         />`}
     </div>
   `;
 }
 
-function ClassTooltip({ tooltip, conflictReport, holidays }) {
+function ClassTooltip({ tooltip, conflictReport, holidays, locations, allocations }) {
   const { cls, x, y } = tooltip;
   const aud = getAudienceStyle(cls.section);
   const isVenueConf = conflictReport.venueConflictClassIds.has(cls.id);
@@ -796,6 +800,11 @@ function ClassTooltip({ tooltip, conflictReport, holidays }) {
   const hol = getOverlappingHoliday(cls.startDate, cls.endDate, holidays, 2);
   const isHybrid = isHybridClass(cls);
   const hasSun = hasSundayInRange(cls.startDate, cls.endDate);
+  const isOnlineLoc = Boolean(locations.find((l) => l.id === cls.location)?.isOnline);
+  const allocatedCount = isOnlineLoc ? 0 : getClassAllocatedTotal(allocations, cls.id);
+  const allocUnitCount = isOnlineLoc
+    ? 0
+    : Object.values(allocations[cls.id] || {}).filter((v) => Number(v) > 0).length;
 
   // Find specific peer audience classes if audience conflict exists
   const audPeers = isAudConf
@@ -898,6 +907,17 @@ function ClassTooltip({ tooltip, conflictReport, holidays }) {
             </div>
           </div>
         </div>
+
+        ${!isOnlineLoc &&
+          html`
+            <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50/70 border border-emerald-200/90 flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-emerald-900">👥 Phân bổ học viên:</span>
+              <span className="font-extrabold tabular-nums text-[#007A33]">
+                ${allocatedCount.toLocaleString('vi-VN')} / ${(cls.learners || 0).toLocaleString('vi-VN')} HV
+                <span className="font-normal text-slate-500 ml-1">(${allocUnitCount} ĐV)</span>
+              </span>
+            </div>
+          `}
 
         ${isVenueConf &&
           html`

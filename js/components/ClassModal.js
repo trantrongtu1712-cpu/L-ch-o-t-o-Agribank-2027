@@ -18,7 +18,17 @@ import {
   getClassDiffNote,
   GROUP_META,
   isClassModified,
+  isHybridClass,
 } from '../utils/scheduler.js';
+import {
+  AREA_LIST,
+  classIncludesSaturday,
+  computeUnitWeeklyLoad,
+  getClassAllocatedTotal,
+  getISOWeekKey,
+  getProgramAllocatedMap,
+  LOC_TO_AREAS,
+} from '../utils/allocationUtils.js';
 
 const { useState, useEffect, useMemo } = window.React;
 const html = window.htm.bind(window.React.createElement);
@@ -26,21 +36,37 @@ const html = window.htm.bind(window.React.createElement);
 export function ClassModal({
   cls,
   isNew,
+  initialTab = 'info',
   allClasses,
   locations,
   holidays,
+  units = [],
+  programDemands = {},
+  allocations = {},
   onClose,
   onSave,
   onDelete,
   onDuplicate,
+  onUpdateClassAllocations,
+  onAutoAllocateClass,
 }) {
   const [form, setForm] = useState(null);
+  const [activeTab, setActiveTab] = useState('info');
+  const [unitSearch, setUnitSearch] = useState('');
+  const [areaFilter, setAreaFilter] = useState('ALL');
+  const [onlyRelevantUnits, setOnlyRelevantUnits] = useState(true);
 
   useEffect(() => {
     if (!cls) {
       setForm(null);
       return;
     }
+    const locObj = locations.find((l) => l.id === cls.location);
+    const canAlloc = !isNew && !(locObj && locObj.isOnline);
+    setActiveTab(canAlloc && initialTab === 'allocation' ? 'allocation' : 'info');
+    setUnitSearch('');
+    setAreaFilter('ALL');
+    setOnlyRelevantUnits(true);
     setForm({
       code: cls.code || '',
       programCode: cls.programCode || '',
@@ -58,7 +84,7 @@ export function ClassModal({
       audience: cls.audience || '',
       note: cls.note || '',
     });
-  }, [cls]);
+  }, [cls, isNew, initialTab, locations]);
 
   // Live check for potential Venue overlaps AND Audience overlaps
   const overlappingPeers = useMemo(() => {
@@ -100,7 +126,89 @@ export function ClassModal({
     return hasSundayInRange(form.startDate, form.endDate);
   }, [form, locations]);
 
+  // Allocation computations for Direct & Hybrid classes
+  const isOnlineLoc = useMemo(() => {
+    if (!form) return false;
+    return Boolean(locations.find((l) => l.id === form.location)?.isOnline);
+  }, [form, locations]);
+
+  const canAllocate = !isNew && !isOnlineLoc;
+  const classAllocMap = (cls && allocations[cls.id]) || {};
+  const allocatedTotal = cls ? getClassAllocatedTotal(allocations, cls.id) : 0;
+  const targetLearners = Number(form?.learners) || 0;
+  const isHybrid = form ? isHybridClass(form) : false;
+  const hasSat = form ? classIncludesSaturday(form) : false;
+  const progMeta = (form && programDemands[form.programCode]) || null;
+
+  const usedOtherMap = useMemo(() => {
+    if (!cls || !form || !canAllocate) return {};
+    return getProgramAllocatedMap(allClasses, allocations, form.programCode, cls.id);
+  }, [cls, form, canAllocate, allClasses, allocations]);
+
+  const weekLoadMap = useMemo(() => {
+    if (!cls || !form || !canAllocate) return new Map();
+    const wk = getISOWeekKey(form.startDate);
+    const report = computeUnitWeeklyLoad(allClasses, locations, units, allocations);
+    const m = new Map();
+    for (const u of units) {
+      if (u.status !== 'active') continue;
+      const cell = report.cellMap.get(`${u.id}|${wk}`);
+      if (cell) m.set(u.id, cell);
+    }
+    return m;
+  }, [cls, form, canAllocate, allClasses, locations, units, allocations]);
+
+  const prefAreas = useMemo(() => {
+    if (!form) return AREA_LIST;
+    return LOC_TO_AREAS[form.location] || AREA_LIST;
+  }, [form]);
+
+  const filteredUnitsForAlloc = useMemo(() => {
+    if (!canAllocate) return [];
+    const q = unitSearch.trim().toLowerCase();
+    const demands = progMeta?.demands || {};
+    const list = units.filter((u) => {
+      if (u.status !== 'active') return false;
+      if (areaFilter !== 'ALL' && u.area !== areaFilter) return false;
+      if (q && !`${u.name} ${u.code} ${u.area}`.toLowerCase().includes(q)) return false;
+      if (onlyRelevantUnits) {
+        const dem = demands[u.id] || 0;
+        const cur = classAllocMap[u.id] || 0;
+        if (dem === 0 && cur === 0) return false;
+      }
+      return true;
+    });
+    return list.sort((a, b) => {
+      const ca = classAllocMap[a.id] || 0;
+      const cb = classAllocMap[b.id] || 0;
+      if ((cb > 0) !== (ca > 0)) return cb > 0 ? 1 : -1;
+      const pa = prefAreas.includes(a.area) ? 0 : 1;
+      const pb = prefAreas.includes(b.area) ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      const da = demands[a.id] || 0;
+      const db = demands[b.id] || 0;
+      if (db !== da) return db - da;
+      return a.name.localeCompare(b.name, 'vi');
+    });
+  }, [canAllocate, units, areaFilter, unitSearch, onlyRelevantUnits, progMeta, classAllocMap, prefAreas]);
+
   if (!cls || !form) return null;
+
+  const handleUnitQtyChange = (unitId, rawVal) => {
+    if (!onUpdateClassAllocations) return;
+    const qty = Math.max(0, parseInt(rawVal, 10) || 0);
+    const nextMap = { ...classAllocMap };
+    if (qty > 0) nextMap[unitId] = qty;
+    else delete nextMap[unitId];
+    onUpdateClassAllocations(cls.id, nextMap);
+  };
+
+  const handleClearClassAlloc = () => {
+    if (!onUpdateClassAllocations) return;
+    if (allocatedTotal === 0) return;
+    if (!window.confirm(`Xóa toàn bộ phân bổ (${allocatedTotal} HV) của lớp ${form.code}?`)) return;
+    onUpdateClassAllocations(cls.id, {});
+  };
 
   const durationDays = diffDaysInclusive(form.startDate, form.endDate);
   const modified = !isNew && isClassModified(cls);
@@ -157,15 +265,22 @@ export function ClassModal({
     >
       <div
         onClick=${(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden"
+        className=${`bg-white rounded-2xl shadow-2xl border border-slate-200 w-full ${
+          activeTab === 'allocation' ? 'max-w-4xl' : 'max-w-2xl'
+        } max-h-[92vh] flex flex-col overflow-hidden transition-all`}
       >
         <!-- Modal Header -->
-        <div className="px-5 py-3.5 bg-gradient-to-r from-[#8E1432] to-[#AE1C3F] text-white flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 bg-gradient-to-r from-[#8E1432] to-[#AE1C3F] text-white flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-white/15 border border-white/25">
-                ${isNew ? 'Thêm lớp mới 2027' : 'Chi tiết & Điều chỉnh lớp học'}
+                ${isNew ? 'Thêm lớp mới 2027' : 'Chi tiết & Điều phối lớp học'}
               </span>
+              ${isHybrid &&
+                html`<span className="text-[10.5px] font-bold px-2 py-0.5 rounded bg-cyan-300/90 text-slate-950">🌐 Kết hợp toàn quốc</span>`}
+              ${hasSat &&
+                !isOnlineLoc &&
+                html`<span className="text-[10.5px] font-bold px-2 py-0.5 rounded bg-indigo-300/90 text-indigo-950">📅 Học Thứ 7</span>`}
               ${modified &&
                 html`<span className="text-[10.5px] font-bold px-2 py-0.5 rounded bg-sky-400/30 border border-sky-200/50">Đã điều chỉnh</span>`}
             </div>
@@ -181,8 +296,271 @@ export function ClassModal({
           </button>
         </div>
 
-        <!-- Modal Body Form -->
-        <form onSubmit=${handleSubmit} className="thin-scroll flex-1 overflow-y-auto p-5 space-y-4">
+        <!-- 2-Tab Bar (For Direct & Hybrid Classes) -->
+        ${!isNew &&
+          html`
+            <div className="px-5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-1 pt-1.5">
+                <button
+                  type="button"
+                  onClick=${() => setActiveTab('info')}
+                  className=${`px-3.5 py-2 text-xs font-bold rounded-t-lg border-b-2 transition ${
+                    activeTab === 'info'
+                      ? 'bg-white text-[#AE1C3F] border-[#AE1C3F]'
+                      : 'text-slate-600 border-transparent hover:text-slate-900'
+                  }`}
+                >
+                  📋 Thông tin & Lịch học
+                </button>
+                ${canAllocate
+                  ? html`
+                      <button
+                        type="button"
+                        onClick=${() => setActiveTab('allocation')}
+                        className=${`px-3.5 py-2 text-xs font-bold rounded-t-lg border-b-2 transition flex items-center gap-1.5 ${
+                          activeTab === 'allocation'
+                            ? 'bg-white text-[#007A33] border-[#007A33]'
+                            : 'text-slate-600 border-transparent hover:text-slate-900'
+                        }`}
+                      >
+                        <span>👥 Phân bổ học viên</span>
+                        <span
+                          className=${`px-1.5 py-0.2 rounded-full text-[10.5px] tabular-nums ${
+                            targetLearners > 0 && Math.abs(allocatedTotal - targetLearners) <= Math.max(2, targetLearners * 0.05)
+                              ? 'bg-emerald-100 text-[#007A33]'
+                              : allocatedTotal > targetLearners && targetLearners > 0
+                              ? 'bg-red-100 text-red-700'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          ${allocatedTotal}/${targetLearners} HV
+                        </span>
+                      </button>
+                    `
+                  : html`
+                      <span className="px-3 py-2 text-[11px] text-slate-400 italic">
+                        (Lớp Trực tuyến không cần phân bổ đơn vị)
+                      </span>
+                    `}
+              </div>
+              <div className="hidden sm:block text-[11px] text-slate-500 font-medium tabular-nums">
+                📍 ${form.location} • ${formatShortRange(form.startDate, form.endDate)}
+              </div>
+            </div>
+          `}
+
+        ${activeTab === 'allocation' && canAllocate
+          ? html`
+              <!-- TAB 2: PER-CLASS LEARNER ALLOCATION EDITOR -->
+              <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                <!-- Allocation KPI & Quick Actions Strip -->
+                <div className="px-5 py-3 bg-emerald-50/50 border-b border-emerald-200/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <div className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200">
+                      <span className="text-slate-500">Chỉ tiêu lớp: </span>
+                      <strong className="text-slate-900 tabular-nums">${targetLearners} HV</strong>
+                    </div>
+                    <div className="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200">
+                      <span className="text-slate-500">Đã phân bổ: </span>
+                      <strong className="text-[#007A33] tabular-nums">${allocatedTotal} HV</strong>
+                      <span className="text-slate-400 ml-1">
+                        (${Object.values(classAllocMap).filter((v) => v > 0).length} ĐV)
+                      </span>
+                    </div>
+                    <div
+                      className=${`px-2.5 py-1.5 rounded-lg border font-bold tabular-nums ${
+                        allocatedTotal === targetLearners
+                          ? 'bg-emerald-100/80 border-emerald-300 text-[#007A33]'
+                          : allocatedTotal > targetLearners
+                          ? 'bg-red-50 border-red-200 text-red-700'
+                          : 'bg-amber-50 border-amber-200 text-amber-800'
+                      }`}
+                    >
+                      ${allocatedTotal === targetLearners
+                        ? '✓ Đủ chỉ tiêu'
+                        : allocatedTotal > targetLearners
+                        ? `Vượt +${allocatedTotal - targetLearners} HV`
+                        : `Còn thiếu ${targetLearners - allocatedTotal} HV`}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick=${() => onAutoAllocateClass && onAutoAllocateClass({ ...cls, ...form })}
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#007A33] hover:bg-[#006329] text-white shadow-xs transition"
+                    >
+                      ✨ Tự động gợi ý phân bổ
+                    </button>
+                    <button
+                      type="button"
+                      onClick=${handleClearClassAlloc}
+                      disabled=${allocatedTotal === 0}
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 disabled:opacity-40 transition"
+                    >
+                      Xóa hết PB
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Contextual Rule Note + Unit Filters -->
+                <div className="px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value=${unitSearch}
+                      onInput=${(e) => setUnitSearch(e.target.value)}
+                      placeholder="Tìm chi nhánh / mã đơn vị..."
+                      className="w-52 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-[#AE1C3F]"
+                    />
+                    <select
+                      value=${areaFilter}
+                      onChange=${(e) => setAreaFilter(e.target.value)}
+                      className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"
+                    >
+                      <option value="ALL">Tất cả 5 Khu vực</option>
+                      ${AREA_LIST.map((a) => html`<option key=${a} value=${a}>${a}</option>`)}
+                    </select>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">
+                      <input
+                        type="checkbox"
+                        checked=${onlyRelevantUnits}
+                        onChange=${(e) => setOnlyRelevantUnits(e.target.checked)}
+                        className="accent-[#007A33]"
+                      />
+                      <span className="font-semibold text-slate-700">Chỉ hiện ĐV có nhu cầu / đã PB</span>
+                    </label>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    ${progMeta?.hasMau04
+                      ? `Nguồn: Mẫu 04 (${progMeta.rawTotal} nhu cầu)`
+                      : 'Nguồn: Phân bổ tự động theo khu vực & đối tượng'}
+                    ${isHybrid ? ' • 🌐 Ưu tiên toàn quốc' : ` • Ưu tiên: ${prefAreas.join(', ')}`}
+                  </div>
+                </div>
+
+                <!-- Unit Allocation Table -->
+                <div className="thin-scroll flex-1 overflow-y-auto">
+                  <table className="w-full text-xs border-collapse">
+                    <thead className="sticky top-0 z-10 bg-slate-100 border-b border-slate-300 text-[11px] text-slate-600">
+                      <tr>
+                        <th className="text-left px-3 py-2 font-bold">Đơn vị / Chi nhánh</th>
+                        <th className="text-left px-2 py-2 font-bold">Khu vực</th>
+                        <th className="text-right px-2 py-2 font-bold tabular-nums">Nhu cầu ĐK</th>
+                        <th className="text-right px-2 py-2 font-bold tabular-nums">Đã PB lớp khác</th>
+                        <th className="text-right px-2 py-2 font-bold tabular-nums">Còn lại</th>
+                        <th className="text-center px-2 py-2 font-bold text-[#007A33]">PB lớp này</th>
+                        <th className="text-center px-2 py-2 font-bold">Tải tuần này</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      ${filteredUnitsForAlloc.map((u) => {
+                        const dem = progMeta?.demands?.[u.id] || 0;
+                        const other = usedOtherMap[u.id] || 0;
+                        const cur = classAllocMap[u.id] || 0;
+                        const rem = dem - other - cur;
+                        const wkCell = weekLoadMap.get(u.id);
+                        const wkDirect = wkCell ? wkCell.directWeekday : 0;
+                        const wkTotal = wkCell ? wkCell.total : 0;
+                        const isOverload = wkDirect >= 6 || wkTotal >= 15;
+                        const inPref = isHybrid || prefAreas.includes(u.area);
+
+                        return html`
+                          <tr
+                            key=${u.id}
+                            className=${`hover:bg-slate-50/90 ${cur > 0 ? 'bg-emerald-50/35' : ''}`}
+                          >
+                            <td className="px-3 py-1.5 font-semibold text-slate-800">
+                              <div className="flex items-center gap-1.5">
+                                <span className="truncate">${u.name}</span>
+                                ${inPref &&
+                                  !isHybrid &&
+                                  html`<span className="text-[9.5px] px-1 rounded bg-sky-50 text-sky-700 border border-sky-200 shrink-0">Gần điểm</span>`}
+                              </div>
+                            </td>
+                            <td className="px-2 py-1.5 text-[11px] text-slate-500 whitespace-nowrap">${u.area}</td>
+                            <td className="px-2 py-1.5 text-right tabular-nums text-slate-700 font-medium">${dem || '—'}</td>
+                            <td className="px-2 py-1.5 text-right tabular-nums text-slate-500">${other || '—'}</td>
+                            <td
+                              className=${`px-2 py-1.5 text-right tabular-nums font-bold ${
+                                rem < 0 ? 'text-red-600' : rem > 0 ? 'text-amber-700' : 'text-emerald-700'
+                              }`}
+                            >
+                              ${dem > 0 ? rem : '—'}
+                            </td>
+                            <td className="px-2 py-1 text-center">
+                              <input
+                                type="number"
+                                min="0"
+                                max="500"
+                                value=${cur || ''}
+                                placeholder="0"
+                                onInput=${(e) => handleUnitQtyChange(u.id, e.target.value)}
+                                className=${`w-16 px-2 py-1 text-center text-xs font-bold rounded-md border tabular-nums focus:outline-none focus:border-[#007A33] ${
+                                  cur > 0
+                                    ? 'bg-emerald-50 border-emerald-400 text-[#007A33]'
+                                    : 'bg-white border-slate-300 text-slate-700'
+                                }`}
+                              />
+                            </td>
+                            <td className="px-2 py-1.5 text-center whitespace-nowrap">
+                              ${wkTotal > 0
+                                ? html`
+                                    <span
+                                      title=${`Trực tiếp T2–T6: ${wkDirect} HV | Kết hợp/T7: ${wkTotal - wkDirect} HV`}
+                                      className=${`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-bold tabular-nums ${
+                                        isOverload
+                                          ? 'bg-red-100 text-red-700 border border-red-300'
+                                          : 'bg-slate-100 text-slate-600'
+                                      }`}
+                                    >
+                                      ${isOverload ? '⚠️' : ''}${wkDirect} TT / ${wkTotal} tổng
+                                    </span>
+                                  `
+                                : html`<span className="text-slate-300">0</span>`}
+                            </td>
+                          </tr>
+                        `;
+                      })}
+                      ${filteredUnitsForAlloc.length === 0 &&
+                        html`
+                          <tr>
+                            <td colSpan="7" className="px-4 py-8 text-center text-slate-500">
+                              Không có đơn vị nào phù hợp. Hãy bỏ chọn <strong>"Chỉ hiện ĐV có nhu cầu / đã PB"</strong> để chọn từ toàn bộ 172 đơn vị.
+                            </td>
+                          </tr>
+                        `}
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Footer for Allocation Tab -->
+                <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                  <div className="text-[11px] text-slate-500">
+                    Thay đổi số phân bổ được cập nhật trực tiếp vào Ma trận tổng thể & Biểu đồ Tải tuần.
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick=${() => setActiveTab('info')}
+                      className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition"
+                    >
+                      ← Về Thông tin lớp
+                    </button>
+                    <button
+                      type="button"
+                      onClick=${onClose}
+                      className="px-5 py-2 rounded-lg text-xs font-bold text-white bg-[#007A33] hover:bg-[#006329] shadow-sm transition"
+                    >
+                      Hoàn tất
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `
+          : html`
+              <!-- TAB 1: SCHEDULE & METADATA FORM -->
+              <form onSubmit=${handleSubmit} className="thin-scroll flex-1 overflow-y-auto p-5 space-y-4">
           <!-- Live Conflict / Holiday Warnings -->
           ${overlappingPeers.length > 0 &&
             html`
@@ -483,6 +861,7 @@ export function ClassModal({
             </div>
           </div>
         </form>
+            `}
       </div>
     </div>
   `;

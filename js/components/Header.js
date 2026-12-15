@@ -8,6 +8,8 @@ const { useState, useRef, useEffect } = window.React;
 const html = window.htm.bind(window.React.createElement);
 
 export function Header({
+  activeView = 'gantt',
+  onChangeView,
   canUndo,
   canRedo,
   undoCount,
@@ -15,9 +17,12 @@ export function Header({
   modifiedCount,
   venueConflictCount,
   audienceConflictCount,
+  activeUnitsCount = 172,
+  orgLogCount = 0,
   lastSavedAt,
   isConflictPanelOpen,
   onToggleConflictPanel,
+  onOpenOrgModal,
   onUndo,
   onRedo,
   onReset,
@@ -25,6 +30,8 @@ export function Header({
   onUploadExcel,
   onExportPlan,
   onExportMatrix,
+  onExportMasterAlloc,
+  onExportClassRoster,
   onPrint,
   onAddNewClass,
 }) {
@@ -79,11 +86,11 @@ export function Header({
     <header className="no-print bg-gradient-to-r from-[#8E1432] via-[#AE1C3F] to-[#9E1B34] text-white shadow-md border-b-2 border-[#D4AF37]/80 shrink-0 z-40">
       <div className="px-3 sm:px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <!-- Brand & Title -->
-        <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <${AgribankLogo} />
           <div className="hidden lg:block h-8 w-px bg-white/20"></div>
           <div className="min-w-0 hidden sm:block">
-            <h1 className="font-display font-extrabold text-[13.5px] lg:text-[15px] xl:text-[16.5px] tracking-tight text-white leading-tight truncate">
+            <h1 className="font-display font-extrabold text-[13px] lg:text-[14px] xl:text-[15px] tracking-tight text-white leading-tight truncate">
               HỆ THỐNG ĐIỀU PHỐI LỊCH TRIỂN KHAI KẾ HOẠCH ĐÀO TẠO NĂM 2027
             </h1>
             <div className="flex items-center gap-2 text-[11px] text-rose-100/90 mt-0.5">
@@ -135,7 +142,7 @@ export function Header({
               className="px-2 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1 transition hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <${Icon.RotateCcw} className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Bản gốc</span>
+              <span className="hidden 2xl:inline">Bản gốc</span>
             </button>
           </div>
 
@@ -149,6 +156,18 @@ export function Header({
             <span>Lưu nháp</span>
           </button>
 
+          <!-- Organizational Restructuring Button (Sáp nhập / Đổi tên / Giải thể) -->
+          <button
+            onClick=${onOpenOrgModal}
+            title="Cập nhật biến động tổ chức: Sáp nhập, Đổi tên hoặc Giải thể Chi nhánh/Đơn vị"
+            className="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-400/20 hover:bg-amber-400/35 text-amber-100 border border-amber-300/45 flex items-center gap-1 transition whitespace-nowrap"
+          >
+            <span>🏢</span>
+            <span className="hidden lg:inline">Biến động ĐV</span>
+            ${orgLogCount > 0 &&
+              html`<span className="px-1 rounded bg-amber-300 text-amber-950 text-[10px] font-extrabold tabular-nums">${orgLogCount}</span>`}
+          </button>
+
           <!-- Add New Class -->
           <button
             onClick=${onAddNewClass}
@@ -156,7 +175,7 @@ export function Header({
             className="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center gap-1 transition whitespace-nowrap"
           >
             <${Icon.Plus} className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Thêm lớp</span>
+            <span className="hidden xl:inline">Thêm lớp</span>
           </button>
 
           <!-- Upload New Excel -->
@@ -173,7 +192,8 @@ export function Header({
             className="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center gap-1.5 transition whitespace-nowrap"
           >
             <${Icon.Upload} className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Tải lên Excel</span>
+            <span className="hidden 2xl:inline">Tải lên Excel</span>
+            <span className="hidden sm:inline 2xl:hidden">Nạp Excel</span>
           </button>
 
           <!-- Export Excel Dropdown (2 Modes — fixed portal positioning so NEVER clipped!) -->
@@ -223,7 +243,7 @@ export function Header({
                       setExportMenuPos(null);
                       onExportMatrix();
                     }}
-                    className="w-full text-left px-3.5 py-3 hover:bg-emerald-50/70 transition border-b border-slate-100"
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50/70 transition border-b border-slate-100"
                   >
                     <div className="font-bold text-xs text-[#007A33] flex items-center justify-between">
                       <span>2. Ma trận Lịch Tuần / Địa điểm (.xlsx)</span>
@@ -231,6 +251,36 @@ export function Header({
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
                       Lưới 12 tháng × Tuần × 16 địa điểm kèm Lịch nghỉ lễ & Bảng chú giải Mã CTĐT.
+                    </div>
+                  </button>
+                  <button
+                    onClick=${() => {
+                      setExportMenuPos(null);
+                      onExportMasterAlloc && onExportMasterAlloc();
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-sky-50/70 transition border-b border-slate-100"
+                  >
+                    <div className="font-bold text-xs text-sky-800 flex items-center justify-between">
+                      <span>3. Phân bổ 2027 chung (.xlsx)</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">172 ĐV</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                      Bảng tổng hợp Nhu cầu | Các lớp | Tổng đã PB | Còn lại & Nhật ký biến động ĐV.
+                    </div>
+                  </button>
+                  <button
+                    onClick=${() => {
+                      setExportMenuPos(null);
+                      onExportClassRoster && onExportClassRoster();
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-indigo-50/70 transition border-b border-slate-100"
+                  >
+                    <div className="font-bold text-xs text-indigo-800 flex items-center justify-between">
+                      <span>4. Phiếu phân bổ theo từng Lớp (.xlsx)</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">Triệu tập</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                      Danh sách chi tiết từng đơn vị được phân bổ theo từng lớp Trực tiếp & Kết hợp.
                     </div>
                   </button>
                   <button
@@ -247,24 +297,70 @@ export function Header({
               `}
           </div>
 
-          <!-- Conflict Panel Toggle Button -->
+          <!-- Conflict Panel Toggle Button (only relevant in Gantt view) -->
+          ${activeView === 'gantt' &&
+            html`
+              <button
+                onClick=${onToggleConflictPanel}
+                className=${`shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition border shadow-sm whitespace-nowrap ${
+                  venueConflictCount + audienceConflictCount > 0
+                    ? isConflictPanelOpen
+                      ? 'bg-amber-300 text-red-950 border-amber-200'
+                      : 'bg-red-600 hover:bg-red-500 text-white border-red-300/60'
+                    : 'bg-[#007A33]/90 text-white border-emerald-300/40'
+                }`}
+              >
+                <${Icon.AlertTriangle} className="w-3.5 h-3.5" />
+                <span className="tabular-nums">
+                  ${venueConflictCount + audienceConflictCount > 0
+                    ? `${venueConflictCount} điểm • ${audienceConflictCount} ĐT`
+                    : 'Hợp lệ'}
+                </span>
+              </button>
+            `}
+        </div>
+      </div>
+
+      <!-- 3-View Primary Navigation Sub-bar -->
+      <div className="px-3 sm:px-4 bg-[#6E0E26]/90 border-t border-white/10 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1 py-1">
           <button
-            onClick=${onToggleConflictPanel}
-            className=${`shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition border shadow-sm whitespace-nowrap ${
-              venueConflictCount + audienceConflictCount > 0
-                ? isConflictPanelOpen
-                  ? 'bg-amber-300 text-red-950 border-amber-200'
-                  : 'bg-red-600 hover:bg-red-500 text-white border-red-300/60'
-                : 'bg-[#007A33]/90 text-white border-emerald-300/40'
+            onClick=${() => onChangeView && onChangeView('gantt')}
+            className=${`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
+              activeView === 'gantt'
+                ? 'bg-white text-[#AE1C3F] shadow-sm'
+                : 'text-rose-100 hover:bg-white/10'
             }`}
           >
-            <${Icon.AlertTriangle} className="w-3.5 h-3.5" />
-            <span className="tabular-nums">
-              ${venueConflictCount + audienceConflictCount > 0
-                ? `${venueConflictCount} điểm • ${audienceConflictCount} ĐT`
-                : 'Hợp lệ'}
-            </span>
+            <span>📅</span>
+            <span>Lịch triển khai (Gantt)</span>
           </button>
+          <button
+            onClick=${() => onChangeView && onChangeView('allocation')}
+            className=${`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
+              activeView === 'allocation'
+                ? 'bg-white text-[#007A33] shadow-sm'
+                : 'text-rose-100 hover:bg-white/10'
+            }`}
+          >
+            <span>👥</span>
+            <span>Phân bổ Tổng thể (${activeUnitsCount} ĐV)</span>
+          </button>
+          <button
+            onClick=${() => onChangeView && onChangeView('unitload')}
+            className=${`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
+              activeView === 'unitload'
+                ? 'bg-white text-indigo-800 shadow-sm'
+                : 'text-rose-100 hover:bg-white/10'
+            }`}
+          >
+            <span>📊</span>
+            <span>Tải Đơn vị theo Tuần</span>
+          </button>
+        </div>
+
+        <div className="hidden md:flex items-center gap-2 text-[11px] text-rose-100/85 whitespace-nowrap">
+          <span>Đồng bộ trực tiếp giữa Lịch Gantt & Phân bổ 276 lớp Trực tiếp/Kết hợp</span>
         </div>
       </div>
     </header>

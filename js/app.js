@@ -8,9 +8,13 @@ import { FilterBar } from './components/FilterBar.js';
 import { TimelineMatrix, ZOOM_PRESETS } from './components/TimelineMatrix.js';
 import { ConflictPanel } from './components/ConflictPanel.js';
 import { ClassModal } from './components/ClassModal.js';
+import { AllocationMatrixView } from './components/AllocationMatrixView.js';
+import { UnitLoadView } from './components/UnitLoadView.js';
+import { OrgRestructureModal } from './components/OrgRestructureModal.js';
 import {
   addDaysISO,
   buildCalendar2027,
+  dateToDayIndex,
   formatShortRange,
   getMonthFromISO,
   getQuarterFromMonth,
@@ -22,6 +26,13 @@ import {
   isHybridClass,
 } from './utils/scheduler.js';
 import {
+  applyOrgRestructure,
+  autoAllocateAllPhysical,
+  autoAllocateSingleClass,
+} from './utils/allocationUtils.js';
+import {
+  exportClassRosterExcel,
+  exportMasterAllocationExcel,
   exportMatrixScheduleExcel,
   exportUpdatedPlanExcel,
   parseUploadedExcel,
@@ -30,7 +41,7 @@ import {
 const { useState, useMemo, useRef, useEffect, useCallback } = window.React;
 const html = window.htm.bind(window.React.createElement);
 
-const STORAGE_KEY = 'agribank_kh2027_schedule_draft_30_11_14rules_v8';
+const STORAGE_KEY = 'agribank_kh2027_schedule_alloc_v9';
 
 const DEFAULT_LOCATION_THRESHOLDS = { 'Hà Nội': 4 };
 
@@ -54,8 +65,17 @@ function cloneClasses(list) {
   return list.map((c) => ({ ...c, original: c.original ? { ...c.original } : null }));
 }
 
+function cloneDeepObj(obj) {
+  return JSON.parse(JSON.stringify(obj || {}));
+}
+
 function App() {
   const initialData = window.AGRIBANK_INITIAL_DATA_2027;
+  const initialAllocData = window.AGRIBANK_ALLOCATION_DATA_2027 || {
+    units: [],
+    programDemands: {},
+    initialAllocations: {},
+  };
   const calendar = useMemo(() => buildCalendar2027(initialData.holidays), [initialData.holidays]);
 
   const loadInitialState = () => {
@@ -64,7 +84,6 @@ function App() {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.classes) && parsed.classes.length > 0) {
-          // Backfill assignedTeam from latest initialData if restoring an older draft
           const teamById = new Map(initialData.classes.map((c) => [c.id, c.assignedTeam]));
           const teamByProg = new Map(initialData.classes.map((c) => [c.programCode, c.assignedTeam]));
           const hydratedClasses = parsed.classes.map((c) => ({
@@ -75,8 +94,12 @@ function App() {
           return {
             classes: hydratedClasses,
             locations: parsed.locations || initialData.locations,
+            units: Array.isArray(parsed.units) && parsed.units.length > 0 ? parsed.units : cloneDeepObj(initialAllocData.units),
+            programDemands: parsed.programDemands || cloneDeepObj(initialAllocData.programDemands),
+            allocations: parsed.allocations || cloneDeepObj(initialAllocData.initialAllocations),
+            orgLog: Array.isArray(parsed.orgLog) ? parsed.orgLog : [],
             defaultThreshold: parsed.defaultThreshold || 2,
-            locationThresholds: parsed.locationThresholds || {},
+            locationThresholds: parsed.locationThresholds || { ...DEFAULT_LOCATION_THRESHOLDS },
             audienceThreshold: parsed.audienceThreshold || 2,
             includeOnlineInAudience: Boolean(parsed.includeOnlineInAudience),
             disabledAudienceSections: parsed.disabledAudienceSections || {},
@@ -90,6 +113,10 @@ function App() {
     return {
       classes: cloneClasses(initialData.classes),
       locations: initialData.locations,
+      units: cloneDeepObj(initialAllocData.units),
+      programDemands: cloneDeepObj(initialAllocData.programDemands),
+      allocations: cloneDeepObj(initialAllocData.initialAllocations),
+      orgLog: [],
       defaultThreshold: 2,
       locationThresholds: { ...DEFAULT_LOCATION_THRESHOLDS },
       audienceThreshold: 2,
@@ -105,6 +132,19 @@ function App() {
   const [locations, setLocations] = useState(boot.locations);
   const [holidays] = useState(initialData.holidays);
   const [programCodes] = useState(initialData.programCodes);
+
+  // Learner Allocation & Organizational Restructuring State
+  const [units, setUnits] = useState(boot.units);
+  const [programDemands, setProgramDemands] = useState(boot.programDemands);
+  const [allocations, setAllocations] = useState(boot.allocations);
+  const [orgLog, setOrgLog] = useState(boot.orgLog);
+  const [activeView, setActiveView] = useState('gantt'); // 'gantt' | 'allocation' | 'unitload'
+  const [isOrgModalOpen, setIsOrgModalOpen] = useState(false);
+
+  const activeUnitsCount = useMemo(
+    () => units.filter((u) => u.status === 'active').length,
+    [units]
+  );
 
   // Undo / Redo history
   const [undoStack, setUndoStack] = useState([]);
@@ -179,9 +219,15 @@ function App() {
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && editingState) {
-        setEditingState(null);
-        return;
+      if (e.key === 'Escape') {
+        if (isOrgModalOpen) {
+          setIsOrgModalOpen(false);
+          return;
+        }
+        if (editingState) {
+          setEditingState(null);
+          return;
+        }
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
@@ -192,7 +238,7 @@ function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editingState, handleUndo, handleRedo]);
+  }, [editingState, isOrgModalOpen, handleUndo, handleRedo]);
 
   // Real-time Dual Conflict Detection (Venue + Audience)
   const conflictReport = useMemo(
@@ -421,6 +467,105 @@ function App() {
     [commitClasses]
   );
 
+  const handleJumpToClassOnGantt = useCallback(
+    (cls) => {
+      setActiveView('gantt');
+      setFilters((f) => ({
+        ...f,
+        location: f.location !== 'ALL' && f.location !== cls.location ? 'ALL' : f.location,
+        period: 'ALL',
+      }));
+      setHighlightedClassIds(new Set([cls.id]));
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = setTimeout(() => setHighlightedClassIds(new Set()), 3800);
+
+      setTimeout(() => {
+        const container = scrollContainerRef.current;
+        if (!container) return;
+        const dw = (ZOOM_PRESETS[zoomKey] || ZOOM_PRESETS.standard).dayWidth;
+        const targetX = Math.max(0, dateToDayIndex(cls.startDate) * dw - container.clientWidth * 0.28);
+        const rowEl = container.querySelector(`[data-location-row="${CSS.escape(cls.location)}"]`);
+        const targetY = rowEl ? Math.max(0, rowEl.offsetTop - 95) : container.scrollTop;
+        container.scrollTo({ left: targetX, top: targetY, behavior: 'smooth' });
+      }, 90);
+    },
+    [zoomKey]
+  );
+
+  // Allocation Handlers
+  const handleUpdateAllocationCell = useCallback((classId, unitId, qty) => {
+    const n = Math.max(0, parseInt(qty, 10) || 0);
+    setAllocations((prev) => {
+      const curMap = { ...(prev[classId] || {}) };
+      if (n > 0) curMap[unitId] = n;
+      else delete curMap[unitId];
+      return { ...prev, [classId]: curMap };
+    });
+  }, []);
+
+  const handleUpdateClassAllocations = useCallback((classId, nextUnitMap) => {
+    setAllocations((prev) => ({ ...prev, [classId]: { ...nextUnitMap } }));
+  }, []);
+
+  const handleAutoAllocateSingleClass = useCallback(
+    (cls) => {
+      const suggested = autoAllocateSingleClass(
+        cls,
+        classesRef.current,
+        locations,
+        units,
+        programDemands,
+        allocations
+      );
+      setAllocations((prev) => ({ ...prev, [cls.id]: suggested }));
+      const total = Object.values(suggested).reduce((a, b) => a + b, 0);
+      const unitCount = Object.values(suggested).filter((v) => v > 0).length;
+      showToast(
+        `Đã tự động gợi ý phân bổ ${total} HV (${unitCount} đơn vị) cho lớp ${cls.code}.`,
+        'success'
+      );
+    },
+    [locations, units, programDemands, allocations, showToast]
+  );
+
+  const handleAutoAllocateAll = useCallback(
+    (trimPct = 100) => {
+      const nextAllocs = autoAllocateAllPhysical(
+        classesRef.current,
+        locations,
+        units,
+        programDemands,
+        trimPct
+      );
+      setAllocations(nextAllocs);
+      let totalSeats = 0;
+      for (const am of Object.values(nextAllocs)) {
+        for (const v of Object.values(am)) totalSeats += v;
+      }
+      showToast(
+        `Đã chạy tự động phân bổ toàn bộ 276 lớp Trực tiếp/Kết hợp (mức ${trimPct}%): ${totalSeats.toLocaleString('vi-VN')} lượt HV.`,
+        'success'
+      );
+    },
+    [locations, units, programDemands, showToast]
+  );
+
+  const handleApplyOrgAction = useCallback(
+    (action) => {
+      try {
+        const res = applyOrgRestructure({ units, programDemands, allocations }, action);
+        setUnits(res.units);
+        setProgramDemands(res.programDemands);
+        setAllocations(res.allocations);
+        setOrgLog((prev) => [res.logEntry, ...prev]);
+        showToast(res.logEntry.summary, 'success');
+      } catch (err) {
+        showToast(err.message || 'Lỗi cập nhật biến động đơn vị.', 'error');
+      }
+    },
+    [units, programDemands, allocations, showToast]
+  );
+
   const handleSaveDraft = useCallback(() => {
     try {
       const savedAt = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -429,6 +574,10 @@ function App() {
         JSON.stringify({
           classes,
           locations,
+          units,
+          programDemands,
+          allocations,
+          orgLog,
           defaultThreshold,
           locationThresholds,
           audienceThreshold,
@@ -438,19 +587,23 @@ function App() {
         })
       );
       setLastSavedAt(savedAt);
-      showToast(`Đã lưu nháp phương án điều phối vào trình duyệt (${savedAt}).`, 'success');
+      showToast(`Đã lưu nháp lịch & phân bổ vào trình duyệt (${savedAt}).`, 'success');
     } catch (err) {
       showToast('Không thể lưu vào trình duyệt: ' + err.message, 'error');
     }
-  }, [classes, locations, defaultThreshold, locationThresholds, audienceThreshold, includeOnlineInAudience, disabledAudienceSections, showToast]);
+  }, [classes, locations, units, programDemands, allocations, orgLog, defaultThreshold, locationThresholds, audienceThreshold, includeOnlineInAudience, disabledAudienceSections, showToast]);
 
   const handleReset = useCallback(() => {
-    if (!window.confirm(`Khôi phục toàn bộ ${initialData.classes.length} lớp về lịch gốc (bản 30.11)?`)) return;
+    if (!window.confirm(`Khôi phục toàn bộ ${initialData.classes.length} lớp và bảng phân bổ về bản gốc ban đầu?`)) return;
     localStorage.removeItem(STORAGE_KEY);
     setLastSavedAt(null);
     setLocations(initialData.locations);
-    commitClasses(cloneClasses(initialData.classes), 'Đã khôi phục toàn bộ lịch về bản gốc ban đầu.');
-  }, [initialData, commitClasses]);
+    setUnits(cloneDeepObj(initialAllocData.units));
+    setProgramDemands(cloneDeepObj(initialAllocData.programDemands));
+    setAllocations(cloneDeepObj(initialAllocData.initialAllocations));
+    setOrgLog([]);
+    commitClasses(cloneClasses(initialData.classes), 'Đã khôi phục toàn bộ lịch & phân bổ về bản gốc.');
+  }, [initialData, initialAllocData, commitClasses]);
 
   const handleUploadExcel = useCallback(
     async (file) => {
@@ -487,6 +640,24 @@ function App() {
     }
   }, [classes, locations, holidays, programCodes, conflictReport, showToast]);
 
+  const handleExportMasterAlloc = useCallback(() => {
+    try {
+      exportMasterAllocationExcel(units, classes, locations, programDemands, allocations, orgLog);
+      showToast('Đã xuất File Phân bổ 2027 chung (.xlsx) kèm Nhật ký biến động ĐV!', 'success');
+    } catch (err) {
+      showToast('Lỗi xuất Phân bổ chung: ' + err.message, 'error');
+    }
+  }, [units, classes, locations, programDemands, allocations, orgLog, showToast]);
+
+  const handleExportClassRoster = useCallback(() => {
+    try {
+      exportClassRosterExcel(units, classes, locations, allocations);
+      showToast('Đã xuất Phiếu phân bổ chi tiết theo từng Lớp (.xlsx)!', 'success');
+    } catch (err) {
+      showToast('Lỗi xuất Phiếu phân bổ theo lớp: ' + err.message, 'error');
+    }
+  }, [units, classes, locations, allocations, showToast]);
+
   return html`
     <div className="min-h-[100dvh] lg:h-screen w-full flex flex-col bg-[#F8FAFC] lg:overflow-hidden print-expand">
       <!-- Print-only Header Banner -->
@@ -504,8 +675,10 @@ function App() {
         </div>
       </div>
 
-      <!-- Branded Top Header -->
+      <!-- Branded Top Header + 3-View Switcher -->
       <${Header}
+        activeView=${activeView}
+        onChangeView=${setActiveView}
         canUndo=${undoStack.length > 0}
         canRedo=${redoStack.length > 0}
         undoCount=${undoStack.length}
@@ -513,9 +686,12 @@ function App() {
         modifiedCount=${kpis.modifiedCount}
         venueConflictCount=${kpis.venueConflictCount}
         audienceConflictCount=${kpis.audienceConflictCount}
+        activeUnitsCount=${activeUnitsCount}
+        orgLogCount=${orgLog.length}
         lastSavedAt=${lastSavedAt}
         isConflictPanelOpen=${isConflictPanelOpen}
         onToggleConflictPanel=${() => setIsConflictPanelOpen((v) => !v)}
+        onOpenOrgModal=${() => setIsOrgModalOpen(true)}
         onUndo=${handleUndo}
         onRedo=${handleRedo}
         onReset=${handleReset}
@@ -523,10 +699,13 @@ function App() {
         onUploadExcel=${handleUploadExcel}
         onExportPlan=${handleExportPlan}
         onExportMatrix=${handleExportMatrix}
+        onExportMasterAlloc=${handleExportMasterAlloc}
+        onExportClassRoster=${handleExportClassRoster}
         onPrint=${() => window.print()}
         onAddNewClass=${() =>
           setEditingState({
             isNew: true,
+            initialTab: 'info',
             cls: {
               id: 'NEW',
               code: 'PS-CT/27-01',
@@ -547,85 +726,138 @@ function App() {
           })}
       />
 
-      <!-- KPI Dashboard & Interactive 15-Section Audience Legend -->
-      <${KpiBar}
-        kpis=${kpis}
-        visibleCount=${visibleClasses.length}
-        selectedSection=${filters.section}
-        onSelectSection=${(sec) => setFilters((f) => ({ ...f, section: sec }))}
-        onOpenConflicts=${(tabName) => {
-          if (tabName) setConflictPanelTab(tabName);
-          setIsConflictPanelOpen(true);
-        }}
-        onFilterModified=${() => setFilters((f) => ({ ...f, onlyModified: !f.onlyModified }))}
-        onJumpPeakMonth=${scrollToMonth}
-      />
+      ${activeView === 'gantt' &&
+        html`
+          <!-- KPI Dashboard & Interactive 15-Section Audience Legend -->
+          <${KpiBar}
+            kpis=${kpis}
+            visibleCount=${visibleClasses.length}
+            selectedSection=${filters.section}
+            onSelectSection=${(sec) => setFilters((f) => ({ ...f, section: sec }))}
+            onOpenConflicts=${(tabName) => {
+              if (tabName) setConflictPanelTab(tabName);
+              setIsConflictPanelOpen(true);
+            }}
+            onFilterModified=${() => setFilters((f) => ({ ...f, onlyModified: !f.onlyModified }))}
+            onJumpPeakMonth=${scrollToMonth}
+          />
 
-      <!-- Filter Bar & Zoom Controls -->
-      <${FilterBar}
-        filters=${filters}
-        onChangeFilters=${setFilters}
-        onClearFilters=${() => setFilters({ ...DEFAULT_FILTERS, showOnline: filters.showOnline })}
-        locations=${locations}
-        defaultThreshold=${defaultThreshold}
-        onChangeDefaultThreshold=${setDefaultThreshold}
-        zoomKey=${zoomKey}
-        onChangeZoom=${handleChangeZoom}
-        onScrollToMonth=${scrollToMonth}
-      />
+          <!-- Filter Bar & Zoom Controls -->
+          <${FilterBar}
+            filters=${filters}
+            onChangeFilters=${setFilters}
+            onClearFilters=${() => setFilters({ ...DEFAULT_FILTERS, showOnline: filters.showOnline })}
+            locations=${locations}
+            defaultThreshold=${defaultThreshold}
+            onChangeDefaultThreshold=${setDefaultThreshold}
+            zoomKey=${zoomKey}
+            onChangeZoom=${handleChangeZoom}
+            onScrollToMonth=${scrollToMonth}
+          />
 
-      <!-- Main Workspace: Interactive Gantt Matrix + 3-Tab Conflict Panel -->
-      <main className="flex-1 lg:min-h-0 px-3 sm:px-4 pb-3 flex gap-3 lg:overflow-hidden print-expand">
-        <${TimelineMatrix}
-          classes=${visibleClasses}
-          allClasses=${classes}
-          locations=${visibleLocations}
-          holidays=${holidays}
-          conflictReport=${conflictReport}
-          zoomKey=${zoomKey}
-          highlightedClassIds=${highlightedClassIds}
-          scrollContainerRef=${scrollContainerRef}
-          onClassMoveOrResize=${handleClassMoveOrResize}
-          onClassClick=${(cls) => setEditingState({ cls, isNew: false })}
-          locationThresholds=${locationThresholds}
-          defaultThreshold=${defaultThreshold}
-        />
+          <!-- Main Workspace: Interactive Gantt Matrix + 3-Tab Conflict Panel -->
+          <main className="flex-1 lg:min-h-0 px-3 sm:px-4 pb-3 flex gap-3 lg:overflow-hidden print-expand">
+            <${TimelineMatrix}
+              classes=${visibleClasses}
+              allClasses=${classes}
+              locations=${visibleLocations}
+              holidays=${holidays}
+              conflictReport=${conflictReport}
+              allocations=${allocations}
+              zoomKey=${zoomKey}
+              highlightedClassIds=${highlightedClassIds}
+              scrollContainerRef=${scrollContainerRef}
+              onClassMoveOrResize=${handleClassMoveOrResize}
+              onClassClick=${(cls) => setEditingState({ cls, isNew: false, initialTab: 'info' })}
+              locationThresholds=${locationThresholds}
+              defaultThreshold=${defaultThreshold}
+            />
 
-        <${ConflictPanel}
-          isOpen=${isConflictPanelOpen}
-          activeTab=${conflictPanelTab}
-          onChangeTab=${setConflictPanelTab}
-          onClose=${() => setIsConflictPanelOpen(false)}
-          conflictReport=${conflictReport}
-          locations=${locations}
-          defaultThreshold=${defaultThreshold}
-          locationThresholds=${locationThresholds}
-          onChangeLocationThreshold=${(locId, val) =>
-            setLocationThresholds((prev) => ({ ...prev, [locId]: val }))}
-          onResetLocationThresholds=${() => setLocationThresholds({ ...DEFAULT_LOCATION_THRESHOLDS })}
-          audienceThreshold=${audienceThreshold}
-          onChangeAudienceThreshold=${setAudienceThreshold}
-          includeOnlineInAudience=${includeOnlineInAudience}
-          onToggleIncludeOnlineInAudience=${setIncludeOnlineInAudience}
-          disabledAudienceSections=${disabledAudienceSections}
-          onToggleAudienceSection=${(secKey) =>
-            setDisabledAudienceSections((prev) => ({ ...prev, [secKey]: !prev[secKey] }))}
-          onJumpToConflict=${handleJumpToConflict}
-          onEditClass=${(cls) => setEditingState({ cls, isNew: false })}
-        />
-      </main>
+            <${ConflictPanel}
+              isOpen=${isConflictPanelOpen}
+              activeTab=${conflictPanelTab}
+              onChangeTab=${setConflictPanelTab}
+              onClose=${() => setIsConflictPanelOpen(false)}
+              conflictReport=${conflictReport}
+              locations=${locations}
+              defaultThreshold=${defaultThreshold}
+              locationThresholds=${locationThresholds}
+              onChangeLocationThreshold=${(locId, val) =>
+                setLocationThresholds((prev) => ({ ...prev, [locId]: val }))}
+              onResetLocationThresholds=${() => setLocationThresholds({ ...DEFAULT_LOCATION_THRESHOLDS })}
+              audienceThreshold=${audienceThreshold}
+              onChangeAudienceThreshold=${setAudienceThreshold}
+              includeOnlineInAudience=${includeOnlineInAudience}
+              onToggleIncludeOnlineInAudience=${setIncludeOnlineInAudience}
+              disabledAudienceSections=${disabledAudienceSections}
+              onToggleAudienceSection=${(secKey) =>
+                setDisabledAudienceSections((prev) => ({ ...prev, [secKey]: !prev[secKey] }))}
+              onJumpToConflict=${handleJumpToConflict}
+              onEditClass=${(cls) => setEditingState({ cls, isNew: false, initialTab: 'info' })}
+            />
+          </main>
+        `}
 
-      <!-- Detail / Precision Edit Modal -->
+      ${activeView === 'allocation' &&
+        html`
+          <${AllocationMatrixView}
+            units=${units}
+            classes=${classes}
+            locations=${locations}
+            programDemands=${programDemands}
+            allocations=${allocations}
+            orgLog=${orgLog}
+            onUpdateCell=${handleUpdateAllocationCell}
+            onOpenClassAllocation=${(cls) =>
+              setEditingState({ cls, isNew: false, initialTab: 'allocation' })}
+            onOpenOrgModal=${() => setIsOrgModalOpen(true)}
+            onAutoAllocateAll=${handleAutoAllocateAll}
+            onExportMasterAlloc=${handleExportMasterAlloc}
+            onExportClassRoster=${handleExportClassRoster}
+          />
+        `}
+
+      ${activeView === 'unitload' &&
+        html`
+          <${UnitLoadView}
+            units=${units}
+            classes=${classes}
+            locations=${locations}
+            allocations=${allocations}
+            onOpenClassAllocation=${(cls) =>
+              setEditingState({ cls, isNew: false, initialTab: 'allocation' })}
+            onJumpToClassOnGantt=${handleJumpToClassOnGantt}
+          />
+        `}
+
+      <!-- Detail / Precision Edit + Per-Class Allocation Modal -->
       <${ClassModal}
         cls=${editingState ? editingState.cls : null}
         isNew=${Boolean(editingState && editingState.isNew)}
+        initialTab=${editingState?.initialTab || 'info'}
         allClasses=${classes}
         locations=${locations}
         holidays=${holidays}
+        units=${units}
+        programDemands=${programDemands}
+        allocations=${allocations}
         onClose=${() => setEditingState(null)}
         onSave=${handleModalSave}
         onDelete=${handleModalDelete}
         onDuplicate=${handleModalDuplicate}
+        onUpdateClassAllocations=${handleUpdateClassAllocations}
+        onAutoAllocateClass=${handleAutoAllocateSingleClass}
+      />
+
+      <!-- Organizational Restructuring Modal (Sáp nhập / Đổi tên / Giải thể) -->
+      <${OrgRestructureModal}
+        isOpen=${isOrgModalOpen}
+        units=${units}
+        programDemands=${programDemands}
+        allocations=${allocations}
+        orgLog=${orgLog}
+        onClose=${() => setIsOrgModalOpen(false)}
+        onApplyAction=${handleApplyOrgAction}
       />
 
       <!-- Toast Notification -->

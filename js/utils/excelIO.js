@@ -12,6 +12,7 @@ import {
   toISO,
 } from './dateUtils.js';
 import { getAudienceStyle, getClassDiffNote, isClassModified, isHybridClass } from './scheduler.js';
+import { AREA_LIST, getClassAllocatedTotal } from './allocationUtils.js';
 
 function getXLSX() {
   if (!window.XLSX) {
@@ -337,6 +338,226 @@ export function exportMatrixScheduleExcel(classes, locations, holidays, programC
 
   const stamp = new Date().toISOString().slice(0, 10);
   downloadWorkbook(wb, `Agribank_MaTranLich_2027_${stamp}.xlsx`);
+}
+
+// ============================================================================
+// MODE 3 EXPORT: PHÂN BỔ 2027 CHUNG (.xlsx) — GIỐNG CẤU TRÚC PHÂN BỔ 2026 CHUNG
+// ============================================================================
+export function exportMasterAllocationExcel(units, classes, locations, programDemands, allocations, orgLog = []) {
+  const XLSX = getXLSX();
+  const wb = XLSX.utils.book_new();
+  const onlineSet = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
+  const phys = classes.filter((c) => !onlineSet.has(c.location));
+  const activeUnits = units.filter((u) => u.status === 'active');
+
+  const byProg = new Map();
+  for (const c of phys) {
+    if (!byProg.has(c.programCode)) byProg.set(c.programCode, []);
+    byProg.get(c.programCode).push(c);
+  }
+  const progCodes = Array.from(byProg.keys()).sort((a, b) => {
+    const sa = byProg.get(a)[0].section || '';
+    const sb = byProg.get(b)[0].section || '';
+    return sa !== sb ? sa.localeCompare(sb) : a.localeCompare(b);
+  });
+
+  // Row 0: Program names | Row 1: Column sub-headers (Nhu cầu | Lớp... | Tổng PB | Còn lại)
+  const r0 = ['TT', 'Khu vực', 'Đơn vị'];
+  const r1 = ['', '', ''];
+  const merges = [
+    { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+    { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } },
+    { s: { r: 0, c: 2 }, e: { r: 1, c: 2 } },
+  ];
+
+  const colDefs = []; // { type: 'dem'|'cls'|'sum'|'rem', pc, cls? }
+  let cIdx = 3;
+  for (const pc of progCodes) {
+    const pm = programDemands[pc];
+    const clsList = [...byProg.get(pc)].sort((a, b) => a.startDate.localeCompare(b.startDate));
+    const startC = cIdx;
+    const title = `${pc} - ${(pm?.programName || clsList[0].programName).slice(0, 42)}`;
+
+    r0.push(title);
+    r1.push('Nhu cầu ĐK');
+    colDefs.push({ type: 'dem', pc });
+    cIdx++;
+
+    for (const cls of clsList) {
+      r0.push('');
+      r1.push(`${cls.code}\n(${cls.location} ${formatShortRange(cls.startDate, cls.endDate)})`);
+      colDefs.push({ type: 'cls', pc, cls });
+      cIdx++;
+    }
+
+    r0.push('');
+    r1.push('Tổng Đã PB');
+    colDefs.push({ type: 'sum', pc, clsList });
+    cIdx++;
+
+    r0.push('');
+    r1.push('Còn lại');
+    colDefs.push({ type: 'rem', pc, clsList });
+    cIdx++;
+
+    merges.push({ s: { r: 0, c: startC }, e: { r: 0, c: cIdx - 1 } });
+  }
+
+  // Row 2: TỔNG CỘNG
+  const rTotal = ['', 'TỔNG CỘNG', `${activeUnits.length} đơn vị`];
+  for (const cd of colDefs) {
+    if (cd.type === 'dem') {
+      const demMap = programDemands[cd.pc]?.demands || {};
+      rTotal.push(activeUnits.reduce((s, u) => s + (demMap[u.id] || 0), 0));
+    } else if (cd.type === 'cls') {
+      rTotal.push(getClassAllocatedTotal(allocations, cd.cls.id));
+    } else if (cd.type === 'sum') {
+      rTotal.push(cd.clsList.reduce((s, cl) => s + getClassAllocatedTotal(allocations, cl.id), 0));
+    } else {
+      const demMap = programDemands[cd.pc]?.demands || {};
+      const totD = activeUnits.reduce((s, u) => s + (demMap[u.id] || 0), 0);
+      const totA = cd.clsList.reduce((s, cl) => s + getClassAllocatedTotal(allocations, cl.id), 0);
+      rTotal.push(totD - totA);
+    }
+  }
+
+  const rows = [r0, r1, rTotal];
+  let seq = 1;
+  for (const area of AREA_LIST) {
+    const areaUnits = activeUnits.filter((u) => u.area === area);
+    if (areaUnits.length === 0) continue;
+    rows.push(['', area.toUpperCase(), `KHU VỰC ${area.toUpperCase()} (${areaUnits.length} đơn vị)`]);
+    for (const u of areaUnits) {
+      const row = [seq++, u.area, u.name];
+      for (const cd of colDefs) {
+        if (cd.type === 'dem') {
+          row.push(programDemands[cd.pc]?.demands?.[u.id] || 0);
+        } else if (cd.type === 'cls') {
+          row.push(allocations[cd.cls.id]?.[u.id] || 0);
+        } else if (cd.type === 'sum') {
+          row.push(cd.clsList.reduce((s, cl) => s + (allocations[cl.id]?.[u.id] || 0), 0));
+        } else {
+          const dem = programDemands[cd.pc]?.demands?.[u.id] || 0;
+          const pb = cd.clsList.reduce((s, cl) => s + (allocations[cl.id]?.[u.id] || 0), 0);
+          row.push(dem - pb);
+        }
+      }
+      rows.push(row);
+    }
+  }
+
+  const wsMaster = XLSX.utils.aoa_to_sheet(rows);
+  wsMaster['!merges'] = merges;
+  wsMaster['!cols'] = [{ wch: 5 }, { wch: 16 }, { wch: 30 }, ...colDefs.map(() => ({ wch: 13 }))];
+  XLSX.utils.book_append_sheet(wb, wsMaster, 'PHAN BO 2027 CHUNG');
+
+  // Sheet 2: Nhật ký Biến động đơn vị (Sáp nhập / Đổi tên / Giải thể)
+  const logRows = [
+    ['TT', 'Thời điểm', 'Loại biến động', 'Chi tiết thực hiện', 'Ghi chú'],
+    ...orgLog.map((item, i) => [
+      i + 1,
+      item.time,
+      item.type === 'merge' ? 'Sáp nhập' : item.type === 'rename' ? 'Đổi tên' : 'Giải thể',
+      item.summary,
+      item.note || '',
+    ]),
+  ];
+  const wsLog = XLSX.utils.aoa_to_sheet(logRows);
+  wsLog['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 14 }, { wch: 70 }, { wch: 30 }];
+  XLSX.utils.book_append_sheet(wb, wsLog, 'Bien Dong Don Vi');
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  downloadWorkbook(wb, `Agribank_PhanBo_2027_Chung_${stamp}.xlsx`);
+}
+
+// ============================================================================
+// MODE 4 EXPORT: PHIẾU PHÂN BỔ CHI TIẾT THEO TỪNG LỚP (.xlsx) — TRIỆU TẬP
+// ============================================================================
+export function exportClassRosterExcel(units, classes, locations, allocations) {
+  const XLSX = getXLSX();
+  const wb = XLSX.utils.book_new();
+  const onlineSet = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
+  const unitMap = new Map(units.map((u) => [u.id, u]));
+  const phys = classes
+    .filter((c) => !onlineSet.has(c.location))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.code.localeCompare(b.code));
+
+  const detailHeaders = [
+    'TT',
+    'Mã lớp',
+    'Tên chương trình',
+    'Hình thức',
+    'Địa điểm',
+    'Ngày bắt đầu',
+    'Ngày kết thúc',
+    'Tổ phụ trách',
+    'Khu vực ĐV',
+    'Mã đơn vị',
+    'Tên đơn vị được phân bổ',
+    'Số lượng HV',
+  ];
+  const detailRows = [detailHeaders];
+  const summaryRows = [
+    ['TT', 'Mã lớp', 'Tên chương trình', 'Hình thức', 'Địa điểm', 'Thời gian', 'Chỉ tiêu HV', 'Tổng Đã PB', 'Chênh lệch', 'Số ĐV tham gia'],
+  ];
+
+  let dSeq = 1;
+  phys.forEach((cls, idx) => {
+    const am = allocations[cls.id] || {};
+    const entries = Object.entries(am)
+      .filter(([, q]) => q > 0)
+      .map(([uid, q]) => ({ u: unitMap.get(uid), q }))
+      .filter((x) => x.u)
+      .sort((a, b) => AREA_LIST.indexOf(a.u.area) - AREA_LIST.indexOf(b.u.area) || a.u.name.localeCompare(b.u.name, 'vi'));
+
+    const sumQ = entries.reduce((s, x) => s + x.q, 0);
+    summaryRows.push([
+      idx + 1,
+      cls.code,
+      cls.programName,
+      cls.mode,
+      cls.location,
+      `${formatVNDate(cls.startDate)} - ${formatVNDate(cls.endDate)}`,
+      cls.learners || 0,
+      sumQ,
+      sumQ - (cls.learners || 0),
+      entries.length,
+    ]);
+
+    for (const { u, q } of entries) {
+      detailRows.push([
+        dSeq++,
+        cls.code,
+        cls.programName,
+        cls.mode,
+        cls.location,
+        formatVNDate(cls.startDate),
+        formatVNDate(cls.endDate),
+        cls.assignedTeam || '100% Giảng viên Agribank',
+        u.area,
+        u.code,
+        u.name,
+        q,
+      ]);
+    }
+  });
+
+  const wsDet = XLSX.utils.aoa_to_sheet(detailRows);
+  wsDet['!cols'] = [
+    { wch: 6 }, { wch: 16 }, { wch: 42 }, { wch: 14 }, { wch: 16 },
+    { wch: 13 }, { wch: 13 }, { wch: 22 }, { wch: 16 }, { wch: 10 }, { wch: 30 }, { wch: 12 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsDet, 'Chi Tiet Trieu Tap');
+
+  const wsSum = XLSX.utils.aoa_to_sheet(summaryRows);
+  wsSum['!cols'] = [
+    { wch: 5 }, { wch: 16 }, { wch: 44 }, { wch: 14 }, { wch: 16 },
+    { wch: 24 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 14 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsSum, 'Tong Hop Theo Lop');
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  downloadWorkbook(wb, `Agribank_PhieuPhanBo_TheoLop_2027_${stamp}.xlsx`);
 }
 
 // ============================================================================
