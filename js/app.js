@@ -41,7 +41,7 @@ import {
 const { useState, useMemo, useRef, useEffect, useCallback } = window.React;
 const html = window.htm.bind(window.React.createElement);
 
-const STORAGE_KEY = 'agribank_kh2027_schedule_alloc_v9';
+const STORAGE_KEY = 'agribank_kh2027_schedule_alloc_v10';
 
 const DEFAULT_LOCATION_THRESHOLDS = { 'Hà Nội': 4 };
 
@@ -543,7 +543,7 @@ function App() {
         for (const v of Object.values(am)) totalSeats += v;
       }
       showToast(
-        `Đã chạy tự động phân bổ toàn bộ 276 lớp Trực tiếp/Kết hợp (mức ${trimPct}%): ${totalSeats.toLocaleString('vi-VN')} lượt HV.`,
+        `Đã chạy tự động phân bổ toàn bộ 256 lớp Trực tiếp/Kết hợp (mức ${trimPct}%, áp dụng chặt địa bàn HN & TPHCM): ${totalSeats.toLocaleString('vi-VN')} lượt HV.`,
         'success'
       );
     },

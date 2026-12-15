@@ -28,7 +28,7 @@ import {
   isClassModified,
   isHybridClass,
 } from '../utils/scheduler.js';
-import { getClassAllocatedTotal } from '../utils/allocationUtils.js';
+import { EXCLUDED_ALLOCATION_PROGRAMS, getClassAllocatedTotal } from '../utils/allocationUtils.js';
 
 const { useState, useMemo, useRef, useEffect, useCallback } = window.React;
 const html = window.htm.bind(window.React.createElement);
@@ -801,10 +801,11 @@ function ClassTooltip({ tooltip, conflictReport, holidays, locations, allocation
   const isHybrid = isHybridClass(cls);
   const hasSun = hasSundayInRange(cls.startDate, cls.endDate);
   const isOnlineLoc = Boolean(locations.find((l) => l.id === cls.location)?.isOnline);
-  const allocatedCount = isOnlineLoc ? 0 : getClassAllocatedTotal(allocations, cls.id);
-  const allocUnitCount = isOnlineLoc
-    ? 0
-    : Object.values(allocations[cls.id] || {}).filter((v) => Number(v) > 0).length;
+  const isAllocatable = !isOnlineLoc && !EXCLUDED_ALLOCATION_PROGRAMS.has(cls.programCode);
+  const allocatedCount = isAllocatable ? getClassAllocatedTotal(allocations, cls.id) : 0;
+  const allocUnitCount = isAllocatable
+    ? Object.values(allocations[cls.id] || {}).filter((v) => Number(v) > 0).length
+    : 0;
 
   // Find specific peer audience classes if audience conflict exists
   const audPeers = isAudConf
@@ -908,7 +909,7 @@ function ClassTooltip({ tooltip, conflictReport, holidays, locations, allocation
           </div>
         </div>
 
-        ${!isOnlineLoc &&
+        ${isAllocatable &&
           html`
             <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50/70 border border-emerald-200/90 flex items-center justify-between gap-2 text-[11px]">
               <span className="font-semibold text-emerald-900">👥 Phân bổ học viên:</span>

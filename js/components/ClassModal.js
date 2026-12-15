@@ -24,10 +24,13 @@ import {
   AREA_LIST,
   classIncludesSaturday,
   computeUnitWeeklyLoad,
+  EXCLUDED_ALLOCATION_PROGRAMS,
   getClassAllocatedTotal,
   getISOWeekKey,
   getProgramAllocatedMap,
+  isUnitAllowedAtLocation,
   LOC_TO_AREAS,
+  STRICT_LOC_AREAS,
 } from '../utils/allocationUtils.js';
 
 const { useState, useEffect, useMemo } = window.React;
@@ -62,10 +65,11 @@ export function ClassModal({
       return;
     }
     const locObj = locations.find((l) => l.id === cls.location);
-    const canAlloc = !isNew && !(locObj && locObj.isOnline);
+    const isExcluded = EXCLUDED_ALLOCATION_PROGRAMS.has(cls.programCode);
+    const canAlloc = !isNew && !(locObj && locObj.isOnline) && !isExcluded;
     setActiveTab(canAlloc && initialTab === 'allocation' ? 'allocation' : 'info');
     setUnitSearch('');
-    setAreaFilter('ALL');
+    setAreaFilter(STRICT_LOC_AREAS[cls.location]?.[0] || 'ALL');
     setOnlyRelevantUnits(true);
     setForm({
       code: cls.code || '',
@@ -132,7 +136,9 @@ export function ClassModal({
     return Boolean(locations.find((l) => l.id === form.location)?.isOnline);
   }, [form, locations]);
 
-  const canAllocate = !isNew && !isOnlineLoc;
+  const isExcludedProgram = Boolean(form && EXCLUDED_ALLOCATION_PROGRAMS.has(form.programCode));
+  const canAllocate = !isNew && !isOnlineLoc && !isExcludedProgram;
+  const strictAreasForLoc = form ? STRICT_LOC_AREAS[form.location] || null : null;
   const classAllocMap = (cls && allocations[cls.id]) || {};
   const allocatedTotal = cls ? getClassAllocatedTotal(allocations, cls.id) : 0;
   const targetLearners = Number(form?.learners) || 0;
@@ -169,6 +175,7 @@ export function ClassModal({
     const demands = progMeta?.demands || {};
     const list = units.filter((u) => {
       if (u.status !== 'active') return false;
+      if (strictAreasForLoc && !isUnitAllowedAtLocation(u, form.location)) return false;
       if (areaFilter !== 'ALL' && u.area !== areaFilter) return false;
       if (q && !`${u.name} ${u.code} ${u.area}`.toLowerCase().includes(q)) return false;
       if (onlyRelevantUnits) {
@@ -339,7 +346,9 @@ export function ClassModal({
                     `
                   : html`
                       <span className="px-3 py-2 text-[11px] text-slate-400 italic">
-                        (Lớp Trực tuyến không cần phân bổ đơn vị)
+                        ${isExcludedProgram
+                          ? '(Chương trình LĐ cấp cao 1:1 theo lịch cá nhân — không phân bổ đơn vị)'
+                          : '(Lớp Trực tuyến không cần phân bổ đơn vị)'}
                       </span>
                     `}
               </div>
@@ -416,10 +425,15 @@ export function ClassModal({
                     <select
                       value=${areaFilter}
                       onChange=${(e) => setAreaFilter(e.target.value)}
-                      className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"
+                      disabled=${Boolean(strictAreasForLoc)}
+                      className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg disabled:bg-sky-50 disabled:text-sky-900"
                     >
-                      <option value="ALL">Tất cả 5 Khu vực</option>
-                      ${AREA_LIST.map((a) => html`<option key=${a} value=${a}>${a}</option>`)}
+                      ${strictAreasForLoc
+                        ? strictAreasForLoc.map((a) => html`<option key=${a} value=${a}>🔒 Chỉ địa bàn ${a}</option>`)
+                        : html`
+                            <option value="ALL">Tất cả 5 Khu vực</option>
+                            ${AREA_LIST.map((a) => html`<option key=${a} value=${a}>${a}</option>`)}
+                          `}
                     </select>
                     <label className="inline-flex items-center gap-1.5 cursor-pointer select-none px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">
                       <input
@@ -432,10 +446,13 @@ export function ClassModal({
                     </label>
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    ${progMeta?.hasMau04
-                      ? `Nguồn: Mẫu 04 (${progMeta.rawTotal} nhu cầu)`
-                      : 'Nguồn: Phân bổ tự động theo khu vực & đối tượng'}
-                    ${isHybrid ? ' • 🌐 Ưu tiên toàn quốc' : ` • Ưu tiên: ${prefAreas.join(', ')}`}
+                    ${strictAreasForLoc
+                      ? form.location === 'Hà Nội'
+                        ? '🔒 Quy tắc HN: Chỉ phân bổ TSC & Chi nhánh địa bàn Hà Nội'
+                        : '🔒 Quy tắc TPHCM: Chỉ phân bổ CN TPHCM, VPĐD khu vực miền Nam & TT PDTD tại TPHCM'
+                      : progMeta?.hasMau04
+                      ? `Nguồn: Mẫu 04 (${progMeta.rawTotal} nhu cầu) • Ưu tiên: ${prefAreas.join(', ')}`
+                      : `Nguồn: Tự phân bổ theo vùng • Ưu tiên: ${prefAreas.join(', ')}`}
                   </div>
                 </div>
 

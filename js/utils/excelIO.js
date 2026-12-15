@@ -12,7 +12,7 @@ import {
   toISO,
 } from './dateUtils.js';
 import { getAudienceStyle, getClassDiffNote, isClassModified, isHybridClass } from './scheduler.js';
-import { AREA_LIST, getClassAllocatedTotal } from './allocationUtils.js';
+import { AREA_LIST, getClassAllocatedTotal, isClassAllocatable } from './allocationUtils.js';
 
 function getXLSX() {
   if (!window.XLSX) {
@@ -347,7 +347,7 @@ export function exportMasterAllocationExcel(units, classes, locations, programDe
   const XLSX = getXLSX();
   const wb = XLSX.utils.book_new();
   const onlineSet = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
-  const phys = classes.filter((c) => !onlineSet.has(c.location));
+  const phys = classes.filter((c) => isClassAllocatable(c, onlineSet));
   const activeUnits = units.filter((u) => u.status === 'active');
 
   const byProg = new Map();
@@ -479,7 +479,7 @@ export function exportClassRosterExcel(units, classes, locations, allocations) {
   const onlineSet = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
   const unitMap = new Map(units.map((u) => [u.id, u]));
   const phys = classes
-    .filter((c) => !onlineSet.has(c.location))
+    .filter((c) => isClassAllocatable(c, onlineSet))
     .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.code.localeCompare(b.code));
 
   const detailHeaders = [

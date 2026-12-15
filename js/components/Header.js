@@ -262,7 +262,7 @@ export function Header({
                   >
                     <div className="font-bold text-xs text-sky-800 flex items-center justify-between">
                       <span>3. Phân bổ 2027 chung (.xlsx)</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">172 ĐV</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">${activeUnitsCount} ĐV</span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
                       Bảng tổng hợp Nhu cầu | Các lớp | Tổng đã PB | Còn lại & Nhật ký biến động ĐV.
@@ -360,7 +360,7 @@ export function Header({
         </div>
 
         <div className="hidden md:flex items-center gap-2 text-[11px] text-rose-100/85 whitespace-nowrap">
-          <span>Đồng bộ trực tiếp giữa Lịch Gantt & Phân bổ 276 lớp Trực tiếp/Kết hợp</span>
+          <span>Đồng bộ trực tiếp Lịch Gantt & Phân bổ 256 lớp (trừ LĐ-AI11 & Trực tuyến)</span>
         </div>
       </div>
     </header>

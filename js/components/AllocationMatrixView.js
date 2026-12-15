@@ -10,6 +10,9 @@ import {
   AREA_LIST,
   classIncludesSaturday,
   getClassAllocatedTotal,
+  isClassAllocatable,
+  isUnitAllowedAtLocation,
+  STRICT_LOC_AREAS,
 } from '../utils/allocationUtils.js';
 
 const { useState, useMemo } = window.React;
@@ -37,6 +40,7 @@ export function AllocationMatrixView({
   const [expandedProgs, setExpandedProgs] = useState(() => new Set());
   const [page, setPage] = useState(0);
   const [trimPct, setTrimPct] = useState(100);
+  const [progTooltip, setProgTooltip] = useState(null); // { prog, x, y }
   const PROGS_PER_PAGE = 8;
 
   const onlineSet = useMemo(
@@ -44,11 +48,11 @@ export function AllocationMatrixView({
     [locations]
   );
 
-  // Build physical program list with their classes
+  // Build allocatable physical program list (automatically excludes Online & LĐ-AI11)
   const allPrograms = useMemo(() => {
     const byProg = new Map();
     for (const c of classes) {
-      if (onlineSet.has(c.location)) continue;
+      if (!isClassAllocatable(c, onlineSet)) continue;
       if (!byProg.has(c.programCode)) byProg.set(c.programCode, []);
       byProg.get(c.programCode).push(c);
     }
@@ -65,8 +69,17 @@ export function AllocationMatrixView({
           demands: {},
         };
         const totalAllocated = sortedCls.reduce((s, c) => s + getClassAllocatedTotal(allocations, c.id), 0);
+        const audienceDetail = pm.audience || sortedCls[0].audience || '';
+        const locationsList = Array.from(new Set(sortedCls.map((c) => c.location)));
         return {
           ...pm,
+          audience: audienceDetail,
+          mode: pm.mode || sortedCls[0].mode || '',
+          assignedTeam: pm.assignedTeam || sortedCls[0].assignedTeam || '100% Giảng viên Agribank',
+          durationLabel: pm.durationLabel || sortedCls[0].durationLabel || '',
+          locationsList,
+          hasHN: locationsList.includes('Hà Nội'),
+          hasHCM: locationsList.includes('HCM'),
           classes: sortedCls,
           totalAllocated,
           isHybrid: sortedCls.some((c) => isHybridClass(c)),
@@ -321,7 +334,12 @@ export function AllocationMatrixView({
                               (${prog.classes.length} lớp • CT: ${prog.targetTotal})
                             </span>
                           </div>
-                          <div className="text-[11px] font-bold text-slate-800 truncate max-w-[250px] mt-0.5" title=${prog.programName}>
+                          <div
+                            onMouseEnter=${(e) => setProgTooltip({ prog, x: e.clientX, y: e.clientY })}
+                            onMouseMove=${(e) => setProgTooltip((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : null))}
+                            onMouseLeave=${() => setProgTooltip(null)}
+                            className="text-[11px] font-bold text-slate-800 hover:text-[#AE1C3F] truncate max-w-[250px] mt-0.5 cursor-help underline decoration-dotted decoration-slate-400 underline-offset-2 transition-colors"
+                          >
                             ${prog.programName}
                           </div>
                         </div>
@@ -472,6 +490,22 @@ export function AllocationMatrixView({
                           ${isExp &&
                             prog.classes.map((cls) => {
                               const val = allocations[cls.id]?.[u.id] || 0;
+                              const allowed = isUnitAllowedAtLocation(u, cls.location);
+                              if (!allowed && val === 0) {
+                                const reason =
+                                  cls.location === 'Hà Nội'
+                                    ? 'Lớp tại Hà Nội chỉ phân bổ Trụ sở chính & Chi nhánh địa bàn Hà Nội'
+                                    : 'Lớp tại TPHCM chỉ phân bổ CN TPHCM, VPĐD khu vực miền Nam & TT PDTD tại TPHCM';
+                                return html`
+                                  <td
+                                    key=${`${u.id}-${cls.id}`}
+                                    title=${reason}
+                                    className="border-r border-slate-100 px-1 py-0.5 text-center bg-slate-50/70 text-slate-300 select-none"
+                                  >
+                                    —
+                                  </td>
+                                `;
+                              }
                               return html`
                                 <td key=${`${u.id}-${cls.id}`} className="border-r border-slate-100 px-1 py-0.5 text-center">
                                   <input
@@ -522,6 +556,79 @@ export function AllocationMatrixView({
             </tbody>
           </table>
         </div>
+      </div>
+
+      <!-- Rich Floating Program Audience Tooltip (30.11 Phụ lục I chốt) -->
+      ${progTooltip && html`<${ProgramAudienceTooltip} tooltip=${progTooltip} />`}
+    </div>
+  `;
+}
+
+function ProgramAudienceTooltip({ tooltip }) {
+  const { prog, x, y } = tooltip;
+  const audStyle = getAudienceStyle(prog.section);
+  const tipW = 390;
+  const tipH = 260;
+  const left = x + 16 + tipW > window.innerWidth ? Math.max(12, x - tipW - 14) : x + 16;
+  const top = y + 14 + tipH > window.innerHeight ? Math.max(12, y - tipH - 12) : y + 14;
+
+  return html`
+    <div
+      style=${{ left: `${left}px`, top: `${top}px`, width: `${tipW}px` }}
+      className="fixed z-[160] pointer-events-none bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden text-xs"
+    >
+      <div
+        style=${{ backgroundColor: audStyle.bg }}
+        className="px-3.5 py-2 text-white flex items-center justify-between gap-2"
+      >
+        <div className="min-w-0">
+          <div className="font-extrabold text-[12.5px] tracking-tight">${prog.programCode}</div>
+          <div className="text-[10px] text-white/90 truncate">${audStyle.label}</div>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          ${prog.isHybrid &&
+            html`<span className="px-1.5 py-0.5 rounded bg-cyan-300 text-slate-950 text-[9.5px] font-extrabold">🌐 Kết hợp</span>`}
+          <span className="px-1.5 py-0.5 rounded bg-black/25 text-[10px] font-bold tabular-nums">
+            ${prog.classes.length} lớp • CT ${prog.targetTotal}
+          </span>
+        </div>
+      </div>
+
+      <div className="p-3.5 space-y-2.5">
+        <div className="font-bold text-slate-900 text-[12.5px] leading-snug">
+          ${prog.programName}
+        </div>
+
+        <!-- Detailed Audience from 30.11 Phụ lục I (chốt) -->
+        <div className="p-2.5 rounded-lg bg-rose-50/75 border border-rose-200/90">
+          <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#AE1C3F] mb-1">
+            🎯 Đối tượng chi tiết (theo Phụ lục I chốt)
+          </div>
+          <div className="text-[11.5px] text-slate-800 leading-relaxed whitespace-pre-line">
+            ${prog.audience || 'Theo Kế hoạch đào tạo năm 2027'}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600 pt-1 border-t border-slate-100">
+          <div>
+            <span className="text-slate-400">Hình thức / Tổ:</span>
+            <div className="font-semibold text-slate-800 truncate">${prog.mode} • ${prog.assignedTeam}</div>
+          </div>
+          <div>
+            <span className="text-slate-400">Địa điểm tổ chức:</span>
+            <div className="font-semibold text-slate-800 truncate">${(prog.locationsList || []).join(', ')}</div>
+          </div>
+        </div>
+
+        ${(prog.hasHN || prog.hasHCM) &&
+          html`
+            <div className="px-2.5 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-[10.5px] leading-snug space-y-0.5">
+              ${prog.hasHN &&
+                html`<div>🔒 <strong>Lớp Hà Nội:</strong> Chỉ phân bổ đơn vị TSC & Chi nhánh địa bàn Hà Nội.</div>`}
+              ${prog.hasHCM &&
+                html`<div>🔒 <strong>Lớp TPHCM:</strong> Chỉ phân bổ CN địa bàn TPHCM, VPĐD khu vực miền Nam & TT PDTD tại TPHCM.</div>`}
+            </div>
+          `}
       </div>
     </div>
   `;

@@ -12,8 +12,29 @@ import { isHybridClass } from './scheduler.js';
 
 export const AREA_LIST = ['Hà Nội', 'Miền Bắc', 'Miền Trung', 'TPHCM', 'Đông Tây Nam Bộ'];
 
+export const EXCLUDED_ALLOCATION_PROGRAMS = new Set(['LĐ-AI11']);
+
+export const STRICT_LOC_AREAS = {
+  'Hà Nội': ['Hà Nội'],
+  HCM: ['TPHCM'],
+};
+
+export function isClassAllocatable(cls, onlineSet) {
+  if (!cls) return false;
+  if (onlineSet && onlineSet.has(cls.location)) return false;
+  if (EXCLUDED_ALLOCATION_PROGRAMS.has(cls.programCode)) return false;
+  return true;
+}
+
+export function isUnitAllowedAtLocation(unit, locName) {
+  if (!unit) return false;
+  const strict = STRICT_LOC_AREAS[locName];
+  if (strict) return strict.includes(unit.area);
+  return true;
+}
+
 export const LOC_TO_AREAS = {
-  'Hà Nội': ['Hà Nội', 'Miền Bắc'],
+  'Hà Nội': ['Hà Nội'],
   'Bắc Ninh': ['Miền Bắc', 'Hà Nội'],
   'Lào Cai': ['Miền Bắc', 'Hà Nội'],
   'Ninh Bình': ['Miền Bắc', 'Hà Nội'],
@@ -24,7 +45,7 @@ export const LOC_TO_AREAS = {
   'Hà Tĩnh': ['Miền Trung'],
   'Đà Nẵng': ['Miền Trung'],
   'Lâm Đồng': ['Miền Trung', 'Đông Tây Nam Bộ', 'TPHCM'],
-  HCM: ['TPHCM', 'Đông Tây Nam Bộ'],
+  HCM: ['TPHCM'],
   'Long Hải': ['Đông Tây Nam Bộ', 'TPHCM'],
   'Cần Thơ': ['Đông Tây Nam Bộ', 'TPHCM'],
   'Nước ngoài (Dự kiến)': AREA_LIST,
@@ -157,7 +178,7 @@ export function computeUnitWeeklyLoad(classes, locations, units, allocations, { 
   const unitTotalYear = new Map();
 
   for (const cls of classes) {
-    if (onlineSet.has(cls.location)) continue;
+    if (!isClassAllocatable(cls, onlineSet)) continue;
     const alloc = allocations[cls.id];
     if (!alloc) continue;
 
@@ -217,10 +238,12 @@ export function computeUnitWeeklyLoad(classes, locations, units, allocations, { 
  * Smart Single-Class Auto-Allocator (triggered from ClassModal "✨ Tự động gợi ý phân bổ")
  */
 export function autoAllocateSingleClass(cls, allClasses, locations, units, programDemands, currentAllocations) {
-  const activeUnits = units.filter((u) => u.status === 'active');
+  if (EXCLUDED_ALLOCATION_PROGRAMS.has(cls.programCode)) return {};
+  const activeUnits = units.filter((u) => u.status === 'active' && isUnitAllowedAtLocation(u, cls.location));
   const progMeta = programDemands[cls.programCode];
   const targetSeats = Math.max(10, Number(cls.learners) || 60);
   const prefAreas = LOC_TO_AREAS[cls.location] || AREA_LIST;
+  const isStrictLoc = Boolean(STRICT_LOC_AREAS[cls.location]);
   const isHyb = isHybridClass(cls);
   const hasSat = classIncludesSaturday(cls);
 
@@ -231,20 +254,17 @@ export function autoAllocateSingleClass(cls, allClasses, locations, units, progr
 
   const candidates = {};
   if (progMeta && progMeta.hasMau04 && Object.keys(progMeta.demands || {}).length > 0) {
-    // Score units with remaining demand, strongly prioritizing local areas (or nationwide for Hybrid)
     for (const u of activeUnits) {
       const raw = progMeta.demands[u.id] || 0;
       const rem = Math.max(0, raw - (usedOther[u.id] || 0));
       if (rem <= 0) continue;
-      const inPref = isHyb || prefAreas.includes(u.area);
+      const inPref = isStrictLoc ? true : isHyb || prefAreas.includes(u.area);
       const curWk = wkLoadReport.cellMap.get(`${u.id}|${thisWeek}`)?.directWeekday || 0;
-      // Soft reduce weight for units already heavily loaded in this week (weekday direct)
       if (!inPref && !isHyb) continue;
       const effRem = !isHyb && !hasSat && curWk >= 6 ? Math.max(1, Math.floor(rem * 0.5)) : rem;
       candidates[u.id] = effRem;
     }
-    // If local zone didn't fill target, include all remaining zones
-    if (Object.values(candidates).reduce((a, b) => a + b, 0) < targetSeats * 0.7) {
+    if (!isStrictLoc && Object.values(candidates).reduce((a, b) => a + b, 0) < targetSeats * 0.7) {
       for (const u of activeUnits) {
         if (candidates[u.id]) continue;
         const raw = progMeta.demands[u.id] || 0;
@@ -253,10 +273,9 @@ export function autoAllocateSingleClass(cls, allClasses, locations, units, progr
       }
     }
   } else {
-    // No Mau_so_04 demand -> distribute fairly across eligible units in preferred areas (or nationwide for Hybrid)
-    const eligible = activeUnits.filter((u) => (isHyb ? true : prefAreas.includes(u.area)));
+    const eligible = activeUnits.filter((u) => (isStrictLoc ? true : isHyb ? true : prefAreas.includes(u.area)));
     const pool = eligible.length > 0 ? eligible : activeUnits;
-    const perU = Math.max(1, Math.ceil(targetSeats / pool.length));
+    const perU = Math.max(1, Math.ceil(targetSeats / Math.max(1, pool.length)));
     for (const u of pool) candidates[u.id] = perU;
   }
 
@@ -264,11 +283,11 @@ export function autoAllocateSingleClass(cls, allClasses, locations, units, progr
 }
 
 /**
- * Global Auto-Allocator for all Direct & Hybrid classes (supports custom trim % e.g. 100%, 80%, 70%)
+ * Global Auto-Allocator for all Direct & Hybrid classes (excludes LĐ-AI11, strict HN/HCM areas)
  */
 export function autoAllocateAllPhysical(classes, locations, units, programDemands, trimPercent = 100) {
   const onlineSet = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
-  const phys = classes.filter((c) => !onlineSet.has(c.location));
+  const phys = classes.filter((c) => isClassAllocatable(c, onlineSet));
   const activeUnits = units.filter((u) => u.status === 'active');
   const unitById = new Map(activeUnits.map((u) => [u.id, u]));
   const locMeta = new Map(locations.map((l) => [l.id, l]));
@@ -280,7 +299,7 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
   }
 
   const nextAllocations = {};
-  const wkLoad = new Map(); // `${uid}|${wk}` -> count
+  const wkLoad = new Map();
 
   for (const [pc, clsList] of byProg.entries()) {
     const sortedCls = [...clsList].sort((a, b) => a.startDate.localeCompare(b.startDate));
@@ -288,21 +307,33 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
     const baseTarget = pm ? pm.targetTotal : sortedCls.reduce((s, c) => s + (c.learners || 60), 0);
     const scaledTarget = Math.max(sortedCls.length, Math.round((baseTarget * trimPercent) / 100));
 
+    const allStrict = sortedCls.every((c) => Boolean(STRICT_LOC_AREAS[c.location]));
+    const strictAreaSet = new Set();
+    if (allStrict) {
+      sortedCls.forEach((c) => (STRICT_LOC_AREAS[c.location] || []).forEach((a) => strictAreaSet.add(a)));
+    }
+
     let pool = {};
     if (pm && pm.hasMau04 && Object.keys(pm.demands || {}).length > 0) {
-      // Only active units
       const activeDem = {};
       for (const [uid, v] of Object.entries(pm.demands)) {
-        if (unitById.has(uid) && v > 0) activeDem[uid] = v;
+        const u = unitById.get(uid);
+        if (!u || v <= 0) continue;
+        if (allStrict && !strictAreaSet.has(u.area)) continue;
+        activeDem[uid] = v;
       }
       pool = progressiveTrimMap(activeDem, scaledTarget);
     } else {
       const areas = new Set();
-      sortedCls.forEach((c) => (LOC_TO_AREAS[c.location] || AREA_LIST).forEach((a) => areas.add(a)));
+      if (allStrict) {
+        strictAreaSet.forEach((a) => areas.add(a));
+      } else {
+        sortedCls.forEach((c) => (LOC_TO_AREAS[c.location] || AREA_LIST).forEach((a) => areas.add(a)));
+      }
       const elig = activeUnits.filter((u) => areas.has(u.area));
       const use = elig.length ? elig : activeUnits;
-      const base = Math.floor(scaledTarget / use.length);
-      const rem = scaledTarget % use.length;
+      const base = Math.floor(scaledTarget / Math.max(1, use.length));
+      const rem = scaledTarget % Math.max(1, use.length);
       use.forEach((u, i) => {
         const q = base + (i < rem ? 1 : 0);
         if (q > 0) pool[u.id] = q;
@@ -329,6 +360,7 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
         for (const c of sortedCls) {
           const remC = perCap[c.id] - used[c.id];
           if (remC <= 0) continue;
+          if (!isUnitAllowedAtLocation(u, c.location)) continue;
           const pref = LOC_TO_AREAS[c.location] || AREA_LIST;
           const hyb = isHybridClass(c);
           const geo = u.area === pref[0] ? 0 : pref.includes(u.area) ? 30 : u.region === locMeta.get(c.location)?.region ? 60 : hyb ? 40 : 220;
