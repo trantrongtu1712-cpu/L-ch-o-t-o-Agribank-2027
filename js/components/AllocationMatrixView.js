@@ -4,12 +4,13 @@
 // ============================================================================
 
 import { Icon } from './Icons.js';
-import { formatShortRange } from '../utils/dateUtils.js';
+import { formatShortRange, getMonthFromISO, getQuarterFromMonth } from '../utils/dateUtils.js';
 import { AUDIENCE_SECTION_LIST, getAudienceStyle, isHybridClass } from '../utils/scheduler.js';
 import {
   AREA_LIST,
   classIncludesSaturday,
   getClassAllocatedTotal,
+  getISOWeekKey,
   isClassAllocatable,
   isUnitAllowedAtLocation,
   STRICT_LOC_AREAS,
@@ -31,17 +32,23 @@ export function AllocationMatrixView({
   onAutoAllocateAll,
   onExportMasterAlloc,
   onExportClassRoster,
+  onExportSingleClass,
+  onExportSingleProgram,
 }) {
+  const [viewMode, setViewMode] = useState('program'); // 'program' | 'chronological'
   const [unitSearch, setUnitSearch] = useState('');
   const [areaFilter, setAreaFilter] = useState('ALL');
   const [sectionFilter, setSectionFilter] = useState('ALL');
   const [progSearch, setProgSearch] = useState('');
+  const [periodFilter, setPeriodFilter] = useState('ALL'); // 'ALL' | 'M2'..'M11' | 'Q1'..'Q4'
   const [onlyMau04, setOnlyMau04] = useState(false);
   const [expandedProgs, setExpandedProgs] = useState(() => new Set());
   const [page, setPage] = useState(0);
+  const [chronoPage, setChronoPage] = useState(0);
   const [trimPct, setTrimPct] = useState(100);
-  const [progTooltip, setProgTooltip] = useState(null); // { prog, x, y }
+  const [progTooltip, setProgTooltip] = useState(null); // { prog, cls?, x, y }
   const PROGS_PER_PAGE = 8;
+  const CLASSES_PER_PAGE = 16;
 
   const onlineSet = useMemo(
     () => new Set(locations.filter((l) => l.isOnline).map((l) => l.id)),
@@ -102,6 +109,60 @@ export function AllocationMatrixView({
   const totalPages = Math.max(1, Math.ceil(filteredPrograms.length / PROGS_PER_PAGE));
   const safePage = Math.min(page, totalPages - 1);
   const pagePrograms = filteredPrograms.slice(safePage * PROGS_PER_PAGE, (safePage + 1) * PROGS_PER_PAGE);
+
+  const progByCodeMap = useMemo(() => {
+    const m = new Map();
+    for (const p of allPrograms) m.set(p.programCode, p);
+    return m;
+  }, [allPrograms]);
+
+  // Chronological flat class list (all allocatable classes across programs sorted strictly by startDate)
+  const filteredChronoClasses = useMemo(() => {
+    const q = progSearch.trim().toLowerCase();
+    return classes
+      .filter((c) => {
+        if (!isClassAllocatable(c, onlineSet)) return false;
+        if (sectionFilter !== 'ALL' && c.section !== sectionFilter) return false;
+        const pm = progByCodeMap.get(c.programCode);
+        if (onlyMau04 && !(pm && pm.hasMau04)) return false;
+        if (periodFilter !== 'ALL') {
+          const m = getMonthFromISO(c.startDate);
+          if (periodFilter.startsWith('M') && m !== Number(periodFilter.slice(1))) return false;
+          if (periodFilter.startsWith('Q') && getQuarterFromMonth(m) !== Number(periodFilter.slice(1))) return false;
+        }
+        if (q && !`${c.code} ${c.programCode} ${c.programName} ${c.location}`.toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      })
+      .sort(
+        (a, b) =>
+          a.startDate.localeCompare(b.startDate) ||
+          a.endDate.localeCompare(b.endDate) ||
+          a.code.localeCompare(b.code)
+      );
+  }, [classes, onlineSet, sectionFilter, onlyMau04, periodFilter, progSearch, progByCodeMap]);
+
+  const totalChronoPages = Math.max(1, Math.ceil(filteredChronoClasses.length / CLASSES_PER_PAGE));
+  const safeChronoPage = Math.min(chronoPage, totalChronoPages - 1);
+  const pageChronoClasses = filteredChronoClasses.slice(
+    safeChronoPage * CLASSES_PER_PAGE,
+    (safeChronoPage + 1) * CLASSES_PER_PAGE
+  );
+
+  // Group pageChronoClasses into contiguous Month spans for Tier-1 Header
+  const chronoMonthGroups = useMemo(() => {
+    const groups = [];
+    for (const cls of pageChronoClasses) {
+      const m = getMonthFromISO(cls.startDate);
+      if (groups.length === 0 || groups[groups.length - 1].month !== m) {
+        groups.push({ month: m, label: `Tháng ${String(m).padStart(2, '0')}/2027`, count: 1 });
+      } else {
+        groups[groups.length - 1].count++;
+      }
+    }
+    return groups;
+  }, [pageChronoClasses]);
 
   // Filter active units
   const activeUnits = useMemo(() => {
@@ -209,14 +270,38 @@ export function AllocationMatrixView({
         </div>
       </div>
 
-      <!-- Filter & Program Pagination Bar -->
+      <!-- Filter, View-Mode Switcher & Pagination Bar -->
       <div className="bg-white rounded-xl border border-slate-200/90 px-3 py-1.5 shadow-2xs flex flex-wrap items-center gap-2 shrink-0">
+        <!-- View Mode Toggle: Theo Chương trình vs Theo Thời gian -->
+        <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
+          <button
+            onClick=${() => setViewMode('program')}
+            className=${`px-2.5 py-1 rounded-md text-xs font-bold transition whitespace-nowrap ${
+              viewMode === 'program'
+                ? 'bg-white text-[#AE1C3F] shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            📋 Theo Chương trình
+          </button>
+          <button
+            onClick=${() => setViewMode('chronological')}
+            className=${`px-2.5 py-1 rounded-md text-xs font-bold transition whitespace-nowrap ${
+              viewMode === 'chronological'
+                ? 'bg-white text-[#007A33] shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            ⏱️ Theo Thời gian (Trình tự lớp)
+          </button>
+        </div>
+
         <input
           type="text"
           value=${unitSearch}
           onInput=${(e) => setUnitSearch(e.target.value)}
           placeholder="Tìm tên / mã đơn vị..."
-          className="w-44 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#AE1C3F]"
+          className="w-40 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#AE1C3F]"
         />
         <select
           value=${areaFilter}
@@ -229,69 +314,362 @@ export function AllocationMatrixView({
 
         <div className="h-4 w-px bg-slate-200 hidden sm:block"></div>
 
+        ${viewMode === 'chronological' &&
+          html`
+            <select
+              value=${periodFilter}
+              onChange=${(e) => {
+                setPeriodFilter(e.target.value);
+                setChronoPage(0);
+              }}
+              className="px-2 py-1.5 text-xs font-bold bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-lg"
+            >
+              <option value="ALL">Cả năm 2027</option>
+              <optgroup label="Theo Quý">
+                <option value="Q1">Quý I/2027</option>
+                <option value="Q2">Quý II/2027</option>
+                <option value="Q3">Quý III/2027</option>
+                <option value="Q4">Quý IV/2027</option>
+              </optgroup>
+              <optgroup label="Theo Tháng">
+                ${[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(
+                  (m) => html`<option key=${m} value=${`M${m}`}>Tháng ${String(m).padStart(2, '0')}/2027</option>`
+                )}
+              </optgroup>
+            </select>
+          `}
+
         <input
           type="text"
           value=${progSearch}
           onInput=${(e) => {
             setProgSearch(e.target.value);
             setPage(0);
+            setChronoPage(0);
           }}
-          placeholder="Tìm mã / tên chương trình..."
-          className="w-48 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#AE1C3F]"
+          placeholder=${viewMode === 'chronological' ? 'Tìm mã lớp / CT / địa điểm...' : 'Tìm mã / tên chương trình...'}
+          className="w-44 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#AE1C3F]"
         />
         <select
           value=${sectionFilter}
           onChange=${(e) => {
             setSectionFilter(e.target.value);
             setPage(0);
+            setChronoPage(0);
           }}
-          className="px-2 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg max-w-[190px]"
+          className="px-2 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg max-w-[175px]"
         >
           <option value="ALL">Mọi đối tượng (${allPrograms.length} CT)</option>
           ${AUDIENCE_SECTION_LIST.filter((s) => !['XVI', 'XVII'].includes(s.key)).map(
             (s) => html`<option key=${s.key} value=${s.key}>${s.label}</option>`
           )}
         </select>
-        <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked=${onlyMau04}
-            onChange=${(e) => {
-              setOnlyMau04(e.target.checked);
-              setPage(0);
-            }}
-            className="accent-[#AE1C3F]"
-          />
-          <span>Chỉ CT có Mẫu 04</span>
-        </label>
+        ${viewMode === 'program' &&
+          html`
+            <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked=${onlyMau04}
+                onChange=${(e) => {
+                  setOnlyMau04(e.target.checked);
+                  setPage(0);
+                }}
+                className="accent-[#AE1C3F]"
+              />
+              <span>Chỉ CT có Mẫu 04</span>
+            </label>
+          `}
 
-        <!-- Program Pagination -->
-        <div className="ml-auto flex items-center gap-1.5 text-xs">
-          <span className="text-slate-500 tabular-nums">
-            Hiển thị CT ${safePage * PROGS_PER_PAGE + 1}–${Math.min(filteredPrograms.length, (safePage + 1) * PROGS_PER_PAGE)} / ${filteredPrograms.length}
-          </span>
-          <button
-            onClick=${() => setPage((p) => Math.max(0, p - 1))}
-            disabled=${safePage === 0}
-            className="px-2 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-bold"
-          >
-            ◀
-          </button>
-          <span className="font-bold text-[#AE1C3F] tabular-nums">${safePage + 1}/${totalPages}</span>
-          <button
-            onClick=${() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-            disabled=${safePage >= totalPages - 1}
-            className="px-2 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-bold"
-          >
-            ▶
-          </button>
-        </div>
+        <!-- Pagination (Program mode OR Chronological mode) -->
+        ${viewMode === 'program'
+          ? html`
+              <div className="ml-auto flex items-center gap-1.5 text-xs">
+                <span className="text-slate-500 tabular-nums">
+                  CT ${filteredPrograms.length === 0 ? 0 : safePage * PROGS_PER_PAGE + 1}–${Math.min(filteredPrograms.length, (safePage + 1) * PROGS_PER_PAGE)} / ${filteredPrograms.length}
+                </span>
+                <button
+                  onClick=${() => setPage((p) => Math.max(0, p - 1))}
+                  disabled=${safePage === 0}
+                  className="px-2 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-bold"
+                >
+                  ◀
+                </button>
+                <span className="font-bold text-[#AE1C3F] tabular-nums">${safePage + 1}/${totalPages}</span>
+                <button
+                  onClick=${() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                  disabled=${safePage >= totalPages - 1}
+                  className="px-2 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-bold"
+                >
+                  ▶
+                </button>
+              </div>
+            `
+          : html`
+              <div className="ml-auto flex items-center gap-1.5 text-xs">
+                <span className="text-slate-500 tabular-nums">
+                  Lớp ${filteredChronoClasses.length === 0 ? 0 : safeChronoPage * CLASSES_PER_PAGE + 1}–${Math.min(filteredChronoClasses.length, (safeChronoPage + 1) * CLASSES_PER_PAGE)} / ${filteredChronoClasses.length}
+                </span>
+                <button
+                  onClick=${() => setChronoPage((p) => Math.max(0, p - 1))}
+                  disabled=${safeChronoPage === 0}
+                  className="px-2 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-bold"
+                >
+                  ◀
+                </button>
+                <span className="font-bold text-[#007A33] tabular-nums">${safeChronoPage + 1}/${totalChronoPages}</span>
+                <button
+                  onClick=${() => setChronoPage((p) => Math.min(totalChronoPages - 1, p + 1))}
+                  disabled=${safeChronoPage >= totalChronoPages - 1}
+                  className="px-2 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-bold"
+                >
+                  ▶
+                </button>
+              </div>
+            `}
       </div>
 
-      <!-- Master Matrix Table (Sticky Left Unit Col + Sticky Top Program Headers & Totals Row) -->
+      <!-- Master Matrix Table (Mode A: Theo Chương trình | Mode B: Theo Thời gian) -->
       <div className="flex-1 min-h-0 bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
         <div className="timeline-scroll flex-1 overflow-auto">
-          <table className="border-collapse text-xs w-max min-w-full">
+          ${viewMode === 'chronological'
+            ? html`
+                <!-- ============================================================
+                     MODE B: CHRONOLOGICAL TIMELINE ALLOCATION MATRIX (THEO THỜI GIAN)
+                     ============================================================ -->
+                <table className="border-collapse text-xs w-max min-w-full">
+                  <thead className="sticky top-0 z-30 bg-white sticky-top-shadow">
+                    <!-- Tier 1: Month Grouping Header -->
+                    <tr className="border-b border-slate-300">
+                      <th
+                        rowSpan=${2}
+                        style=${{ width: '230px', minWidth: '230px', maxWidth: '230px' }}
+                        className="sticky left-0 z-40 bg-slate-50 border-r border-slate-300 px-3 py-2 text-left"
+                      >
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#007A33]">
+                          Đơn vị (${activeUnits.length})
+                        </div>
+                        <div className="text-[10px] font-normal text-slate-500 mt-0.5">
+                          Quét ngang theo trình tự ngày khai giảng • 📥 xuất Excel từng lớp
+                        </div>
+                      </th>
+                      <th
+                        rowSpan=${2}
+                        style=${{ left: '230px' }}
+                        title="Tổng học viên của đơn vị trên trang/tháng đang hiển thị"
+                        className="sticky z-40 bg-emerald-50/95 border-r-2 border-slate-300 sticky-left-shadow px-2 py-2 text-center min-w-[64px]"
+                      >
+                        <div className="text-[10px] font-extrabold text-[#007A33] uppercase">Tổng</div>
+                        <div className="text-[9px] font-medium text-slate-500">trang này</div>
+                      </th>
+                      ${chronoMonthGroups.map((mg, idx) => html`
+                        <th
+                          key=${`${mg.month}-${idx}`}
+                          colSpan=${mg.count}
+                          className=${`border-r-2 border-slate-300 px-2.5 py-1.5 text-left font-extrabold text-[11px] ${
+                            idx % 2 === 0 ? 'bg-slate-100/90 text-slate-800' : 'bg-emerald-50/70 text-[#007A33]'
+                          }`}
+                        >
+                          <span>📅 ${mg.label}</span>
+                          <span className="ml-1.5 text-[10px] font-semibold text-slate-500">(${mg.count} lớp)</span>
+                        </th>
+                      `)}
+                    </tr>
+
+                    <!-- Tier 2: Individual Classes in Strict Chronological Order -->
+                    <tr className="border-b border-slate-300 bg-white text-[10.5px]">
+                      ${pageChronoClasses.map((cls) => {
+                        const audStyle = getAudienceStyle(cls.section);
+                        const hyb = isHybridClass(cls);
+                        const hasSat = classIncludesSaturday(cls);
+                        const pm = progByCodeMap.get(cls.programCode);
+                        return html`
+                          <th
+                            key=${cls.id}
+                            onMouseEnter=${(e) =>
+                              pm && setProgTooltip({ prog: pm, cls, x: e.clientX, y: e.clientY })}
+                            onMouseMove=${(e) =>
+                              setProgTooltip((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : null))}
+                            onMouseLeave=${() => setProgTooltip(null)}
+                            className="border-r border-slate-200 px-1.5 py-1.5 text-center align-top min-w-[122px] hover:bg-rose-50/50 transition"
+                          >
+                            <div
+                              onClick=${() => onOpenClassAllocation(cls)}
+                              className="cursor-pointer space-y-0.5"
+                            >
+                              <div className="flex items-center justify-center gap-1">
+                                <span
+                                  style=${{ backgroundColor: audStyle.bg }}
+                                  className="px-1.5 py-0.2 rounded text-[9.5px] font-bold text-white whitespace-nowrap"
+                                >
+                                  ${cls.code}
+                                </span>
+                                ${hyb &&
+                                  html`<span className="px-1 rounded bg-cyan-200 text-cyan-950 text-[8.5px] font-extrabold shrink-0">KH</span>`}
+                              </div>
+                              <div className="text-[10px] font-bold text-slate-800 tabular-nums">
+                                ${formatShortRange(cls.startDate, cls.endDate)}${hasSat ? ' ·T7' : ''}
+                              </div>
+                              <div className="text-[9.5px] font-medium text-slate-500 truncate" title=${cls.location}>
+                                📍 ${cls.location}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick=${(e) => {
+                                e.stopPropagation();
+                                onExportSingleClass && onExportSingleClass(cls, pm || null);
+                              }}
+                              title=${`Xuất file Excel phiếu phân bổ riêng cho lớp ${cls.code}`}
+                              className="mt-1 inline-flex items-center justify-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-[#007A33] text-[#007A33] hover:text-white border border-emerald-300 text-[9.5px] font-bold transition"
+                            >
+                              <${Icon.Download} className="w-2.5 h-2.5" />
+                              <span>Excel</span>
+                            </button>
+                          </th>
+                        `;
+                      })}
+                    </tr>
+
+                    <!-- Tier 3: Sticky TỔNG CỘNG Row -->
+                    <tr className="border-b-2 border-slate-300 bg-rose-50/90 font-extrabold text-[11px] tabular-nums">
+                      <td className="sticky left-0 z-40 bg-rose-100/95 border-r border-slate-300 px-3 py-1.5 text-[#8E1432]">
+                        TỔNG CỘNG (${activeUnits.length} đơn vị)
+                      </td>
+                      <td
+                        style=${{ left: '230px' }}
+                        className="sticky z-40 bg-emerald-100/95 border-r-2 border-slate-300 sticky-left-shadow px-2 py-1.5 text-center text-[#007A33]"
+                      >
+                        ${pageChronoClasses.reduce(
+                          (s, cl) => s + activeUnits.reduce((a, u) => a + (allocations[cl.id]?.[u.id] || 0), 0),
+                          0
+                        )}
+                      </td>
+                      ${pageChronoClasses.map((cls) => {
+                        const cSum = activeUnits.reduce((a, u) => a + (allocations[cls.id]?.[u.id] || 0), 0);
+                        const over = cSum > (cls.learners || 0) * 1.15;
+                        return html`
+                          <td
+                            key=${`ctot-${cls.id}`}
+                            className=${`border-r border-slate-200 px-1.5 py-1.5 text-center ${
+                              over ? 'text-red-700 bg-red-100/70' : 'text-[#AE1C3F]'
+                            }`}
+                            title=${`Đã phân bổ ${cSum} / Chỉ tiêu ${cls.learners || 0} HV`}
+                          >
+                            ${cSum}/${cls.learners || 0}
+                          </td>
+                        `;
+                      })}
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    ${AREA_LIST.map((area) => {
+                      const areaUnits = activeUnits.filter((u) => u.area === area);
+                      if (areaUnits.length === 0) return null;
+                      return html`
+                        <tr key=${`c-area-${area}`} className="bg-slate-200/75 border-y border-slate-300">
+                          <td
+                            colSpan=${2 + pageChronoClasses.length}
+                            className="sticky left-0 z-20 px-3 py-1 font-extrabold text-[11px] uppercase tracking-wide text-slate-700"
+                          >
+                            📍 Khu vực ${area} (${areaUnits.length} đơn vị)
+                          </td>
+                        </tr>
+                        ${areaUnits.map((u, uIdx) => {
+                          const wkCount = new Map();
+                          let rowSum = 0;
+                          for (const cls of pageChronoClasses) {
+                            const v = allocations[cls.id]?.[u.id] || 0;
+                            if (v > 0) {
+                              rowSum += v;
+                              const wk = getISOWeekKey(cls.startDate);
+                              wkCount.set(wk, (wkCount.get(wk) || 0) + 1);
+                            }
+                          }
+                          return html`
+                            <tr
+                              key=${`cu-${u.id}`}
+                              className=${`border-b border-slate-100 hover:bg-rose-50/35 ${uIdx % 2 === 1 ? 'bg-slate-50/40' : 'bg-white'}`}
+                            >
+                              <td
+                                className="sticky left-0 z-20 bg-inherit border-r border-slate-300 px-3 py-1 font-semibold text-slate-800 truncate max-w-[230px]"
+                                title=${`${u.name} (${u.area})`}
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="truncate">${u.name}</span>
+                                  ${u.originalName !== u.name &&
+                                    html`<span className="text-[9px] px-1 rounded bg-sky-100 text-sky-700 font-bold shrink-0">Đổi tên</span>`}
+                                </div>
+                              </td>
+                              <td
+                                style=${{ left: '230px' }}
+                                className=${`sticky z-20 border-r-2 border-slate-300 sticky-left-shadow px-2 py-1 text-center tabular-nums font-extrabold ${
+                                  rowSum >= 12
+                                    ? 'bg-amber-50 text-amber-900'
+                                    : rowSum > 0
+                                    ? 'bg-emerald-50/80 text-[#007A33]'
+                                    : 'bg-inherit text-slate-300'
+                                }`}
+                              >
+                                ${rowSum || '—'}
+                              </td>
+                              ${pageChronoClasses.map((cls) => {
+                                const val = allocations[cls.id]?.[u.id] || 0;
+                                const allowed = isUnitAllowedAtLocation(u, cls.location);
+                                const sameWkCnt = val > 0 ? wkCount.get(getISOWeekKey(cls.startDate)) || 0 : 0;
+                                if (!allowed && val === 0) {
+                                  const reason =
+                                    cls.location === 'Hà Nội'
+                                      ? 'Lớp tại Hà Nội chỉ phân bổ Trụ sở chính & Chi nhánh địa bàn Hà Nội'
+                                      : 'Lớp tại TPHCM chỉ phân bổ CN TPHCM, VPĐD khu vực miền Nam & TT PDTD tại TPHCM';
+                                  return html`
+                                    <td
+                                      key=${`cc-${u.id}-${cls.id}`}
+                                      title=${reason}
+                                      className="border-r border-slate-100 px-1 py-0.5 text-center bg-slate-50/70 text-slate-300 select-none"
+                                    >
+                                      —
+                                    </td>
+                                  `;
+                                }
+                                return html`
+                                  <td
+                                    key=${`cc-${u.id}-${cls.id}`}
+                                    title=${sameWkCnt >= 2 ? `⚠️ Đơn vị đang có ${sameWkCnt} lớp trong cùng tuần (${formatShortRange(cls.startDate, cls.endDate)})` : `${cls.code} (${cls.location})`}
+                                    className=${`border-r border-slate-100 px-1 py-0.5 text-center ${
+                                      sameWkCnt >= 2 ? 'bg-amber-50/80' : ''
+                                    }`}
+                                  >
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      value=${val === 0 ? '' : val}
+                                      placeholder="0"
+                                      onChange=${(e) => onUpdateCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
+                                      className=${`w-14 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-[#AE1C3F] ${
+                                        sameWkCnt >= 2
+                                          ? 'bg-amber-100/90 border-amber-400 text-amber-950'
+                                          : val > 0
+                                          ? 'bg-emerald-50 border-emerald-300 text-[#007A33]'
+                                          : 'bg-white border-slate-200 text-slate-400'
+                                      }`}
+                                    />
+                                  </td>
+                                `;
+                              })}
+                            </tr>
+                          `;
+                        })}
+                      `;
+                    })}
+                  </tbody>
+                </table>
+              `
+            : html`
+                <!-- ============================================================
+                     MODE A: PROGRAM-GROUPED ALLOCATION MATRIX (THEO CHƯƠNG TRÌNH)
+                     ============================================================ -->
+                <table className="border-collapse text-xs w-max min-w-full">
             <thead className="sticky top-0 z-30 bg-white sticky-top-shadow">
               <!-- Tier 1: Program Headers -->
               <tr className="border-b border-slate-300">
@@ -343,17 +721,28 @@ export function AllocationMatrixView({
                             ${prog.programName}
                           </div>
                         </div>
-                        <button
-                          onClick=${() => toggleExpand(prog.programCode)}
-                          title=${isExp ? 'Thu gọn các lớp' : 'Bung chi tiết từng lớp để nhập số'}
-                          className=${`shrink-0 px-1.5 py-0.5 rounded text-[10.5px] font-extrabold border transition ${
-                            isExp
-                              ? 'bg-[#AE1C3F] text-white border-[#AE1C3F]'
-                              : 'bg-white text-[#AE1C3F] border-[#AE1C3F]/40 hover:bg-rose-50'
-                          }`}
-                        >
-                          ${isExp ? '− Thu gọn' : `+ ${prog.classes.length} lớp`}
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick=${() => onExportSingleProgram && onExportSingleProgram(prog)}
+                            title=${`Xuất Excel phân bổ riêng cho chương trình ${prog.programCode} (Tổng hợp + từng lớp)`}
+                            className="px-1.5 py-0.5 rounded text-[10.5px] font-bold bg-emerald-50 hover:bg-[#007A33] text-[#007A33] hover:text-white border border-emerald-300 flex items-center gap-0.5 transition"
+                          >
+                            <${Icon.Download} className="w-3 h-3" />
+                            <span>Excel</span>
+                          </button>
+                          <button
+                            onClick=${() => toggleExpand(prog.programCode)}
+                            title=${isExp ? 'Thu gọn các lớp' : 'Bung chi tiết từng lớp để nhập số & xuất từng lớp'}
+                            className=${`px-1.5 py-0.5 rounded text-[10.5px] font-extrabold border transition ${
+                              isExp
+                                ? 'bg-[#AE1C3F] text-white border-[#AE1C3F]'
+                                : 'bg-white text-[#AE1C3F] border-[#AE1C3F]/40 hover:bg-rose-50'
+                            }`}
+                          >
+                            ${isExp ? '− Thu gọn' : `+ ${prog.classes.length} lớp`}
+                          </button>
+                        </div>
                       </div>
                     </th>
                   `;
@@ -383,6 +772,18 @@ export function AllocationMatrixView({
                             <div className="text-[8.5px] text-slate-500 tabular-nums">
                               ${formatShortRange(cls.startDate, cls.endDate)}${hasSat ? ' ·T7' : ''}
                             </div>
+                            <button
+                              type="button"
+                              onClick=${(e) => {
+                                e.stopPropagation();
+                                onExportSingleClass && onExportSingleClass(cls, prog);
+                              }}
+                              title=${`Xuất Excel phiếu phân bổ riêng lớp ${cls.code}`}
+                              className="mt-1 inline-flex items-center justify-center gap-0.5 px-1.5 py-0.2 rounded bg-white hover:bg-[#007A33] text-[#007A33] hover:text-white border border-emerald-300 text-[9px] font-bold transition"
+                            >
+                              <${Icon.Download} className="w-2.5 h-2.5" />
+                              <span>Excel</span>
+                            </button>
                           </th>
                         `;
                       })}
@@ -555,6 +956,7 @@ export function AllocationMatrixView({
               })}
             </tbody>
           </table>
+              `}
         </div>
       </div>
 
@@ -565,7 +967,7 @@ export function AllocationMatrixView({
 }
 
 function ProgramAudienceTooltip({ tooltip }) {
-  const { prog, x, y } = tooltip;
+  const { prog, cls, x, y } = tooltip;
   const audStyle = getAudienceStyle(prog.section);
   const tipW = 390;
   const tipH = 260;
@@ -582,14 +984,14 @@ function ProgramAudienceTooltip({ tooltip }) {
         className="px-3.5 py-2 text-white flex items-center justify-between gap-2"
       >
         <div className="min-w-0">
-          <div className="font-extrabold text-[12.5px] tracking-tight">${prog.programCode}</div>
+          <div className="font-extrabold text-[12.5px] tracking-tight">${cls ? cls.code : prog.programCode}</div>
           <div className="text-[10px] text-white/90 truncate">${audStyle.label}</div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           ${prog.isHybrid &&
             html`<span className="px-1.5 py-0.5 rounded bg-cyan-300 text-slate-950 text-[9.5px] font-extrabold">🌐 Kết hợp</span>`}
           <span className="px-1.5 py-0.5 rounded bg-black/25 text-[10px] font-bold tabular-nums">
-            ${prog.classes.length} lớp • CT ${prog.targetTotal}
+            ${cls ? `${cls.location} • ${formatShortRange(cls.startDate, cls.endDate)}` : `${prog.classes.length} lớp • CT ${prog.targetTotal}`}
           </span>
         </div>
       </div>

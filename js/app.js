@@ -34,6 +34,8 @@ import {
   exportClassRosterExcel,
   exportMasterAllocationExcel,
   exportMatrixScheduleExcel,
+  exportSingleClassAllocationExcel,
+  exportSingleProgramAllocationExcel,
   exportUpdatedPlanExcel,
   parseUploadedExcel,
 } from './utils/excelIO.js';
@@ -658,6 +660,30 @@ function App() {
     }
   }, [units, classes, locations, allocations, showToast]);
 
+  const handleExportSingleClass = useCallback(
+    (cls, progMeta) => {
+      try {
+        exportSingleClassAllocationExcel(cls, units, allocations, progMeta || programDemands[cls.programCode] || null);
+        showToast(`Đã xuất file Excel phân bổ riêng cho lớp ${cls.code}!`, 'success');
+      } catch (err) {
+        showToast('Lỗi xuất Excel lớp: ' + err.message, 'error');
+      }
+    },
+    [units, allocations, programDemands, showToast]
+  );
+
+  const handleExportSingleProgram = useCallback(
+    (prog) => {
+      try {
+        exportSingleProgramAllocationExcel(prog, units, allocations);
+        showToast(`Đã xuất file Excel phân bổ chương trình ${prog.programCode} (Tổng hợp + từng lớp)!`, 'success');
+      } catch (err) {
+        showToast('Lỗi xuất Excel chương trình: ' + err.message, 'error');
+      }
+    },
+    [units, allocations, showToast]
+  );
+
   return html`
     <div className="min-h-[100dvh] lg:h-screen w-full flex flex-col bg-[#F8FAFC] lg:overflow-hidden print-expand">
       <!-- Print-only Header Banner -->
@@ -814,6 +840,8 @@ function App() {
             onAutoAllocateAll=${handleAutoAllocateAll}
             onExportMasterAlloc=${handleExportMasterAlloc}
             onExportClassRoster=${handleExportClassRoster}
+            onExportSingleClass=${handleExportSingleClass}
+            onExportSingleProgram=${handleExportSingleProgram}
           />
         `}
 
@@ -847,6 +875,7 @@ function App() {
         onDuplicate=${handleModalDuplicate}
         onUpdateClassAllocations=${handleUpdateClassAllocations}
         onAutoAllocateClass=${handleAutoAllocateSingleClass}
+        onExportSingleClass=${handleExportSingleClass}
       />
 
       <!-- Organizational Restructuring Modal (Sáp nhập / Đổi tên / Giải thể) -->

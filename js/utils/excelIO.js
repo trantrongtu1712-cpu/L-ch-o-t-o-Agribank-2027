@@ -560,6 +560,196 @@ export function exportClassRosterExcel(units, classes, locations, allocations) {
   downloadWorkbook(wb, `Agribank_PhieuPhanBo_TheoLop_2027_${stamp}.xlsx`);
 }
 
+function safeFileToken(str) {
+  return String(str || '')
+    .replace(/[/\\:*?"<>|\s]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
+function safeSheetName(str, fallback = 'Sheet') {
+  const cleaned = String(str || fallback)
+    .replace(/[:\\/?*[\]]/g, '-')
+    .trim();
+  return (cleaned || fallback).slice(0, 31);
+}
+
+// ============================================================================
+// MODE 5 EXPORT: PHIẾU PHÂN BỔ RIÊNG CHO 1 LỚP CỤ THỂ (.xlsx)
+// ============================================================================
+export function exportSingleClassAllocationExcel(cls, units, allocations, programMeta = null) {
+  const XLSX = getXLSX();
+  const wb = XLSX.utils.book_new();
+  const unitMap = new Map(units.map((u) => [u.id, u]));
+  const am = allocations[cls.id] || {};
+  const demands = programMeta?.demands || {};
+
+  const entries = Object.entries(am)
+    .filter(([, q]) => Number(q) > 0)
+    .map(([uid, q]) => ({ u: unitMap.get(uid), q: Number(q) }))
+    .filter((x) => x.u)
+    .sort(
+      (a, b) =>
+        AREA_LIST.indexOf(a.u.area) - AREA_LIST.indexOf(b.u.area) ||
+        a.u.name.localeCompare(b.u.name, 'vi')
+    );
+
+  const totalPB = entries.reduce((s, x) => s + x.q, 0);
+  const audienceTxt = programMeta?.audience || cls.audience || '';
+
+  const rows = [
+    ['NGÂN HÀNG NÔNG NGHIỆP VÀ PHÁT TRIỂN NÔNG THÔN VIỆT NAM (AGRIBANK)'],
+    [`PHIẾU PHÂN BỔ HỌC VIÊN LỚP ${cls.code}`],
+    [],
+    ['Mã lớp:', cls.code, 'Địa điểm tổ chức:', cls.location],
+    ['Tên chương trình:', cls.programName, 'Thời gian học:', `${formatVNDate(cls.startDate)} – ${formatVNDate(cls.endDate)} (${diffDaysInclusive(cls.startDate, cls.endDate)} ngày)`],
+    ['Hình thức đào tạo:', cls.mode, 'Đơn vị / Tổ phụ trách:', cls.assignedTeam || '100% Giảng viên Agribank'],
+    ['Đối tượng (Phụ lục I):', audienceTxt, 'Chỉ tiêu / Đã phân bổ:', `${totalPB} / ${cls.learners || 0} HV (${entries.length} đơn vị)`],
+    [],
+    ['TT', 'Khu vực', 'Mã đơn vị', 'Tên đơn vị được phân bổ', 'Nhu cầu ĐK (Mẫu 04)', 'Số lượng HV phân bổ', 'Ghi chú'],
+  ];
+
+  entries.forEach(({ u, q }, idx) => {
+    const dem = demands[u.id] || '';
+    rows.push([idx + 1, u.area, u.code || '', u.name, dem, q, '']);
+  });
+
+  rows.push(['', '', '', `TỔNG CỘNG (${entries.length} đơn vị)`, '', totalPB, '']);
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } },
+  ];
+  ws['!cols'] = [
+    { wch: 6 },
+    { wch: 18 },
+    { wch: 12 },
+    { wch: 36 },
+    { wch: 18 },
+    { wch: 20 },
+    { wch: 22 },
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, safeSheetName(cls.code, 'PhanBoLop'));
+  const stamp = new Date().toISOString().slice(0, 10);
+  downloadWorkbook(wb, `Agribank_PhanBo_Lop_${safeFileToken(cls.code)}_${stamp}.xlsx`);
+}
+
+// ============================================================================
+// MODE 6 EXPORT: BẢNG PHÂN BỔ RIÊNG CHO 1 CHƯƠNG TRÌNH (TỔNG HỢP + TỪNG LỚP)
+// ============================================================================
+export function exportSingleProgramAllocationExcel(prog, units, allocations) {
+  const XLSX = getXLSX();
+  const wb = XLSX.utils.book_new();
+  const activeUnits = units.filter((u) => u.status === 'active');
+  const clsList = [...(prog.classes || [])].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const demands = prog.demands || {};
+
+  // Sheet 1: Bảng tổng hợp theo chương trình (Nhu cầu | Lớp 1..k | Tổng PB | Còn lại)
+  const rHeader = [
+    'TT',
+    'Khu vực',
+    'Mã đơn vị',
+    'Tên đơn vị',
+    'Nhu cầu ĐK',
+    ...clsList.map((c) => `${c.code}\n(${c.location} ${formatShortRange(c.startDate, c.endDate)})`),
+    'Tổng Đã PB',
+    'Còn lại',
+  ];
+
+  const rows = [
+    [`BẢNG PHÂN BỔ HỌC VIÊN CHƯƠNG TRÌNH: ${prog.programCode} — ${prog.programName}`],
+    [`Đối tượng (Phụ lục I): ${prog.audience || ''}`],
+    [`Hình thức: ${prog.mode || ''} | Tổ phụ trách: ${prog.assignedTeam || ''} | Số lớp: ${clsList.length} | Chỉ tiêu PL I: ${prog.targetTotal || 0} HV`],
+    [],
+    rHeader,
+  ];
+
+  let seq = 1;
+  const colTotals = clsList.map(() => 0);
+  let totDem = 0;
+  let totPB = 0;
+
+  for (const u of activeUnits) {
+    const dem = demands[u.id] || 0;
+    const perCls = clsList.map((c) => Number(allocations[c.id]?.[u.id]) || 0);
+    const sumPB = perCls.reduce((a, b) => a + b, 0);
+    if (dem === 0 && sumPB === 0) continue;
+    totDem += dem;
+    totPB += sumPB;
+    perCls.forEach((v, idx) => (colTotals[idx] += v));
+    rows.push([
+      seq++,
+      u.area,
+      u.code || '',
+      u.name,
+      dem || '',
+      ...perCls.map((v) => v || ''),
+      sumPB || '',
+      prog.hasMau04 ? dem - sumPB : '',
+    ]);
+  }
+
+  rows.push([
+    '',
+    '',
+    '',
+    `TỔNG CỘNG (${seq - 1} đơn vị)`,
+    prog.hasMau04 ? totDem : `CT ${prog.targetTotal || 0}`,
+    ...colTotals,
+    totPB,
+    prog.hasMau04 ? totDem - totPB : (prog.targetTotal || 0) - totPB,
+  ]);
+
+  const wsSum = XLSX.utils.aoa_to_sheet(rows);
+  wsSum['!cols'] = [
+    { wch: 6 },
+    { wch: 16 },
+    { wch: 11 },
+    { wch: 34 },
+    { wch: 12 },
+    ...clsList.map(() => ({ wch: 16 })),
+    { wch: 12 },
+    { wch: 12 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsSum, 'Tong Hop CT');
+
+  // Additional sheets: 1 sheet per class for direct summoning
+  const usedSheetNames = new Set(['Tong Hop CT']);
+  const unitMap = new Map(units.map((u) => [u.id, u]));
+  clsList.forEach((cls, idx) => {
+    const am = allocations[cls.id] || {};
+    const entries = Object.entries(am)
+      .filter(([, q]) => Number(q) > 0)
+      .map(([uid, q]) => ({ u: unitMap.get(uid), q: Number(q) }))
+      .filter((x) => x.u)
+      .sort(
+        (a, b) =>
+          AREA_LIST.indexOf(a.u.area) - AREA_LIST.indexOf(b.u.area) ||
+          a.u.name.localeCompare(b.u.name, 'vi')
+      );
+    const sumQ = entries.reduce((s, x) => s + x.q, 0);
+    const cRows = [
+      [`PHIẾU PHÂN BỔ LỚP ${cls.code} — ${cls.programName}`],
+      [`Địa điểm: ${cls.location} | Thời gian: ${formatVNDate(cls.startDate)} – ${formatVNDate(cls.endDate)} | Hình thức: ${cls.mode} | Đã PB: ${sumQ}/${cls.learners || 0} HV`],
+      [],
+      ['TT', 'Khu vực', 'Mã đơn vị', 'Tên đơn vị được phân bổ', 'Số lượng HV'],
+      ...entries.map((x, i) => [i + 1, x.u.area, x.u.code || '', x.u.name, x.q]),
+      ['', '', '', `TỔNG CỘNG (${entries.length} đơn vị)`, sumQ],
+    ];
+    const wsC = XLSX.utils.aoa_to_sheet(cRows);
+    wsC['!cols'] = [{ wch: 6 }, { wch: 18 }, { wch: 12 }, { wch: 36 }, { wch: 14 }];
+    let sName = safeSheetName(cls.code, `Lop_${idx + 1}`);
+    if (usedSheetNames.has(sName)) sName = safeSheetName(`${sName.slice(0, 27)}_${idx + 1}`);
+    usedSheetNames.add(sName);
+    XLSX.utils.book_append_sheet(wb, wsC, sName);
+  });
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  downloadWorkbook(wb, `Agribank_PhanBo_CT_${safeFileToken(prog.programCode)}_${stamp}.xlsx`);
+}
+
 // ============================================================================
 // DYNAMIC EXCEL UPLOAD PARSER (SUPPORTS BOTH EXPORTED/FLAT & KH2027 FORMAT)
 // ============================================================================

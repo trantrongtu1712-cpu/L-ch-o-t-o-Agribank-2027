@@ -52,6 +52,7 @@ export function ClassModal({
   onDuplicate,
   onUpdateClassAllocations,
   onAutoAllocateClass,
+  onExportSingleClass,
 }) {
   const [form, setForm] = useState(null);
   const [activeTab, setActiveTab] = useState('info');
@@ -393,7 +394,15 @@ export function ClassModal({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick=${() => onExportSingleClass && onExportSingleClass({ ...cls, ...form }, progMeta)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-xs flex items-center gap-1 transition"
+                    >
+                      <${Icon.Download} className="w-3.5 h-3.5" />
+                      <span>Xuất Excel lớp này</span>
+                    </button>
                     <button
                       type="button"
                       onClick=${() => onAutoAllocateClass && onAutoAllocateClass({ ...cls, ...form })}
