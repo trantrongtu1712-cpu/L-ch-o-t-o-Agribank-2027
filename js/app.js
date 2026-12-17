@@ -11,6 +11,19 @@ import { ClassModal } from './components/ClassModal.js';
 import { AllocationMatrixView } from './components/AllocationMatrixView.js';
 import { UnitLoadView } from './components/UnitLoadView.js';
 import { OrgRestructureModal } from './components/OrgRestructureModal.js';
+import { CloudSyncModal } from './components/CloudSyncModal.js';
+import {
+  clearCloudAuth,
+  exportBackupJsonFile,
+  fetchCloudCurrent,
+  fetchCloudHistoryList,
+  fetchCloudSnapshot,
+  loadSavedCloudAuth,
+  parseBackupJsonFile,
+  saveCloudAuth,
+  saveCloudState,
+  subscribeCloudMeta,
+} from './utils/cloudSync.js';
 import {
   addDaysISO,
   buildCalendar2027,
@@ -143,6 +156,21 @@ function App() {
   const [activeView, setActiveView] = useState('gantt'); // 'gantt' | 'allocation' | 'unitload'
   const [isOrgModalOpen, setIsOrgModalOpen] = useState(false);
 
+  // Firebase Real-time Cloud Sync & Auth State
+  const [cloudAuth, setCloudAuth] = useState(() => loadSavedCloudAuth());
+  const [cloudStatus, setCloudStatus] = useState('connecting');
+  const [cloudMeta, setCloudMeta] = useState(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [remoteNewerMeta, setRemoteNewerMeta] = useState(null);
+  const [isSavingCloud, setIsSavingCloud] = useState(false);
+  const [cloudModalState, setCloudModalState] = useState({ isOpen: false, tab: 'sync' });
+  const [historyList, setHistoryList] = useState([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+
+  const appliedCloudVersionRef = useRef(0);
+  const hasUnsavedRef = useRef(false);
+  hasUnsavedRef.current = hasUnsavedChanges;
+
   const activeUnitsCount = useMemo(
     () => units.filter((u) => u.status === 'active').length,
     [units]
@@ -190,6 +218,7 @@ function App() {
     setClasses(next);
     setUndoStack((u) => [...u.slice(-59), prev]);
     setRedoStack([]);
+    setHasUnsavedChanges(true);
     if (toastMsg) showToast(toastMsg, 'success');
   }, [showToast]);
 
@@ -222,6 +251,10 @@ function App() {
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
+        if (cloudModalState.isOpen) {
+          setCloudModalState((s) => ({ ...s, isOpen: false }));
+          return;
+        }
         if (isOrgModalOpen) {
           setIsOrgModalOpen(false);
           return;
@@ -240,7 +273,121 @@ function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editingState, isOrgModalOpen, handleUndo, handleRedo]);
+  }, [editingState, isOrgModalOpen, cloudModalState.isOpen, handleUndo, handleRedo]);
+
+  // Apply a full state payload (from Cloud or JSON backup) cleanly into React + localStorage
+  const applyFullStatePayload = useCallback(
+    (payload, metaObj = null) => {
+      if (!payload || !Array.isArray(payload.classes) || payload.classes.length === 0) return;
+      classesRef.current = payload.classes;
+      setClasses(payload.classes);
+      if (Array.isArray(payload.locations) && payload.locations.length > 0) setLocations(payload.locations);
+      if (Array.isArray(payload.units) && payload.units.length > 0) setUnits(payload.units);
+      if (payload.programDemands) setProgramDemands(payload.programDemands);
+      if (payload.allocations) setAllocations(payload.allocations);
+      if (Array.isArray(payload.orgLog)) setOrgLog(payload.orgLog);
+      if (payload.defaultThreshold) setDefaultThreshold(payload.defaultThreshold);
+      if (payload.locationThresholds) setLocationThresholds(payload.locationThresholds);
+      if (payload.audienceThreshold) setAudienceThreshold(payload.audienceThreshold);
+      if (typeof payload.includeOnlineInAudience === 'boolean') {
+        setIncludeOnlineInAudience(payload.includeOnlineInAudience);
+      }
+      if (payload.disabledAudienceSections) setDisabledAudienceSections(payload.disabledAudienceSections);
+
+      setUndoStack([]);
+      setRedoStack([]);
+      setHasUnsavedChanges(false);
+      setRemoteNewerMeta(null);
+
+      if (metaObj && metaObj.version) {
+        appliedCloudVersionRef.current = metaObj.version;
+        setCloudMeta(metaObj);
+        setLastSavedAt(metaObj.savedAt || null);
+      }
+
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ ...payload, savedAt: metaObj?.savedAt || null })
+        );
+      } catch (_) {}
+    },
+    []
+  );
+
+  // Pull latest shared state from Firebase Cloud
+  const handlePullLatestFromCloud = useCallback(
+    async ({ silent = false } = {}) => {
+      try {
+        const { meta, data } = await fetchCloudCurrent();
+        if (meta) setCloudMeta(meta);
+        if (data && Array.isArray(data.classes) && data.classes.length > 0) {
+          applyFullStatePayload(data, meta);
+          if (!silent) {
+            showToast(
+              `☁️ Đã tải bản mới nhất trên Cloud (${meta?.savedBy || 'Nhóm'} • ${meta?.savedAt || ''}).`,
+              'success'
+            );
+          }
+        } else if (!silent) {
+          showToast('Cloud chưa có bản lưu chung nào (đang hiển thị dữ liệu chuẩn 2027).', 'info');
+        }
+      } catch (err) {
+        if (!silent) showToast('Không thể tải từ Cloud: ' + err.message, 'error');
+      }
+    },
+    [applyFullStatePayload, showToast]
+  );
+
+  // Initial Cloud load + Live Real-time SSE listener
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { meta, data } = await fetchCloudCurrent();
+        if (!active) return;
+        setCloudStatus('connected');
+        if (meta && data && Array.isArray(data.classes) && data.classes.length > 0) {
+          applyFullStatePayload(data, meta);
+        }
+      } catch (err) {
+        if (active) setCloudStatus('offline');
+        console.warn('Initial cloud load skipped:', err);
+      }
+    })();
+
+    const unsub = subscribeCloudMeta(
+      async (newMeta) => {
+        if (!active || !newMeta || !newMeta.version) return;
+        if (newMeta.version <= appliedCloudVersionRef.current) return;
+        if (!hasUnsavedRef.current) {
+          // Viewer or idle editor -> auto-pull seamlessly!
+          try {
+            const { meta, data } = await fetchCloudCurrent();
+            if (!active || !data) return;
+            applyFullStatePayload(data, meta || newMeta);
+            showToast(
+              `☁️ Đã tự động cập nhật bản mới từ ${newMeta.savedBy} (${newMeta.savedAt})!`,
+              'info'
+            );
+          } catch (_) {}
+        } else {
+          // User has unsaved local edits -> alert politely without clobbering their work!
+          setRemoteNewerMeta(newMeta);
+          showToast(
+            `🔔 ${newMeta.savedBy} vừa lưu bản mới (${newMeta.savedAt}). Bấm thanh vàng để tải bản mới.`,
+            'info'
+          );
+        }
+      },
+      (st) => active && setCloudStatus(st)
+    );
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [applyFullStatePayload, showToast]);
 
   // Real-time Dual Conflict Detection (Venue + Audience)
   const conflictReport = useMemo(
@@ -503,10 +650,12 @@ function App() {
       else delete curMap[unitId];
       return { ...prev, [classId]: curMap };
     });
+    setHasUnsavedChanges(true);
   }, []);
 
   const handleUpdateClassAllocations = useCallback((classId, nextUnitMap) => {
     setAllocations((prev) => ({ ...prev, [classId]: { ...nextUnitMap } }));
+    setHasUnsavedChanges(true);
   }, []);
 
   const handleAutoAllocateSingleClass = useCallback(
@@ -520,6 +669,7 @@ function App() {
         allocations
       );
       setAllocations((prev) => ({ ...prev, [cls.id]: suggested }));
+      setHasUnsavedChanges(true);
       const total = Object.values(suggested).reduce((a, b) => a + b, 0);
       const unitCount = Object.values(suggested).filter((v) => v > 0).length;
       showToast(
@@ -540,6 +690,7 @@ function App() {
         trimPct
       );
       setAllocations(nextAllocs);
+      setHasUnsavedChanges(true);
       let totalSeats = 0;
       for (const am of Object.values(nextAllocs)) {
         for (const v of Object.values(am)) totalSeats += v;
@@ -560,12 +711,192 @@ function App() {
         setProgramDemands(res.programDemands);
         setAllocations(res.allocations);
         setOrgLog((prev) => [res.logEntry, ...prev]);
+        setHasUnsavedChanges(true);
         showToast(res.logEntry.summary, 'success');
       } catch (err) {
         showToast(err.message || 'Lỗi cập nhật biến động đơn vị.', 'error');
       }
     },
     [units, programDemands, allocations, showToast]
+  );
+
+  // Build snapshot payload & summary stats for Cloud / LocalStorage / JSON
+  const buildCurrentPayload = useCallback(
+    () => ({
+      classes,
+      locations,
+      units,
+      programDemands,
+      allocations,
+      orgLog,
+      defaultThreshold,
+      locationThresholds,
+      audienceThreshold,
+      includeOnlineInAudience,
+      disabledAudienceSections,
+    }),
+    [
+      classes,
+      locations,
+      units,
+      programDemands,
+      allocations,
+      orgLog,
+      defaultThreshold,
+      locationThresholds,
+      audienceThreshold,
+      includeOnlineInAudience,
+      disabledAudienceSections,
+    ]
+  );
+
+  const buildCurrentStats = useCallback(() => {
+    let allocated = 0;
+    for (const am of Object.values(allocations || {})) {
+      for (const v of Object.values(am || {})) allocated += Number(v) || 0;
+    }
+    return {
+      classes: classes.length,
+      modified: kpis.modifiedCount,
+      allocated,
+      units: activeUnitsCount,
+    };
+  }, [classes.length, kpis.modifiedCount, allocations, activeUnitsCount]);
+
+  // Cloud Auth & Save & 15-Version History Handlers
+  const handleUnlockEditor = useCallback(
+    (userName) => {
+      saveCloudAuth(userName);
+      setCloudAuth({ unlocked: true, userName });
+      showToast(`🔓 Đã mở khóa quyền Điều phối (${userName}). Bạn có thể Lưu bản chung lên Cloud!`, 'success');
+    },
+    [showToast]
+  );
+
+  const handleLockEditor = useCallback(() => {
+    clearCloudAuth();
+    setCloudAuth({ unlocked: false, userName: '' });
+    showToast('🔒 Đã khóa về Chế độ Xem (Read-only).', 'info');
+  }, [showToast]);
+
+  const handleRefreshHistory = useCallback(async () => {
+    setIsLoadingHistory(true);
+    try {
+      const list = await fetchCloudHistoryList();
+      setHistoryList(list);
+    } catch (err) {
+      showToast('Không thể tải lịch sử phiên bản: ' + err.message, 'error');
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }, [showToast]);
+
+  const handleSaveToCloud = useCallback(
+    async ({ note = '', force = false } = {}) => {
+      if (!cloudAuth?.unlocked) {
+        setCloudModalState({ isOpen: true, tab: 'sync' });
+        return { ok: false };
+      }
+      setIsSavingCloud(true);
+      try {
+        const payload = buildCurrentPayload();
+        const savedMeta = await saveCloudState(payload, {
+          savedBy: cloudAuth.userName,
+          note,
+          stats: buildCurrentStats(),
+          expectedVersion: appliedCloudVersionRef.current || null,
+          force,
+        });
+        appliedCloudVersionRef.current = savedMeta.version;
+        setCloudMeta(savedMeta);
+        setLastSavedAt(savedMeta.savedAt);
+        setHasUnsavedChanges(false);
+        setRemoteNewerMeta(null);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, savedAt: savedMeta.savedAt }));
+        } catch (_) {}
+        showToast(
+          `☁️ Đã lưu bản chung lên Cloud (${savedMeta.savedAt}) — Cả nhóm sẽ tự động thấy ngay!`,
+          'success'
+        );
+        handleRefreshHistory();
+        setCloudModalState((s) => ({ ...s, isOpen: false }));
+        return { ok: true, meta: savedMeta };
+      } catch (err) {
+        if (err.code === 'VERSION_CONFLICT' && err.latestMeta) {
+          return { ok: false, conflictMeta: err.latestMeta };
+        }
+        showToast('Lỗi lưu lên Cloud: ' + err.message, 'error');
+        return { ok: false };
+      } finally {
+        setIsSavingCloud(false);
+      }
+    },
+    [cloudAuth, buildCurrentPayload, buildCurrentStats, showToast, handleRefreshHistory]
+  );
+
+  const handleRestoreSnapshot = useCallback(
+    async (snap) => {
+      if (!cloudAuth?.unlocked) return;
+      try {
+        // Auto-backup current unsaved work before rolling back so nothing is ever lost
+        if (hasUnsavedRef.current) {
+          await saveCloudState(buildCurrentPayload(), {
+            savedBy: cloudAuth.userName,
+            note: `Tự động sao lưu trước khi khôi phục bản ${snap.savedAt}`,
+            stats: buildCurrentStats(),
+            force: true,
+          });
+        }
+        const fullSnap = await fetchCloudSnapshot(snap.id);
+        const restoredMeta = await saveCloudState(fullSnap.data, {
+          savedBy: cloudAuth.userName,
+          note: `Khôi phục từ bản lúc ${snap.savedAt} (${snap.savedBy || ''})`,
+          stats: snap.stats || buildCurrentStats(),
+          force: true,
+        });
+        applyFullStatePayload(fullSnap.data, restoredMeta);
+        await handleRefreshHistory();
+        showToast(
+          `↩️ Đã khôi phục thành công phiên bản lúc ${snap.savedAt} và đồng bộ cho cả nhóm!`,
+          'success'
+        );
+      } catch (err) {
+        showToast('Lỗi khôi phục phiên bản: ' + err.message, 'error');
+      }
+    },
+    [cloudAuth, buildCurrentPayload, buildCurrentStats, applyFullStatePayload, handleRefreshHistory, showToast]
+  );
+
+  const handleExportBackupJSON = useCallback(() => {
+    try {
+      exportBackupJsonFile(buildCurrentPayload(), {
+        savedBy: cloudAuth?.userName || 'Người dùng',
+        cloudVersion: appliedCloudVersionRef.current || null,
+        stats: buildCurrentStats(),
+      });
+      showToast('Đã tải về file phương án dự phòng (.json)!', 'success');
+    } catch (err) {
+      showToast('Lỗi xuất file JSON: ' + err.message, 'error');
+    }
+  }, [buildCurrentPayload, buildCurrentStats, cloudAuth, showToast]);
+
+  const handleImportBackupJSON = useCallback(
+    async (file) => {
+      try {
+        const { data } = await parseBackupJsonFile(file);
+        applyFullStatePayload(data, null);
+        setHasUnsavedChanges(true);
+        setCloudModalState({ isOpen: true, tab: 'sync' });
+        showToast(
+          `Đã nạp phương án từ "${file.name}". Bấm "Lưu bản chung" nếu muốn cập nhật lên Cloud cho cả nhóm.`,
+          'success'
+        );
+      } catch (err) {
+        showToast(err.message || 'Lỗi đọc file JSON.', 'error');
+      }
+    },
+    [applyFullStatePayload, showToast]
   );
 
   const handleSaveDraft = useCallback(() => {
@@ -715,9 +1046,16 @@ function App() {
         activeUnitsCount=${activeUnitsCount}
         orgLogCount=${orgLog.length}
         lastSavedAt=${lastSavedAt}
+        cloudAuth=${cloudAuth}
+        cloudStatus=${cloudStatus}
+        cloudMeta=${cloudMeta}
+        hasUnsavedChanges=${hasUnsavedChanges}
+        remoteNewerMeta=${remoteNewerMeta}
         isConflictPanelOpen=${isConflictPanelOpen}
         onToggleConflictPanel=${() => setIsConflictPanelOpen((v) => !v)}
         onOpenOrgModal=${() => setIsOrgModalOpen(true)}
+        onOpenCloudModal=${(tab = 'sync') => setCloudModalState({ isOpen: true, tab })}
+        onPullLatestFromCloud=${() => handlePullLatestFromCloud({ silent: false })}
         onUndo=${handleUndo}
         onRedo=${handleRedo}
         onReset=${handleReset}
@@ -887,6 +1225,29 @@ function App() {
         orgLog=${orgLog}
         onClose=${() => setIsOrgModalOpen(false)}
         onApplyAction=${handleApplyOrgAction}
+      />
+
+      <!-- Firebase Cloud Sync, Editor Passcode, 15-Version History & JSON Backup Modal -->
+      <${CloudSyncModal}
+        isOpen=${cloudModalState.isOpen}
+        initialTab=${cloudModalState.tab}
+        cloudAuth=${cloudAuth}
+        cloudStatus=${cloudStatus}
+        cloudMeta=${cloudMeta}
+        hasUnsavedChanges=${hasUnsavedChanges}
+        remoteNewerMeta=${remoteNewerMeta}
+        isSavingCloud=${isSavingCloud}
+        historyList=${historyList}
+        isLoadingHistory=${isLoadingHistory}
+        onClose=${() => setCloudModalState((s) => ({ ...s, isOpen: false }))}
+        onUnlockEditor=${handleUnlockEditor}
+        onLockEditor=${handleLockEditor}
+        onSaveToCloud=${handleSaveToCloud}
+        onPullLatestFromCloud=${() => handlePullLatestFromCloud({ silent: false })}
+        onRefreshHistory=${handleRefreshHistory}
+        onRestoreSnapshot=${handleRestoreSnapshot}
+        onExportBackupJSON=${handleExportBackupJSON}
+        onImportBackupJSON=${handleImportBackupJSON}
       />
 
       <!-- Toast Notification -->

@@ -17,12 +17,19 @@ export function Header({
   modifiedCount,
   venueConflictCount,
   audienceConflictCount,
-  activeUnitsCount = 172,
+  activeUnitsCount = 173,
   orgLogCount = 0,
   lastSavedAt,
+  cloudAuth,
+  cloudStatus = 'connecting',
+  cloudMeta = null,
+  hasUnsavedChanges = false,
+  remoteNewerMeta = null,
   isConflictPanelOpen,
   onToggleConflictPanel,
   onOpenOrgModal,
+  onOpenCloudModal,
+  onPullLatestFromCloud,
   onUndo,
   onRedo,
   onReset,
@@ -146,14 +153,23 @@ export function Header({
             </button>
           </div>
 
-          <!-- Save Draft (LocalStorage) -->
+          <!-- Cloud Shared Save / Unlock Editor Mode -->
           <button
-            onClick=${onSaveDraft}
-            title="Lưu nháp phương án sắp xếp vào trình duyệt (LocalStorage)"
-            className="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#007A33] hover:bg-[#006329] text-white border border-emerald-400/40 shadow-sm flex items-center gap-1.5 transition whitespace-nowrap"
+            onClick=${() => onOpenCloudModal && onOpenCloudModal('sync')}
+            title=${cloudAuth?.unlocked
+              ? `Đang điều phối (${cloudAuth.userName}) — Bấm để Lưu bản chung lên Cloud cho cả nhóm`
+              : 'Đang ở Chế độ Xem — Bấm để nhập mật khẩu nhóm & Lưu bản chung'}
+            className=${`relative shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm flex items-center gap-1.5 transition whitespace-nowrap border ${
+              cloudAuth?.unlocked
+                ? 'bg-[#007A33] hover:bg-[#006329] text-white border-emerald-300/60'
+                : 'bg-sky-600 hover:bg-sky-500 text-white border-sky-300/50'
+            }`}
           >
-            <${Icon.Save} className="w-3.5 h-3.5" />
-            <span>Lưu nháp</span>
+            <span>${cloudAuth?.unlocked ? '☁️' : '🔒'}</span>
+            <span>${cloudAuth?.unlocked ? 'Lưu chung' : 'Mở khóa sửa'}</span>
+            ${cloudAuth?.unlocked &&
+              hasUnsavedChanges &&
+              html`<span className="w-2 h-2 rounded-full bg-amber-300 ring-2 ring-emerald-900/40" title="Có thay đổi chưa lưu lên Cloud"></span>`}
           </button>
 
           <!-- Organizational Restructuring Button (Sáp nhập / Đổi tên / Giải thể) -->
@@ -359,8 +375,48 @@ export function Header({
           </button>
         </div>
 
-        <div className="hidden md:flex items-center gap-2 text-[11px] text-rose-100/85 whitespace-nowrap">
-          <span>Đồng bộ trực tiếp Lịch Gantt & Phân bổ 256 lớp (trừ LĐ-AI11 & Trực tuyến)</span>
+        <div className="flex items-center gap-1.5 py-1 shrink-0">
+          ${remoteNewerMeta &&
+            html`
+              <button
+                onClick=${onPullLatestFromCloud}
+                className="px-2.5 py-1 rounded-lg bg-amber-300 hover:bg-amber-200 text-amber-950 text-[11px] font-extrabold shadow-xs transition whitespace-nowrap animate-pulse"
+              >
+                🔔 ${remoteNewerMeta.savedBy} vừa lưu bản mới — Bấm tải ngay
+              </button>
+            `}
+
+          <!-- Live Cloud Status & Author Indicator -->
+          <button
+            onClick=${() => onOpenCloudModal && onOpenCloudModal('sync')}
+            title="Xem trạng thái đồng bộ Cloud & đổi người thao tác"
+            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-rose-50 text-[11px] font-semibold transition whitespace-nowrap"
+          >
+            <span
+              className=${`w-2 h-2 rounded-full ${
+                cloudStatus === 'connected'
+                  ? 'bg-emerald-400'
+                  : cloudStatus === 'polling'
+                  ? 'bg-amber-300'
+                  : 'bg-slate-400'
+              }`}
+            ></span>
+            <span>
+              ${cloudMeta
+                ? `Cloud: ${cloudMeta.savedBy} • ${cloudMeta.savedAt}`
+                : 'Cloud sẵn sàng (chưa lưu bản chung)'}
+            </span>
+          </button>
+
+          <!-- 15-Version History & JSON Backup Shortcut -->
+          <button
+            onClick=${() => onOpenCloudModal && onOpenCloudModal('history')}
+            title="Xem & khôi phục 15 phiên bản gần nhất hoặc sao lưu file .json"
+            className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/20 text-[11px] font-bold flex items-center gap-1 transition whitespace-nowrap"
+          >
+            <span>🕒</span>
+            <span>Lịch sử & Backup</span>
+          </button>
         </div>
       </div>
     </header>
