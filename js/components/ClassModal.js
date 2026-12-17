@@ -491,7 +491,7 @@ export function ClassModal({
                       onChange=${(e) => setAreaFilter(e.target.value)}
                       className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"
                     >
-                      <option value="ALL">Tất cả 5 Khu vực (mọi đơn vị)</option>
+                      <option value="ALL">Tất cả 6 Khu vực/Nhóm (mọi đơn vị)</option>
                       ${AREA_LIST.map(
                         (a) =>
                           html`<option key=${a} value=${a}>

@@ -41,10 +41,12 @@ import {
 } from './utils/scheduler.js';
 import {
   applyOrgRestructure,
-  AREA_LIST,
   autoAllocateAllPhysical,
   autoAllocateSingleClass,
+  EXTERNAL_AREA,
   isHeadOnlyProgram,
+  sortUnitsCanonical,
+  stripNumericUnitPrefix,
 } from './utils/allocationUtils.js';
 import {
   exportClassRosterExcel,
@@ -87,47 +89,130 @@ function cloneDeepObj(obj) {
   return JSON.parse(JSON.stringify(obj || {}));
 }
 
-const AREA_ORDER_MAP = new Map(AREA_LIST.map((a, i) => [a, i]));
+function canonicalizeUnitRecord(u) {
+  if (!u || typeof u !== 'object') return u;
+  const copy = { ...u };
+  const rawName = String(copy.name || '').trim();
+  const rawOrig = String(copy.originalName || rawName).trim();
+  const wasUserRenamed = rawOrig !== rawName;
+  let clean = stripNumericUnitPrefix(rawName);
+  let cl = clean.toLowerCase();
 
-function hydrateFullUnits(savedUnits, baseUnits) {
-  const baseList = Array.isArray(baseUnits) ? baseUnits : [];
-  if (!Array.isArray(savedUnits) || savedUnits.length === 0) {
-    return cloneDeepObj(baseList);
+  // Apply canonical Agribank 2027 unit renames & area placements
+  if (copy.id === 'U-003' || copy.code === '1040' || cl === 'tđtcb') {
+    clean = 'Viện NCĐT';
+    copy.area = 'Hà Nội';
+    copy.region = 'Miền Bắc';
+    copy.isTSC = true;
+  } else if (copy.id === 'U-157' || cl === 'qlle3' || cl === 'ban quản lý dađtxd tsc') {
+    clean = 'Ban QLDA E3';
+    copy.area = 'Hà Nội';
+    copy.region = 'Miền Bắc';
+    copy.isTSC = true;
+  } else if (copy.id === 'U-119' || copy.code === '7700' || cl === 'kien giang') {
+    clean = 'Kiên Giang';
+    copy.area = 'Đông Tây Nam Bộ';
+    copy.region = 'Miền Nam';
+    copy.isTSC = false;
+  } else if (copy.id === 'U-145' || cl === 'ban kiểm soát') {
+    clean = 'KTNB và TKTH (Ban Kiểm soát)';
+    copy.area = 'Hà Nội';
+    copy.region = 'Miền Bắc';
+    copy.isTSC = true;
+  } else if (cl === 'uỷ ban đầu tư' || cl === 'ủy ban đầu tư') {
+    clean = 'Ủy ban đầu tư';
+    copy.area = 'Hà Nội';
+    copy.region = 'Miền Bắc';
+    copy.isTSC = true;
+  } else if (cl === 'amc') {
+    clean = 'AMC';
+    copy.area = EXTERNAL_AREA;
+    copy.region = 'Khác';
+    copy.isTSC = false;
+  } else if (cl.includes('hoàng mai')) {
+    copy.area = 'Hà Nội';
+    copy.region = 'Miền Bắc';
+  } else if (cl === 'sơn la ii') {
+    copy.isTSC = false;
   }
-  const normalized = savedUnits.map((u) =>
-    u && typeof u.name === 'string' && u.name.toLowerCase().includes('hoàng mai') && u.area !== 'Hà Nội'
-      ? { ...u, area: 'Hà Nội', region: 'Miền Bắc' }
-      : { ...u }
-  );
-  const existingIds = new Set(normalized.map((u) => u.id));
-  const existingNames = new Set(
-    normalized.flatMap((u) => [u.name, u.originalName].filter(Boolean).map((s) => s.trim().toLowerCase()))
-  );
-  for (const bu of baseList) {
-    if (!bu || existingIds.has(bu.id)) continue;
-    const bn = String(bu.name || '').trim().toLowerCase();
-    if (bn && existingNames.has(bn)) continue;
-    normalized.push(cloneDeepObj(bu));
-    existingIds.add(bu.id);
-    if (bn) existingNames.add(bn);
-  }
-  return normalized.sort((a, b) => {
-    const ao = AREA_ORDER_MAP.has(a.area) ? AREA_ORDER_MAP.get(a.area) : 99;
-    const bo = AREA_ORDER_MAP.has(b.area) ? AREA_ORDER_MAP.get(b.area) : 99;
-    if (ao !== bo) return ao - bo;
-    const ta = a.isTSC ? 0 : 1;
-    const tb = b.isTSC ? 0 : 1;
-    if (ta !== tb) return ta - tb;
-    return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
-  });
+
+  copy.name = clean;
+  copy.shortName = clean;
+  copy.originalName = wasUserRenamed ? stripNumericUnitPrefix(rawOrig) : clean;
+  return copy;
 }
 
-function hydrateProgramDemands(savedDemands, baseDemands) {
+function hydrateFullUnitsWithMergeMap(savedUnits, baseUnits) {
+  const baseList = Array.isArray(baseUnits) ? baseUnits : [];
+  if (!Array.isArray(savedUnits) || savedUnits.length === 0) {
+    return { units: sortUnitsCanonical(cloneDeepObj(baseList)), mergeMap: {} };
+  }
+
+  const mergeMap = {};
+  const kept = [];
+  const byId = new Map();
+  const byNormName = new Map();
+
+  // Pass 1: canonicalize existing saved units and merge duplicate records (Ban Quản lý DAĐTXD TSC -> U-157, duplicate Kiên Giang -> U-119)
+  for (const raw of savedUnits) {
+    if (!raw) continue;
+    const cu = canonicalizeUnitRecord(raw);
+    const nk = String(cu.name || '').trim().toLowerCase();
+
+    if (nk === 'ban qlda e3' && cu.id !== 'U-157') {
+      mergeMap[cu.id] = 'U-157';
+      continue;
+    }
+    if (nk === 'kiên giang' && cu.id !== 'U-119') {
+      mergeMap[cu.id] = 'U-119';
+      continue;
+    }
+    if (byNormName.has(nk) && cu.status === 'active') {
+      mergeMap[cu.id] = byNormName.get(nk);
+      continue;
+    }
+    kept.push(cu);
+    byId.set(cu.id, cu);
+    if (nk) byNormName.set(nk, cu.id);
+  }
+
+  // Pass 2: append any missing units from baseList (matching by id OR canonical name)
+  for (const bu of baseList) {
+    if (!bu) continue;
+    const cbu = canonicalizeUnitRecord(cloneDeepObj(bu));
+    const nk = String(cbu.name || '').trim().toLowerCase();
+    if (byId.has(cbu.id) || (nk && byNormName.has(nk))) continue;
+    kept.push(cbu);
+    byId.set(cbu.id, cbu);
+    if (nk) byNormName.set(nk, cbu.id);
+  }
+
+  return { units: sortUnitsCanonical(kept), mergeMap };
+}
+
+function mergeAllocationMapsByUnitMap(allocObj, mergeMap) {
+  const keys = Object.keys(mergeMap || {});
+  if (!allocObj || keys.length === 0) return allocObj;
+  const next = cloneDeepObj(allocObj);
+  for (const am of Object.values(next)) {
+    if (!am || typeof am !== 'object') continue;
+    for (const [oldId, tgtId] of Object.entries(mergeMap)) {
+      if (am[oldId]) {
+        am[tgtId] = (Number(am[tgtId]) || 0) + (Number(am[oldId]) || 0);
+        delete am[oldId];
+      }
+    }
+  }
+  return next;
+}
+
+function hydrateProgramDemands(savedDemands, baseDemands, mergeMap = {}) {
   const base = baseDemands || {};
   if (!savedDemands || Object.keys(savedDemands).length === 0) {
     return cloneDeepObj(base);
   }
   const next = cloneDeepObj(savedDemands);
+  const hasMerges = Object.keys(mergeMap).length > 0;
   for (const [pc, bm] of Object.entries(base)) {
     if (!next[pc]) {
       next[pc] = cloneDeepObj(bm);
@@ -136,6 +221,17 @@ function hydrateProgramDemands(savedDemands, baseDemands) {
       if (bm.audience && !next[pc].audience) next[pc].audience = bm.audience;
       if (bm.mode && !next[pc].mode) next[pc].mode = bm.mode;
       if (bm.assignedTeam && !next[pc].assignedTeam) next[pc].assignedTeam = bm.assignedTeam;
+    }
+  }
+  if (hasMerges) {
+    for (const pm of Object.values(next)) {
+      if (!pm || !pm.demands) continue;
+      for (const [oldId, tgtId] of Object.entries(mergeMap)) {
+        if (pm.demands[oldId]) {
+          pm.demands[tgtId] = (Number(pm.demands[tgtId]) || 0) + (Number(pm.demands[oldId]) || 0);
+          delete pm.demands[oldId];
+        }
+      }
     }
   }
   return next;
@@ -192,14 +288,15 @@ function App() {
             assignedTeam:
               c.assignedTeam || teamById.get(c.id) || teamByProg.get(c.programCode) || '100% Giảng viên Agribank',
           }));
+          const { units: hydratedUnits, mergeMap } = hydrateFullUnitsWithMergeMap(parsed.units, initialAllocData.units);
           const dual = hydrateDualAllocations(parsed.allocations, parsed.onlineAllocations, hydratedClasses);
           return {
             classes: renumberClassesChronologically(hydratedClasses, { syncBaselineCodes: true }),
             locations: parsed.locations || initialData.locations,
-            units: hydrateFullUnits(parsed.units, initialAllocData.units),
-            programDemands: hydrateProgramDemands(parsed.programDemands, initialAllocData.programDemands),
-            allocations: dual.allocations,
-            onlineAllocations: dual.onlineAllocations,
+            units: hydratedUnits,
+            programDemands: hydrateProgramDemands(parsed.programDemands, initialAllocData.programDemands, mergeMap),
+            allocations: mergeAllocationMapsByUnitMap(dual.allocations, mergeMap),
+            onlineAllocations: mergeAllocationMapsByUnitMap(dual.onlineAllocations, mergeMap),
             orgLog: Array.isArray(parsed.orgLog) ? parsed.orgLog : [],
             defaultThreshold: parsed.defaultThreshold || 2,
             locationThresholds: parsed.locationThresholds || { ...DEFAULT_LOCATION_THRESHOLDS },
@@ -374,16 +471,19 @@ function App() {
       classesRef.current = renumbered;
       setClasses(renumbered);
       if (Array.isArray(payload.locations) && payload.locations.length > 0) setLocations(payload.locations);
+      let mergeMap = {};
       if (Array.isArray(payload.units) && payload.units.length > 0) {
-        setUnits(hydrateFullUnits(payload.units, initialAllocData.units));
+        const resU = hydrateFullUnitsWithMergeMap(payload.units, initialAllocData.units);
+        mergeMap = resU.mergeMap;
+        setUnits(resU.units);
       }
       if (payload.programDemands) {
-        setProgramDemands(hydrateProgramDemands(payload.programDemands, initialAllocData.programDemands));
+        setProgramDemands(hydrateProgramDemands(payload.programDemands, initialAllocData.programDemands, mergeMap));
       }
       if (payload.allocations || payload.onlineAllocations) {
         const dual = hydrateDualAllocations(payload.allocations, payload.onlineAllocations, renumbered);
-        setAllocations(dual.allocations);
-        setOnlineAllocations(dual.onlineAllocations);
+        setAllocations(mergeAllocationMapsByUnitMap(dual.allocations, mergeMap));
+        setOnlineAllocations(mergeAllocationMapsByUnitMap(dual.onlineAllocations, mergeMap));
       }
       if (Array.isArray(payload.orgLog)) setOrgLog(payload.orgLog);
       if (payload.defaultThreshold) setDefaultThreshold(payload.defaultThreshold);

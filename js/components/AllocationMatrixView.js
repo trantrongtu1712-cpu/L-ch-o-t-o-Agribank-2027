@@ -9,6 +9,7 @@ import { AUDIENCE_SECTION_LIST, getAudienceStyle, isHybridClass } from '../utils
 import {
   AREA_LIST,
   classIncludesSaturday,
+  EXTERNAL_AREA,
   getClassAllocatedTotal,
   getClassDirectCapacity,
   getClassVenueInfo,
@@ -364,7 +365,7 @@ export function AllocationMatrixView({
           onChange=${(e) => setAreaFilter(e.target.value)}
           className="px-2 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg"
         >
-          <option value="ALL">Tất cả 5 Khu vực (${units.filter((u) => u.status === 'active').length} ĐV)</option>
+          <option value="ALL">Tất cả 6 Khu vực/Nhóm (${units.filter((u) => u.status === 'active').length} ĐV)</option>
           ${AREA_LIST.map((a) => html`<option key=${a} value=${a}>${a}</option>`)}
         </select>
 
@@ -721,7 +722,7 @@ export function AllocationMatrixView({
                             colSpan=${2 + chronoTotalCols}
                             className="sticky left-0 z-20 px-3 py-1 font-extrabold text-[11px] uppercase tracking-wide text-slate-700"
                           >
-                            📍 Khu vực ${area} (${areaUnits.length} đơn vị)
+                            ${area === EXTERNAL_AREA ? `🌐 ${area}` : `📍 Khu vực ${area}`} (${areaUnits.length} đơn vị)
                           </td>
                         </tr>
                         ${areaUnits.map((u, uIdx) => {
@@ -1162,7 +1163,7 @@ export function AllocationMatrixView({
                       colSpan=${progAreaColSpan}
                       className="sticky left-0 z-20 px-3 py-1 font-extrabold text-[11px] uppercase tracking-wide text-slate-700"
                     >
-                      📍 Khu vực ${area} (${areaUnits.length} đơn vị)
+                      ${area === EXTERNAL_AREA ? `🌐 ${area}` : `📍 Khu vực ${area}`} (${areaUnits.length} đơn vị)
                     </td>
                   </tr>
                   ${areaUnits.map((u, uIdx) => html`

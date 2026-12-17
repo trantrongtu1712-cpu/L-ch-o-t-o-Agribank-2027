@@ -12,7 +12,7 @@ import {
   toISO,
 } from './dateUtils.js';
 import { getAudienceStyle, getClassDiffNote, isClassModified, isHybridClass } from './scheduler.js';
-import { AREA_LIST, getClassAllocatedTotal, isClassAllocatable } from './allocationUtils.js';
+import { AREA_LIST, EXTERNAL_AREA, getClassAllocatedTotal, isClassAllocatable } from './allocationUtils.js';
 
 function getXLSX() {
   if (!window.XLSX) {
@@ -454,7 +454,11 @@ export function exportMasterAllocationExcel(
   for (const area of AREA_LIST) {
     const areaUnits = activeUnits.filter((u) => u.area === area);
     if (areaUnits.length === 0) continue;
-    rows.push(['', area.toUpperCase(), `KHU VỰC ${area.toUpperCase()} (${areaUnits.length} đơn vị)`]);
+    rows.push([
+      '',
+      area.toUpperCase(),
+      area === EXTERNAL_AREA ? `${area.toUpperCase()} (${areaUnits.length} đơn vị)` : `KHU VỰC ${area.toUpperCase()} (${areaUnits.length} đơn vị)`,
+    ]);
     for (const u of areaUnits) {
       const row = [seq++, u.area, u.name];
       for (const cd of colDefs) {

@@ -10,7 +10,65 @@
 import { addDaysISO, parseISO } from './dateUtils.js';
 import { isHybridClass } from './scheduler.js';
 
-export const AREA_LIST = ['Hà Nội', 'Miền Bắc', 'Miền Trung', 'TPHCM', 'Đông Tây Nam Bộ'];
+export const EXTERNAL_AREA = 'Đơn vị ngoài hệ thống, công ty, CN nước ngoài';
+export const INTERNAL_AREAS = ['Hà Nội', 'Miền Bắc', 'Miền Trung', 'TPHCM', 'Đông Tây Nam Bộ'];
+export const AREA_LIST = [...INTERNAL_AREAS, EXTERNAL_AREA];
+
+const AREA_INDEX_MAP = new Map(AREA_LIST.map((a, i) => [a, i]));
+const HN_TOP_PRIORITY = {
+  ubns: 1,
+  ubqlrr: 2,
+  'ủy ban chính sách': 3,
+  'uỷ ban chính sách': 3,
+  'ủy ban đầu tư': 4,
+  'uỷ ban đầu tư': 4,
+  'ktnb và tkth (ban kiểm soát)': 5,
+  'ban kiểm soát': 5,
+};
+const EXTERNAL_PRIORITY = {
+  amc: 1,
+  abic: 2,
+  'ngân hàng nhà nước': 3,
+  'cn campuchia': 4,
+};
+
+export function stripNumericUnitPrefix(name) {
+  return String(name || '')
+    .replace(/^\d{3,4}\s*[-–]\s*/, '')
+    .trim();
+}
+
+export function sortUnitsCanonical(list) {
+  return [...(list || [])].sort((a, b) => {
+    const ao = AREA_INDEX_MAP.has(a.area) ? AREA_INDEX_MAP.get(a.area) : 99;
+    const bo = AREA_INDEX_MAP.has(b.area) ? AREA_INDEX_MAP.get(b.area) : 99;
+    if (ao !== bo) return ao - bo;
+    const na = String(a.name || '').trim().toLowerCase();
+    const nb = String(b.name || '').trim().toLowerCase();
+    if (a.area === 'Hà Nội') {
+      const pa = HN_TOP_PRIORITY[na] || 0;
+      const pb = HN_TOP_PRIORITY[nb] || 0;
+      if (pa || pb) {
+        if (pa && pb) return pa - pb;
+        return pa ? -1 : 1;
+      }
+      const ta = a.isTSC ? 0 : 1;
+      const tb = b.isTSC ? 0 : 1;
+      if (ta !== tb) return ta - tb;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+    }
+    if (a.area === EXTERNAL_AREA) {
+      const pa = EXTERNAL_PRIORITY[na] || 99;
+      const pb = EXTERNAL_PRIORITY[nb] || 99;
+      if (pa !== pb) return pa - pb;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+    }
+    const ta = a.isTSC ? 0 : 1;
+    const tb = b.isTSC ? 0 : 1;
+    if (ta !== tb) return ta - tb;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+  });
+}
 
 export const EXCLUDED_ALLOCATION_PROGRAMS = new Set(['LĐ-AI11']);
 export const HEAD_ONLY_PROGRAMS = new Set(['LĐ-AIA', 'LĐ-OECD']);
@@ -605,11 +663,11 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
     } else {
       const areas = new Set();
       if (progIsHybrid) {
-        AREA_LIST.forEach((a) => areas.add(a));
+        INTERNAL_AREAS.forEach((a) => areas.add(a));
       } else if (allStrict) {
         strictAreaSet.forEach((a) => areas.add(a));
       } else {
-        sortedCls.forEach((c) => (LOC_TO_AREAS[c.location] || AREA_LIST).forEach((a) => areas.add(a)));
+        sortedCls.forEach((c) => (LOC_TO_AREAS[c.location] || INTERNAL_AREAS).forEach((a) => areas.add(a)));
       }
       const elig = activeUnits.filter((u) => areas.has(u.area));
       const use = elig.length ? elig : activeUnits;
@@ -802,11 +860,13 @@ export function applyOrgRestructure({ units, programDemands, allocations, online
     if (!newName) throw new Error('Vui lòng nhập tên mới cho đơn vị.');
     const oldName = src.name;
     src.name = newName;
-    src.shortName = newName.replace(/^\d{4}\s*-\s*/, '').trim();
+    src.shortName = stripNumericUnitPrefix(newName);
     if (action.newArea && AREA_LIST.includes(action.newArea)) {
       src.area = action.newArea;
       src.region =
-        action.newArea === 'Hà Nội' || action.newArea === 'Miền Bắc'
+        action.newArea === EXTERNAL_AREA
+          ? 'Khác'
+          : action.newArea === 'Hà Nội' || action.newArea === 'Miền Bắc'
           ? 'Miền Bắc'
           : action.newArea === 'Miền Trung'
           ? 'Miền Trung'

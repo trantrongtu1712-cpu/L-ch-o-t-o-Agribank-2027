@@ -75,7 +75,7 @@ export function UnitLoadView({
             onChange=${(e) => setAreaFilter(e.target.value)}
             className="px-2 py-1.5 font-medium bg-slate-50 border border-slate-200 rounded-lg"
           >
-            <option value="ALL">Tất cả 5 Khu vực</option>
+            <option value="ALL">Tất cả 6 Khu vực/Nhóm</option>
             ${AREA_LIST.map((a) => html`<option key=${a} value=${a}>${a}</option>`)}
           </select>
 
