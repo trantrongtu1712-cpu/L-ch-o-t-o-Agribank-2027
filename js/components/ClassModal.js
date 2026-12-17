@@ -29,6 +29,7 @@ import {
   getClassVenueInfo,
   getISOWeekKey,
   getProgramAllocatedMap,
+  isHeadOnlyProgram,
   isUnitAllowedAtLocation,
   LOC_TO_AREAS,
   STRICT_LOC_AREAS,
@@ -152,6 +153,7 @@ export function ClassModal({
   const targetLearners = Number(form?.learners) || 0;
   const hasSat = form ? classIncludesSaturday(form) : false;
   const progMeta = (form && programDemands[form.programCode]) || null;
+  const maxPerUnit = progMeta?.maxPerUnit || (isHeadOnlyProgram(progMeta, form) ? 1 : null);
   const venueInfo = form ? getClassVenueInfo({ ...cls, ...form }) : null;
   const isOverVenueCap = Boolean(venueInfo && directTotal > venueInfo.maxDirect);
 
@@ -421,6 +423,15 @@ export function ClassModal({
                       <span className="text-slate-500">Tổng đã PB: </span>
                       <strong className="text-[#007A33] tabular-nums">${allocatedTotal} HV</strong>
                     </div>
+                    ${maxPerUnit === 1 &&
+                      html`
+                        <div
+                          title="Đối tượng chỉ gồm Trưởng đơn vị — mỗi đơn vị chỉ cử tối đa 1 người"
+                          className="px-2.5 py-1.5 rounded-lg bg-purple-50 border border-purple-300 text-purple-900 font-bold"
+                        >
+                          👤 Trưởng ĐV: tối đa 1/ĐV
+                        </div>
+                      `}
                     <div
                       className=${`px-2.5 py-1.5 rounded-lg border font-bold tabular-nums ${
                         allocatedTotal === targetLearners
@@ -571,8 +582,9 @@ export function ClassModal({
                                 value=${curD || ''}
                                 placeholder="0"
                                 onInput=${(e) => handleUnitQtyChange(u.id, e.target.value)}
+                                title=${maxPerUnit === 1 && cur + other > 1 ? '⚠️ Vượt định mức Trưởng đơn vị (tối đa 1 HV/đơn vị)' : ''}
                                 className=${`w-16 px-2 py-1 text-center text-xs font-bold rounded-md border tabular-nums focus:outline-none focus:border-[#007A33] ${
-                                  isHybrid && curD > 5
+                                  (maxPerUnit === 1 && cur + other > 1) || (isHybrid && curD > 5)
                                     ? 'bg-amber-50 border-amber-400 text-amber-900'
                                     : curD > 0
                                     ? 'bg-emerald-50 border-emerald-400 text-[#007A33]'
@@ -590,8 +602,9 @@ export function ClassModal({
                                     value=${curO || ''}
                                     placeholder="0"
                                     onInput=${(e) => handleUnitOnlineQtyChange(u.id, e.target.value)}
+                                    title=${maxPerUnit === 1 && cur + other > 1 ? '⚠️ Vượt định mức Trưởng đơn vị (tối đa 1 HV/đơn vị)' : ''}
                                     className=${`w-16 px-2 py-1 text-center text-xs font-bold rounded-md border tabular-nums focus:outline-none focus:border-cyan-700 ${
-                                      curO > 20
+                                      (maxPerUnit === 1 && cur + other > 1) || curO > 20
                                         ? 'bg-amber-50 border-amber-400 text-amber-900'
                                         : curO > 0
                                         ? 'bg-cyan-50 border-cyan-400 text-cyan-900'
@@ -623,7 +636,7 @@ export function ClassModal({
                         html`
                           <tr>
                             <td colSpan=${isHybrid ? 8 : 7} className="px-4 py-8 text-center text-slate-500">
-                              Không có đơn vị nào phù hợp. Hãy bỏ chọn <strong>"Chỉ hiện ĐV có nhu cầu / đã PB"</strong> để chọn từ toàn bộ 173 đơn vị.
+                              Không có đơn vị nào phù hợp. Hãy bỏ chọn <strong>"Chỉ hiện ĐV có nhu cầu / đã PB"</strong> để chọn từ toàn bộ ${units.filter((u) => u.status === 'active').length} đơn vị.
                             </td>
                           </tr>
                         `}

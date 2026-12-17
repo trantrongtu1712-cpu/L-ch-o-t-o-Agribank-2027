@@ -13,8 +13,23 @@ import { isHybridClass } from './scheduler.js';
 export const AREA_LIST = ['Hà Nội', 'Miền Bắc', 'Miền Trung', 'TPHCM', 'Đông Tây Nam Bộ'];
 
 export const EXCLUDED_ALLOCATION_PROGRAMS = new Set(['LĐ-AI11']);
+export const HEAD_ONLY_PROGRAMS = new Set(['LĐ-AIA', 'LĐ-OECD']);
 export const HYBRID_MAX_DIRECT_PER_UNIT = 5;
 export const HYBRID_MAX_ONLINE_PER_UNIT_CLASS = 20;
+
+export function isHeadOnlyProgram(progMeta, cls = null) {
+  if (progMeta?.maxPerUnit === 1) return true;
+  const code = progMeta?.programCode || cls?.programCode || '';
+  if (HEAD_ONLY_PROGRAMS.has(code)) return true;
+  const aud = String(progMeta?.audience || cls?.audience || '').toLowerCase();
+  if (!aud) return false;
+  const hasHead = aud.includes('trưởng đơn vị');
+  const hasOther =
+    /quy hoạch|phó|cấp phòng|cán bộ|nhân viên|người lao động|lãnh đạo đơn vị|lãnh đạo chi nhánh|chuyên viên|kiểm soát/.test(
+      aud
+    );
+  return hasHead && !hasOther;
+}
 
 // Official Agribank Venue Direct Capacity from 'sức chứa.docx'
 export const LOCATION_CAPACITY_META = {
@@ -425,6 +440,7 @@ export function autoAllocateSingleClass(
   const isStrictLoc = Boolean(STRICT_LOC_AREAS[cls.location]);
   const isHyb = isHybridClass(cls);
   const hasSat = classIncludesSaturday(cls);
+  const headOnly = isHeadOnlyProgram(progMeta, cls);
 
   const usedOther = getProgramAllocatedMap(
     allClasses,
@@ -447,12 +463,17 @@ export function autoAllocateSingleClass(
     const unitQuota = {};
     if (hasM04) {
       for (const u of activeUnits) {
-        const rem = Math.max(0, (progMeta.demands[u.id] || 0) - (usedOther[u.id] || 0));
+        if (headOnly && (usedOther[u.id] || 0) >= 1) continue;
+        const rawRem = Math.max(0, (progMeta.demands[u.id] || 0) - (usedOther[u.id] || 0));
+        const rem = headOnly ? Math.min(1, rawRem) : rawRem;
         if (rem > 0) unitQuota[u.id] = rem;
       }
     } else {
-      const perU = Math.max(1, Math.ceil(targetSeats / Math.max(1, activeUnits.length)));
-      for (const u of activeUnits) unitQuota[u.id] = perU;
+      const perU = headOnly ? 1 : Math.max(1, Math.ceil(targetSeats / Math.max(1, activeUnits.length)));
+      for (const u of activeUnits) {
+        if (headOnly && (usedOther[u.id] || 0) >= 1) continue;
+        unitQuota[u.id] = perU;
+      }
     }
 
     const trimmed = progressiveTrimMap(unitQuota, targetSeats);
@@ -464,7 +485,7 @@ export function autoAllocateSingleClass(
         ? STRICT_LOC_AREAS[cls.location].includes(u.area)
         : u.area === prefAreas[0];
       if (isLocalDirect) {
-        localWant[u.id] = Math.min(q, HYBRID_MAX_DIRECT_PER_UNIT);
+        localWant[u.id] = Math.min(q, headOnly ? 1 : HYBRID_MAX_DIRECT_PER_UNIT);
       }
     }
     const maxDirCap = Math.min(getClassDirectCapacity(cls), targetSeats);
@@ -479,7 +500,9 @@ export function autoAllocateSingleClass(
       const dTake = directOut[u.id] || 0;
       const remOl = q - dTake;
       if (remOl > 0) {
-        const perClsOl = Math.min(HYBRID_MAX_ONLINE_PER_UNIT_CLASS, Math.max(1, Math.round(remOl / K)));
+        const perClsOl = headOnly
+          ? 1
+          : Math.min(HYBRID_MAX_ONLINE_PER_UNIT_CLASS, Math.max(1, Math.round(remOl / K)));
         if (perClsOl > 0) onlineOut[u.id] = perClsOl;
       }
     }
@@ -503,27 +526,31 @@ export function autoAllocateSingleClass(
   const candidates = {};
   if (progMeta && progMeta.hasMau04 && Object.keys(progMeta.demands || {}).length > 0) {
     for (const u of allowedUnits) {
+      if (headOnly && (usedOther[u.id] || 0) >= 1) continue;
       const raw = progMeta.demands[u.id] || 0;
-      const rem = Math.max(0, raw - (usedOther[u.id] || 0));
+      const rem = headOnly ? Math.min(1, Math.max(0, raw - (usedOther[u.id] || 0))) : Math.max(0, raw - (usedOther[u.id] || 0));
       if (rem <= 0) continue;
       const inPref = isStrictLoc ? true : prefAreas.includes(u.area);
       const curWk = wkLoadReport.cellMap.get(`${u.id}|${thisWeek}`)?.directWeekday || 0;
       if (!inPref) continue;
       const effRem = !hasSat && curWk >= 6 ? Math.max(1, Math.floor(rem * 0.5)) : rem;
-      candidates[u.id] = effRem;
+      candidates[u.id] = headOnly ? Math.min(1, effRem) : effRem;
     }
     if (!isStrictLoc && Object.values(candidates).reduce((a, b) => a + b, 0) < effTargetSeats * 0.7) {
       for (const u of allowedUnits) {
         if (candidates[u.id]) continue;
+        if (headOnly && (usedOther[u.id] || 0) >= 1) continue;
         const raw = progMeta.demands[u.id] || 0;
-        const rem = Math.max(0, raw - (usedOther[u.id] || 0));
+        const rem = headOnly ? Math.min(1, Math.max(0, raw - (usedOther[u.id] || 0))) : Math.max(0, raw - (usedOther[u.id] || 0));
         if (rem > 0) candidates[u.id] = rem;
       }
     }
   } else {
-    const eligible = allowedUnits.filter((u) => (isStrictLoc ? true : prefAreas.includes(u.area)));
-    const pool = eligible.length > 0 ? eligible : allowedUnits;
-    const perU = Math.max(1, Math.ceil(effTargetSeats / Math.max(1, pool.length)));
+    const eligible = allowedUnits.filter(
+      (u) => (!headOnly || (usedOther[u.id] || 0) < 1) && (isStrictLoc ? true : prefAreas.includes(u.area))
+    );
+    const pool = eligible.length > 0 ? eligible : allowedUnits.filter((u) => !headOnly || (usedOther[u.id] || 0) < 1);
+    const perU = headOnly ? 1 : Math.max(1, Math.ceil(effTargetSeats / Math.max(1, pool.length)));
     for (const u of pool) candidates[u.id] = perU;
   }
 
@@ -555,6 +582,7 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
     const sortedCls = [...clsList].sort((a, b) => a.startDate.localeCompare(b.startDate));
     const pm = programDemands[pc];
     const progIsHybrid = sortedCls.some((c) => isHybridClass(c));
+    const headOnly = isHeadOnlyProgram(pm, sortedCls[0]);
     const baseTarget = pm ? pm.targetTotal : sortedCls.reduce((s, c) => s + (c.learners || 60), 0);
     const scaledTarget = Math.max(sortedCls.length, Math.round((baseTarget * trimPercent) / 100));
 
@@ -571,7 +599,7 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
         const u = unitById.get(uid);
         if (!u || v <= 0) continue;
         if (allStrict && !strictAreaSet.has(u.area)) continue;
-        activeDem[uid] = v;
+        activeDem[uid] = headOnly ? Math.min(1, v) : v;
       }
       pool = progressiveTrimMap(activeDem, scaledTarget);
     } else {
@@ -585,12 +613,17 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
       }
       const elig = activeUnits.filter((u) => areas.has(u.area));
       const use = elig.length ? elig : activeUnits;
-      const base = Math.floor(scaledTarget / Math.max(1, use.length));
-      const rem = scaledTarget % Math.max(1, use.length);
-      use.forEach((u, i) => {
-        const q = base + (i < rem ? 1 : 0);
-        if (q > 0) pool[u.id] = q;
-      });
+      if (headOnly) {
+        const limit = Math.min(scaledTarget, use.length);
+        for (let i = 0; i < limit; i++) pool[use[i].id] = 1;
+      } else {
+        const base = Math.floor(scaledTarget / Math.max(1, use.length));
+        const rem = scaledTarget % Math.max(1, use.length);
+        use.forEach((u, i) => {
+          const q = base + (i < rem ? 1 : 0);
+          if (q > 0) pool[u.id] = q;
+        });
+      }
     }
 
     const perCap = {};
@@ -632,7 +665,7 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
                 (wkLoad.get(`${uid}|${getISOWeekKey(b.startDate)}`) || 0)
           );
           const bestLocal = localCands[0];
-          const wantD = Math.min(qty, HYBRID_MAX_DIRECT_PER_UNIT);
+          const wantD = Math.min(qty, headOnly ? 1 : HYBRID_MAX_DIRECT_PER_UNIT);
           if (wantD > 0) localWantByCls[bestLocal.id][uid] = wantD;
         }
       }

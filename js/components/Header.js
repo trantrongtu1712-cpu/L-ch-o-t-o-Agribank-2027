@@ -17,7 +17,7 @@ export function Header({
   modifiedCount,
   venueConflictCount,
   audienceConflictCount,
-  activeUnitsCount = 173,
+  activeUnitsCount = 206,
   orgLogCount = 0,
   lastSavedAt,
   cloudAuth,

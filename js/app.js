@@ -41,8 +41,10 @@ import {
 } from './utils/scheduler.js';
 import {
   applyOrgRestructure,
+  AREA_LIST,
   autoAllocateAllPhysical,
   autoAllocateSingleClass,
+  isHeadOnlyProgram,
 } from './utils/allocationUtils.js';
 import {
   exportClassRosterExcel,
@@ -85,13 +87,58 @@ function cloneDeepObj(obj) {
   return JSON.parse(JSON.stringify(obj || {}));
 }
 
-function normalizeUnitsArea(list) {
-  if (!Array.isArray(list)) return [];
-  return list.map((u) =>
+const AREA_ORDER_MAP = new Map(AREA_LIST.map((a, i) => [a, i]));
+
+function hydrateFullUnits(savedUnits, baseUnits) {
+  const baseList = Array.isArray(baseUnits) ? baseUnits : [];
+  if (!Array.isArray(savedUnits) || savedUnits.length === 0) {
+    return cloneDeepObj(baseList);
+  }
+  const normalized = savedUnits.map((u) =>
     u && typeof u.name === 'string' && u.name.toLowerCase().includes('hoàng mai') && u.area !== 'Hà Nội'
       ? { ...u, area: 'Hà Nội', region: 'Miền Bắc' }
-      : u
+      : { ...u }
   );
+  const existingIds = new Set(normalized.map((u) => u.id));
+  const existingNames = new Set(
+    normalized.flatMap((u) => [u.name, u.originalName].filter(Boolean).map((s) => s.trim().toLowerCase()))
+  );
+  for (const bu of baseList) {
+    if (!bu || existingIds.has(bu.id)) continue;
+    const bn = String(bu.name || '').trim().toLowerCase();
+    if (bn && existingNames.has(bn)) continue;
+    normalized.push(cloneDeepObj(bu));
+    existingIds.add(bu.id);
+    if (bn) existingNames.add(bn);
+  }
+  return normalized.sort((a, b) => {
+    const ao = AREA_ORDER_MAP.has(a.area) ? AREA_ORDER_MAP.get(a.area) : 99;
+    const bo = AREA_ORDER_MAP.has(b.area) ? AREA_ORDER_MAP.get(b.area) : 99;
+    if (ao !== bo) return ao - bo;
+    const ta = a.isTSC ? 0 : 1;
+    const tb = b.isTSC ? 0 : 1;
+    if (ta !== tb) return ta - tb;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+  });
+}
+
+function hydrateProgramDemands(savedDemands, baseDemands) {
+  const base = baseDemands || {};
+  if (!savedDemands || Object.keys(savedDemands).length === 0) {
+    return cloneDeepObj(base);
+  }
+  const next = cloneDeepObj(savedDemands);
+  for (const [pc, bm] of Object.entries(base)) {
+    if (!next[pc]) {
+      next[pc] = cloneDeepObj(bm);
+    } else {
+      if (bm.maxPerUnit != null && next[pc].maxPerUnit == null) next[pc].maxPerUnit = bm.maxPerUnit;
+      if (bm.audience && !next[pc].audience) next[pc].audience = bm.audience;
+      if (bm.mode && !next[pc].mode) next[pc].mode = bm.mode;
+      if (bm.assignedTeam && !next[pc].assignedTeam) next[pc].assignedTeam = bm.assignedTeam;
+    }
+  }
+  return next;
 }
 
 function App() {
@@ -115,9 +162,14 @@ function App() {
       }
       const nextDirect = cloneDeepObj(savedDirect || initialAllocData.initialAllocations);
       const nextOnline = cloneDeepObj(initialAllocData.initialOnlineAllocations || {});
-      // For Hybrid classes in legacy saves (where online column didn't exist yet), adopt the clean <=5 Direct baseline
-      const hybridIds = new Set((classList || initialData.classes).filter((c) => isHybridClass(c)).map((c) => c.id));
-      for (const cid of hybridIds) {
+      // For Hybrid classes & head-only (<=1/ĐV) classes in legacy saves, adopt the clean updated baseline without touching user's other edits (like GS-PCRT)
+      const list = classList || initialData.classes;
+      const upgradeIds = new Set(
+        list
+          .filter((c) => isHybridClass(c) || isHeadOnlyProgram(initialAllocData.programDemands?.[c.programCode], c))
+          .map((c) => c.id)
+      );
+      for (const cid of upgradeIds) {
         if (initialAllocData.initialAllocations && initialAllocData.initialAllocations[cid]) {
           nextDirect[cid] = cloneDeepObj(initialAllocData.initialAllocations[cid]);
         }
@@ -144,12 +196,8 @@ function App() {
           return {
             classes: renumberClassesChronologically(hydratedClasses, { syncBaselineCodes: true }),
             locations: parsed.locations || initialData.locations,
-            units: normalizeUnitsArea(
-              Array.isArray(parsed.units) && parsed.units.length > 0
-                ? parsed.units
-                : cloneDeepObj(initialAllocData.units)
-            ),
-            programDemands: parsed.programDemands || cloneDeepObj(initialAllocData.programDemands),
+            units: hydrateFullUnits(parsed.units, initialAllocData.units),
+            programDemands: hydrateProgramDemands(parsed.programDemands, initialAllocData.programDemands),
             allocations: dual.allocations,
             onlineAllocations: dual.onlineAllocations,
             orgLog: Array.isArray(parsed.orgLog) ? parsed.orgLog : [],
@@ -327,9 +375,11 @@ function App() {
       setClasses(renumbered);
       if (Array.isArray(payload.locations) && payload.locations.length > 0) setLocations(payload.locations);
       if (Array.isArray(payload.units) && payload.units.length > 0) {
-        setUnits(normalizeUnitsArea(payload.units));
+        setUnits(hydrateFullUnits(payload.units, initialAllocData.units));
       }
-      if (payload.programDemands) setProgramDemands(payload.programDemands);
+      if (payload.programDemands) {
+        setProgramDemands(hydrateProgramDemands(payload.programDemands, initialAllocData.programDemands));
+      }
       if (payload.allocations || payload.onlineAllocations) {
         const dual = hydrateDualAllocations(payload.allocations, payload.onlineAllocations, renumbered);
         setAllocations(dual.allocations);

@@ -14,6 +14,7 @@ import {
   getClassVenueInfo,
   getISOWeekKey,
   isClassAllocatable,
+  isHeadOnlyProgram,
   isUnitAllowedAtLocation,
   STRICT_LOC_AREAS,
 } from '../utils/allocationUtils.js';
@@ -43,6 +44,7 @@ export function AllocationMatrixView({
   const [unitSearch, setUnitSearch] = useState('');
   const [areaFilter, setAreaFilter] = useState('ALL');
   const [sectionFilter, setSectionFilter] = useState('ALL');
+  const [modeFilter, setModeFilter] = useState('ALL'); // 'ALL' | 'direct' | 'hybrid'
   const [progSearch, setProgSearch] = useState('');
   const [periodFilter, setPeriodFilter] = useState('ALL'); // 'ALL' | 'M2'..'M11' | 'Q1'..'Q4'
   const [onlyMau04, setOnlyMau04] = useState(false);
@@ -101,21 +103,40 @@ export function AllocationMatrixView({
           totalOnline,
           totalAllocated,
           isHybrid: sortedCls.some((c) => isHybridClass(c)),
+          maxPerUnit: pm.maxPerUnit || (isHeadOnlyProgram(pm, sortedCls[0]) ? 1 : null),
         };
       })
       .sort((a, b) => (a.section !== b.section ? a.section.localeCompare(b.section) : a.programCode.localeCompare(b.programCode)));
   }, [classes, onlineSet, programDemands, allocations, onlineAllocations]);
+
+  const modeCounts = useMemo(() => {
+    let directProgs = 0;
+    let hybridProgs = 0;
+    let directClasses = 0;
+    let hybridClasses = 0;
+    for (const p of allPrograms) {
+      if (p.isHybrid) hybridProgs++;
+      else directProgs++;
+      for (const c of p.classes) {
+        if (isHybridClass(c)) hybridClasses++;
+        else directClasses++;
+      }
+    }
+    return { directProgs, hybridProgs, directClasses, hybridClasses };
+  }, [allPrograms]);
 
   // Filter programs
   const filteredPrograms = useMemo(() => {
     const q = progSearch.trim().toLowerCase();
     return allPrograms.filter((p) => {
       if (sectionFilter !== 'ALL' && p.section !== sectionFilter) return false;
+      if (modeFilter === 'hybrid' && !p.isHybrid) return false;
+      if (modeFilter === 'direct' && p.isHybrid) return false;
       if (onlyMau04 && !p.hasMau04) return false;
       if (q && !`${p.programCode} ${p.programName}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [allPrograms, sectionFilter, onlyMau04, progSearch]);
+  }, [allPrograms, sectionFilter, modeFilter, onlyMau04, progSearch]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPrograms.length / PROGS_PER_PAGE));
   const safePage = Math.min(page, totalPages - 1);
@@ -134,6 +155,8 @@ export function AllocationMatrixView({
       .filter((c) => {
         if (!isClassAllocatable(c, onlineSet)) return false;
         if (sectionFilter !== 'ALL' && c.section !== sectionFilter) return false;
+        if (modeFilter === 'hybrid' && !isHybridClass(c)) return false;
+        if (modeFilter === 'direct' && isHybridClass(c)) return false;
         const pm = progByCodeMap.get(c.programCode);
         if (onlyMau04 && !(pm && pm.hasMau04)) return false;
         if (periodFilter !== 'ALL') {
@@ -152,7 +175,7 @@ export function AllocationMatrixView({
           a.endDate.localeCompare(b.endDate) ||
           a.code.localeCompare(b.code)
       );
-  }, [classes, onlineSet, sectionFilter, onlyMau04, periodFilter, progSearch, progByCodeMap]);
+  }, [classes, onlineSet, sectionFilter, modeFilter, onlyMau04, periodFilter, progSearch, progByCodeMap]);
 
   const totalChronoPages = Math.max(1, Math.ceil(filteredChronoClasses.length / CLASSES_PER_PAGE));
   const safeChronoPage = Math.min(chronoPage, totalChronoPages - 1);
@@ -397,6 +420,30 @@ export function AllocationMatrixView({
             (s) => html`<option key=${s.key} value=${s.key}>${s.label}</option>`
           )}
         </select>
+        <select
+          value=${modeFilter}
+          onChange=${(e) => {
+            setModeFilter(e.target.value);
+            setPage(0);
+            setChronoPage(0);
+          }}
+          title="Lọc theo hình thức đào tạo (Trực tiếp hoặc Kết hợp)"
+          className=${`px-2 py-1.5 text-xs font-semibold rounded-lg border transition ${
+            modeFilter === 'hybrid'
+              ? 'bg-cyan-50 border-cyan-400 text-cyan-950'
+              : modeFilter === 'direct'
+              ? 'bg-rose-50 border-rose-300 text-[#AE1C3F]'
+              : 'bg-slate-50 border-slate-200 text-slate-700'
+          }`}
+        >
+          <option value="ALL">Mọi hình thức</option>
+          <option value="direct">
+            🏫 Trực tiếp (${viewMode === 'chronological' ? `${modeCounts.directClasses} lớp` : `${modeCounts.directProgs} CT`})
+          </option>
+          <option value="hybrid">
+            🌐 Kết hợp (${viewMode === 'chronological' ? `${modeCounts.hybridClasses} lớp` : `${modeCounts.hybridProgs} CT`})
+          </option>
+        </select>
         ${viewMode === 'program' &&
           html`
             <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
@@ -542,6 +589,8 @@ export function AllocationMatrixView({
                                 </span>
                                 ${hyb &&
                                   html`<span className="px-1 rounded bg-cyan-200 text-cyan-950 text-[8.5px] font-extrabold shrink-0">KH</span>`}
+                                ${pm?.maxPerUnit === 1 &&
+                                  html`<span className="px-1 rounded bg-purple-100 text-purple-900 border border-purple-300 text-[8.5px] font-extrabold shrink-0" title="Chỉ gồm Trưởng đơn vị — tối đa 1 HV/đơn vị">≤1/ĐV</span>`}
                               </div>
                               <div className="text-[10px] font-bold text-slate-800 tabular-nums">
                                 ${formatShortRange(cls.startDate, cls.endDate)}${hasSat ? ' ·T7' : ''}
@@ -717,8 +766,11 @@ export function AllocationMatrixView({
                               </td>
                               ${pageChronoClasses.map((cls) => {
                                 const hyb = isHybridClass(cls);
+                                const pm = progByCodeMap.get(cls.programCode);
+                                const headOnly = pm?.maxPerUnit === 1;
                                 const valD = allocations[cls.id]?.[u.id] || 0;
                                 const valO = hyb ? onlineAllocations[cls.id]?.[u.id] || 0 : 0;
+                                const overHead = headOnly && valD + valO > 1;
                                 const allowed = isUnitAllowedAtLocation(u, cls.location);
                                 const sameWkCnt = valD + valO > 0 ? wkCount.get(getISOWeekKey(cls.startDate)) || 0 : 0;
                                 const outAreaHint = !allowed
@@ -747,7 +799,7 @@ export function AllocationMatrixView({
                                         placeholder="0"
                                         onChange=${(e) => onUpdateCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
                                         className=${`w-12 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-[#AE1C3F] ${
-                                          valD > 5 || (valD > 0 && !allowed)
+                                          overHead || valD > 5 || (valD > 0 && !allowed)
                                             ? 'bg-amber-50 border-amber-400 text-amber-900'
                                             : valD > 0
                                             ? 'bg-emerald-50 border-emerald-300 text-[#007A33]'
@@ -769,7 +821,7 @@ export function AllocationMatrixView({
                                           onUpdateOnlineCell &&
                                           onUpdateOnlineCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
                                         className=${`w-12 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-cyan-700 ${
-                                          valO > 20
+                                          overHead || valO > 20
                                             ? 'bg-amber-50 border-amber-400 text-amber-900'
                                             : valO > 0
                                             ? 'bg-cyan-50 border-cyan-400 text-cyan-900'
@@ -795,7 +847,7 @@ export function AllocationMatrixView({
                                       placeholder="0"
                                       onChange=${(e) => onUpdateCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
                                       className=${`w-14 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-[#AE1C3F] ${
-                                        sameWkCnt >= 2
+                                        overHead || sameWkCnt >= 2
                                           ? 'bg-amber-100/90 border-amber-400 text-amber-950'
                                           : valD > 0 && !allowed
                                           ? 'bg-amber-50 border-amber-400 text-amber-900'
@@ -857,6 +909,8 @@ export function AllocationMatrixView({
                             </span>
                             ${prog.isHybrid &&
                               html`<span className="px-1 py-0.2 rounded bg-cyan-200 text-cyan-950 text-[9px] font-extrabold">🌐KH</span>`}
+                            ${prog.maxPerUnit === 1 &&
+                              html`<span className="px-1 py-0.2 rounded bg-purple-100 text-purple-900 border border-purple-300 text-[9px] font-extrabold" title="Đối tượng chỉ gồm Trưởng đơn vị — mỗi đơn vị tối đa 1 học viên">👤 ≤1/ĐV</span>`}
                             ${!prog.hasMau04 &&
                               html`<span className="px-1 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-bold" title="Không có đăng ký Mẫu 04 — tự phân theo đối tượng/vùng">Tự PB</span>`}
                             <span className="text-[10px] text-slate-500 font-semibold">
@@ -1166,7 +1220,7 @@ export function AllocationMatrixView({
                                       placeholder="0"
                                       onChange=${(e) => onUpdateCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
                                       className=${`w-12 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-[#AE1C3F] ${
-                                        valD > 5 || (valD > 0 && !allowed)
+                                        (prog.maxPerUnit === 1 && pb > 1) || valD > 5 || (valD > 0 && !allowed)
                                           ? 'bg-amber-50 border-amber-400 text-amber-900'
                                           : valD > 0
                                           ? 'bg-emerald-50 border-emerald-300 text-[#007A33]'
@@ -1188,7 +1242,7 @@ export function AllocationMatrixView({
                                         onUpdateOnlineCell &&
                                         onUpdateOnlineCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
                                       className=${`w-12 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-cyan-700 ${
-                                        valO > 20
+                                        (prog.maxPerUnit === 1 && pb > 1) || valO > 20
                                           ? 'bg-amber-50 border-amber-400 text-amber-900'
                                           : valO > 0
                                           ? 'bg-cyan-50 border-cyan-400 text-cyan-900'
@@ -1211,7 +1265,7 @@ export function AllocationMatrixView({
                                     placeholder="0"
                                     onChange=${(e) => onUpdateCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
                                     className=${`w-14 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-[#AE1C3F] ${
-                                      valD > 0 && !allowed
+                                      (prog.maxPerUnit === 1 && pb > 1) || (valD > 0 && !allowed)
                                         ? 'bg-amber-50 border-amber-400 text-amber-900'
                                         : valD > 0
                                         ? 'bg-emerald-50 border-emerald-300 text-[#007A33]'
@@ -1223,11 +1277,16 @@ export function AllocationMatrixView({
                             })}
                           <td
                             key=${`${u.id}-${prog.programCode}-p`}
+                            title=${prog.maxPerUnit === 1 && pb > 1 ? '⚠️ Vượt định mức Trưởng đơn vị (tối đa 1 HV/đơn vị)' : ''}
                             className=${`border-r border-slate-100 px-2 py-1 text-right tabular-nums font-bold ${
-                              pb > 0 ? 'text-[#007A33] bg-emerald-50/35' : 'text-slate-300'
+                              prog.maxPerUnit === 1 && pb > 1
+                                ? 'text-amber-900 bg-amber-100/90'
+                                : pb > 0
+                                ? 'text-[#007A33] bg-emerald-50/35'
+                                : 'text-slate-300'
                             }`}
                           >
-                            ${pb || '—'}
+                            ${prog.maxPerUnit === 1 && pb > 1 ? `⚠️${pb}` : pb || '—'}
                           </td>
                           <td
                             key=${`${u.id}-${prog.programCode}-r`}
@@ -1318,6 +1377,13 @@ function ProgramAudienceTooltip({ tooltip }) {
             <div className="font-semibold text-slate-800 truncate">${(prog.locationsList || []).join(', ')}</div>
           </div>
         </div>
+
+        ${prog.maxPerUnit === 1 &&
+          html`
+            <div className="px-2.5 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-purple-900 text-[10.5px] leading-snug">
+              👤 <strong>Quy tắc Trưởng đơn vị:</strong> Chỉ phân bổ tối đa <strong>1 học viên / đơn vị</strong> cho toàn chương trình.
+            </div>
+          `}
 
         ${(prog.hasHN || prog.hasHCM) &&
           html`
