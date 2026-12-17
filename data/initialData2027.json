@@ -1492,7 +1492,7 @@
   "classes": [
     {
       "id": "CLS-0001",
-      "code": "LĐ-AI11/27-01",
+      "code": "LĐ-AI11/27-10",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1519,7 +1519,7 @@
         "startDate": "2027-04-07",
         "endDate": "2027-04-08",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-01"
+        "code": "LĐ-AI11/27-10"
       },
       "basePlannedMonth": 3,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1527,7 +1527,7 @@
     },
     {
       "id": "CLS-0002",
-      "code": "LĐ-AI11/27-02",
+      "code": "LĐ-AI11/27-11",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1554,7 +1554,7 @@
         "startDate": "2027-05-11",
         "endDate": "2027-05-12",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-02"
+        "code": "LĐ-AI11/27-11"
       },
       "basePlannedMonth": 3,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1562,7 +1562,7 @@
     },
     {
       "id": "CLS-0003",
-      "code": "LĐ-AI11/27-03",
+      "code": "LĐ-AI11/27-02",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1589,7 +1589,7 @@
         "startDate": "2027-03-04",
         "endDate": "2027-03-05",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-03"
+        "code": "LĐ-AI11/27-02"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1597,7 +1597,7 @@
     },
     {
       "id": "CLS-0004",
-      "code": "LĐ-AI11/27-04",
+      "code": "LĐ-AI11/27-03",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1624,7 +1624,7 @@
         "startDate": "2027-03-10",
         "endDate": "2027-03-11",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-04"
+        "code": "LĐ-AI11/27-03"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1667,7 +1667,7 @@
     },
     {
       "id": "CLS-0006",
-      "code": "LĐ-AI11/27-06",
+      "code": "LĐ-AI11/27-07",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1694,7 +1694,7 @@
         "startDate": "2027-03-23",
         "endDate": "2027-03-24",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-06"
+        "code": "LĐ-AI11/27-07"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1702,7 +1702,7 @@
     },
     {
       "id": "CLS-0007",
-      "code": "LĐ-AI11/27-07",
+      "code": "LĐ-AI11/27-08",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1729,7 +1729,7 @@
         "startDate": "2027-03-30",
         "endDate": "2027-03-31",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-07"
+        "code": "LĐ-AI11/27-08"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1737,7 +1737,7 @@
     },
     {
       "id": "CLS-0008",
-      "code": "LĐ-AI11/27-08",
+      "code": "LĐ-AI11/27-12",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1764,7 +1764,7 @@
         "startDate": "2027-05-13",
         "endDate": "2027-05-14",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-08"
+        "code": "LĐ-AI11/27-12"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1772,7 +1772,7 @@
     },
     {
       "id": "CLS-0009",
-      "code": "LĐ-AI11/27-09",
+      "code": "LĐ-AI11/27-13",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1799,7 +1799,7 @@
         "startDate": "2027-05-18",
         "endDate": "2027-05-19",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-09"
+        "code": "LĐ-AI11/27-13"
       },
       "basePlannedMonth": 6,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1807,7 +1807,7 @@
     },
     {
       "id": "CLS-0010",
-      "code": "LĐ-AI11/27-10",
+      "code": "LĐ-AI11/27-14",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1834,7 +1834,7 @@
         "startDate": "2027-05-20",
         "endDate": "2027-05-21",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-10"
+        "code": "LĐ-AI11/27-14"
       },
       "basePlannedMonth": 6,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1842,7 +1842,7 @@
     },
     {
       "id": "CLS-0011",
-      "code": "LĐ-AI11/27-11",
+      "code": "LĐ-AI11/27-01",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1869,7 +1869,7 @@
         "startDate": "2027-03-01",
         "endDate": "2027-03-02",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-11"
+        "code": "LĐ-AI11/27-01"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1877,7 +1877,7 @@
     },
     {
       "id": "CLS-0012",
-      "code": "LĐ-AI11/27-12",
+      "code": "LĐ-AI11/27-15",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1904,7 +1904,7 @@
         "startDate": "2027-05-25",
         "endDate": "2027-05-26",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-12"
+        "code": "LĐ-AI11/27-15"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1912,7 +1912,7 @@
     },
     {
       "id": "CLS-0013",
-      "code": "LĐ-AI11/27-13",
+      "code": "LĐ-AI11/27-16",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1939,7 +1939,7 @@
         "startDate": "2027-05-27",
         "endDate": "2027-05-28",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-13"
+        "code": "LĐ-AI11/27-16"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1947,7 +1947,7 @@
     },
     {
       "id": "CLS-0014",
-      "code": "LĐ-AI11/27-14",
+      "code": "LĐ-AI11/27-04",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -1974,7 +1974,7 @@
         "startDate": "2027-03-12",
         "endDate": "2027-03-13",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-14"
+        "code": "LĐ-AI11/27-04"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -1982,7 +1982,7 @@
     },
     {
       "id": "CLS-0015",
-      "code": "LĐ-AI11/27-15",
+      "code": "LĐ-AI11/27-06",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -2009,7 +2009,7 @@
         "startDate": "2027-03-19",
         "endDate": "2027-03-20",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-15"
+        "code": "LĐ-AI11/27-06"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -2017,7 +2017,7 @@
     },
     {
       "id": "CLS-0016",
-      "code": "LĐ-AI11/27-16",
+      "code": "LĐ-AI11/27-17",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -2044,7 +2044,7 @@
         "startDate": "2027-07-06",
         "endDate": "2027-07-07",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-16"
+        "code": "LĐ-AI11/27-17"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -2052,7 +2052,7 @@
     },
     {
       "id": "CLS-0017",
-      "code": "LĐ-AI11/27-17",
+      "code": "LĐ-AI11/27-18",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -2079,7 +2079,7 @@
         "startDate": "2027-07-08",
         "endDate": "2027-07-09",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-17"
+        "code": "LĐ-AI11/27-18"
       },
       "basePlannedMonth": 9,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -2087,7 +2087,7 @@
     },
     {
       "id": "CLS-0018",
-      "code": "LĐ-AI11/27-18",
+      "code": "LĐ-AI11/27-19",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -2114,7 +2114,7 @@
         "startDate": "2027-07-13",
         "endDate": "2027-07-14",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-18"
+        "code": "LĐ-AI11/27-19"
       },
       "basePlannedMonth": 9,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -2122,7 +2122,7 @@
     },
     {
       "id": "CLS-0019",
-      "code": "LĐ-AI11/27-19",
+      "code": "LĐ-AI11/27-09",
       "programCode": "LĐ-AI11",
       "programName": "Hướng dẫn trực tiếp AI nâng cao hiệu suất làm việc 1:1 cho từng lãnh đạo",
       "section": "I",
@@ -2149,7 +2149,7 @@
         "startDate": "2027-04-02",
         "endDate": "2027-04-03",
         "durationDays": 2,
-        "code": "LĐ-AI11/27-19"
+        "code": "LĐ-AI11/27-09"
       },
       "basePlannedMonth": 10,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -2752,7 +2752,7 @@
     },
     {
       "id": "CLS-0037",
-      "code": "QH-TĐV/27-01-HP2",
+      "code": "QH-TĐV/27-02-HP2",
       "programCode": "QH-TĐV",
       "programName": "Quy hoạch Trưởng đơn vị diện HĐTV quản lý và tương đương",
       "section": "II",
@@ -2779,7 +2779,7 @@
         "startDate": "2027-09-27",
         "endDate": "2027-09-29",
         "durationDays": 3,
-        "code": "QH-TĐV/27-01-HP2"
+        "code": "QH-TĐV/27-02-HP2"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -2787,7 +2787,7 @@
     },
     {
       "id": "CLS-0038",
-      "code": "QH-TĐV/27-02-HP2",
+      "code": "QH-TĐV/27-01-HP2",
       "programCode": "QH-TĐV",
       "programName": "Quy hoạch Trưởng đơn vị diện HĐTV quản lý và tương đương",
       "section": "II",
@@ -2814,7 +2814,7 @@
         "startDate": "2027-09-09",
         "endDate": "2027-09-11",
         "durationDays": 3,
-        "code": "QH-TĐV/27-02-HP2"
+        "code": "QH-TĐV/27-01-HP2"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -2927,7 +2927,7 @@
     },
     {
       "id": "CLS-0042",
-      "code": "QH-PĐV/27-01-HP1",
+      "code": "QH-PĐV/27-02-HP1",
       "programCode": "QH-PĐV",
       "programName": "Quy hoạch Phó Trưởng đơn vị diện HĐTV quản lý và tương đương",
       "section": "II",
@@ -2954,7 +2954,7 @@
         "startDate": "2027-05-19",
         "endDate": "2027-05-21",
         "durationDays": 3,
-        "code": "QH-PĐV/27-01-HP1"
+        "code": "QH-PĐV/27-02-HP1"
       },
       "basePlannedMonth": 3,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -2962,7 +2962,7 @@
     },
     {
       "id": "CLS-0043",
-      "code": "QH-PĐV/27-02-HP1",
+      "code": "QH-PĐV/27-04-HP1",
       "programCode": "QH-PĐV",
       "programName": "Quy hoạch Phó Trưởng đơn vị diện HĐTV quản lý và tương đương",
       "section": "II",
@@ -2989,7 +2989,7 @@
         "startDate": "2027-07-07",
         "endDate": "2027-07-09",
         "durationDays": 3,
-        "code": "QH-PĐV/27-02-HP1"
+        "code": "QH-PĐV/27-04-HP1"
       },
       "basePlannedMonth": 3,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -2997,7 +2997,7 @@
     },
     {
       "id": "CLS-0044",
-      "code": "QH-PĐV/27-03-HP1",
+      "code": "QH-PĐV/27-01-HP1",
       "programCode": "QH-PĐV",
       "programName": "Quy hoạch Phó Trưởng đơn vị diện HĐTV quản lý và tương đương",
       "section": "II",
@@ -3024,7 +3024,7 @@
         "startDate": "2027-05-12",
         "endDate": "2027-05-14",
         "durationDays": 3,
-        "code": "QH-PĐV/27-03-HP1"
+        "code": "QH-PĐV/27-01-HP1"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -3032,7 +3032,7 @@
     },
     {
       "id": "CLS-0045",
-      "code": "QH-PĐV/27-04-HP1",
+      "code": "QH-PĐV/27-03-HP1",
       "programCode": "QH-PĐV",
       "programName": "Quy hoạch Phó Trưởng đơn vị diện HĐTV quản lý và tương đương",
       "section": "II",
@@ -3059,7 +3059,7 @@
         "startDate": "2027-05-26",
         "endDate": "2027-05-28",
         "durationDays": 3,
-        "code": "QH-PĐV/27-04-HP1"
+        "code": "QH-PĐV/27-03-HP1"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -3347,7 +3347,7 @@
     },
     {
       "id": "CLS-0054",
-      "code": "GS-PCRT/27-01",
+      "code": "GS-PCRT/27-02",
       "programCode": "GS-PCRT",
       "programName": "Pháp luật chuyên sâu trong phòng chống rửa tiền, phòng chống tham nhũng",
       "section": "II",
@@ -3374,7 +3374,7 @@
         "startDate": "2027-10-29",
         "endDate": "2027-10-30",
         "durationDays": 2,
-        "code": "GS-PCRT/27-01"
+        "code": "GS-PCRT/27-02"
       },
       "basePlannedMonth": 4,
       "programStatus": "Chuyển tiếp thực hiện từ năm 2026",
@@ -3382,7 +3382,7 @@
     },
     {
       "id": "CLS-0055",
-      "code": "GS-PCRT/27-02",
+      "code": "GS-PCRT/27-01",
       "programCode": "GS-PCRT",
       "programName": "Pháp luật chuyên sâu trong phòng chống rửa tiền, phòng chống tham nhũng",
       "section": "II",
@@ -3409,7 +3409,7 @@
         "startDate": "2027-10-08",
         "endDate": "2027-10-09",
         "durationDays": 2,
-        "code": "GS-PCRT/27-02"
+        "code": "GS-PCRT/27-01"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chuyển tiếp thực hiện từ năm 2026",
@@ -3452,7 +3452,7 @@
     },
     {
       "id": "CLS-0057",
-      "code": "LĐ-RRTY/27-02",
+      "code": "LĐ-RRTY/27-03",
       "programCode": "LĐ-RRTY",
       "programName": "Quản trị rủi ro trọng yếu trong hoạt động ngân hàng",
       "section": "II",
@@ -3479,7 +3479,7 @@
         "startDate": "2027-09-24",
         "endDate": "2027-09-25",
         "durationDays": 2,
-        "code": "LĐ-RRTY/27-02"
+        "code": "LĐ-RRTY/27-03"
       },
       "basePlannedMonth": 5,
       "programStatus": "Chương trình mới 2027",
@@ -3487,7 +3487,7 @@
     },
     {
       "id": "CLS-0058",
-      "code": "LĐ-RRTY/27-03",
+      "code": "LĐ-RRTY/27-02",
       "programCode": "LĐ-RRTY",
       "programName": "Quản trị rủi ro trọng yếu trong hoạt động ngân hàng",
       "section": "II",
@@ -3514,7 +3514,7 @@
         "startDate": "2027-09-17",
         "endDate": "2027-09-18",
         "durationDays": 2,
-        "code": "LĐ-RRTY/27-03"
+        "code": "LĐ-RRTY/27-02"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chương trình mới 2027",
@@ -3767,7 +3767,7 @@
     },
     {
       "id": "CLS-0066",
-      "code": "LĐ-ĐMST/27-01",
+      "code": "LĐ-ĐMST/27-02",
       "programCode": "LĐ-ĐMST",
       "programName": "Tư duy phát triển và thúc đẩy đổi mới",
       "section": "II",
@@ -3794,7 +3794,7 @@
         "startDate": "2027-07-30",
         "endDate": "2027-07-31",
         "durationDays": 2,
-        "code": "LĐ-ĐMST/27-01"
+        "code": "LĐ-ĐMST/27-02"
       },
       "basePlannedMonth": 4,
       "programStatus": "Chương trình mới 2027",
@@ -3802,7 +3802,7 @@
     },
     {
       "id": "CLS-0067",
-      "code": "LĐ-ĐMST/27-02",
+      "code": "LĐ-ĐMST/27-03",
       "programCode": "LĐ-ĐMST",
       "programName": "Tư duy phát triển và thúc đẩy đổi mới",
       "section": "II",
@@ -3829,7 +3829,7 @@
         "startDate": "2027-08-27",
         "endDate": "2027-08-28",
         "durationDays": 2,
-        "code": "LĐ-ĐMST/27-02"
+        "code": "LĐ-ĐMST/27-03"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chương trình mới 2027",
@@ -3837,7 +3837,7 @@
     },
     {
       "id": "CLS-0068",
-      "code": "LĐ-ĐMST/27-03",
+      "code": "LĐ-ĐMST/27-01",
       "programCode": "LĐ-ĐMST",
       "programName": "Tư duy phát triển và thúc đẩy đổi mới",
       "section": "II",
@@ -3864,7 +3864,7 @@
         "startDate": "2027-05-06",
         "endDate": "2027-05-07",
         "durationDays": 2,
-        "code": "LĐ-ĐMST/27-03"
+        "code": "LĐ-ĐMST/27-01"
       },
       "basePlannedMonth": 10,
       "programStatus": "Chương trình mới 2027",
@@ -3942,7 +3942,7 @@
     },
     {
       "id": "CLS-0071",
-      "code": "LĐII-QLCN/27-03",
+      "code": "LĐII-QLCN/27-04",
       "programCode": "LĐII-QLCN",
       "programName": "Quản lý chi nhánh loại II",
       "section": "III",
@@ -3969,7 +3969,7 @@
         "startDate": "2027-04-05",
         "endDate": "2027-04-09",
         "durationDays": 5,
-        "code": "LĐII-QLCN/27-03"
+        "code": "LĐII-QLCN/27-04"
       },
       "basePlannedMonth": 6,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -3977,7 +3977,7 @@
     },
     {
       "id": "CLS-0072",
-      "code": "LĐII-QLCN/27-04",
+      "code": "LĐII-QLCN/27-03",
       "programCode": "LĐII-QLCN",
       "programName": "Quản lý chi nhánh loại II",
       "section": "III",
@@ -4004,7 +4004,7 @@
         "startDate": "2027-03-22",
         "endDate": "2027-03-26",
         "durationDays": 5,
-        "code": "LĐII-QLCN/27-04"
+        "code": "LĐII-QLCN/27-03"
       },
       "basePlannedMonth": 6,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -4047,7 +4047,7 @@
     },
     {
       "id": "CLS-0074",
-      "code": "LĐII-AIAG/27-01",
+      "code": "LĐII-AIAG/27-03",
       "programCode": "LĐII-AIAG",
       "programName": "AI nâng cao hiệu suất công việc và Tư duy Agile dành cho Lãnh đạo chi nhánh loại II",
       "section": "III",
@@ -4074,7 +4074,7 @@
         "startDate": "2027-10-29",
         "endDate": "2027-10-30",
         "durationDays": 2,
-        "code": "LĐII-AIAG/27-01"
+        "code": "LĐII-AIAG/27-03"
       },
       "basePlannedMonth": 6,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -4117,7 +4117,7 @@
     },
     {
       "id": "CLS-0076",
-      "code": "LĐII-AIAG/27-03",
+      "code": "LĐII-AIAG/27-01",
       "programCode": "LĐII-AIAG",
       "programName": "AI nâng cao hiệu suất công việc và Tư duy Agile dành cho Lãnh đạo chi nhánh loại II",
       "section": "III",
@@ -4144,7 +4144,7 @@
         "startDate": "2027-08-09",
         "endDate": "2027-08-10",
         "durationDays": 2,
-        "code": "LĐII-AIAG/27-03"
+        "code": "LĐII-AIAG/27-01"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -4152,7 +4152,7 @@
     },
     {
       "id": "CLS-0077",
-      "code": "LĐII-DL/27-01",
+      "code": "LĐII-DL/27-02",
       "programCode": "LĐII-DL",
       "programName": "Nâng cao năng lực Quản lý và ra quyết định dựa trên Dữ liệu",
       "section": "III",
@@ -4179,7 +4179,7 @@
         "startDate": "2027-07-19",
         "endDate": "2027-07-20",
         "durationDays": 2,
-        "code": "LĐII-DL/27-01"
+        "code": "LĐII-DL/27-02"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chương trình mới 2027",
@@ -4187,7 +4187,7 @@
     },
     {
       "id": "CLS-0078",
-      "code": "LĐII-DL/27-02",
+      "code": "LĐII-DL/27-03",
       "programCode": "LĐII-DL",
       "programName": "Nâng cao năng lực Quản lý và ra quyết định dựa trên Dữ liệu",
       "section": "III",
@@ -4214,7 +4214,7 @@
         "startDate": "2027-08-13",
         "endDate": "2027-08-14",
         "durationDays": 2,
-        "code": "LĐII-DL/27-02"
+        "code": "LĐII-DL/27-03"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -4222,7 +4222,7 @@
     },
     {
       "id": "CLS-0079",
-      "code": "LĐII-DL/27-03",
+      "code": "LĐII-DL/27-01",
       "programCode": "LĐII-DL",
       "programName": "Nâng cao năng lực Quản lý và ra quyết định dựa trên Dữ liệu",
       "section": "III",
@@ -4249,7 +4249,7 @@
         "startDate": "2027-07-06",
         "endDate": "2027-07-07",
         "durationDays": 2,
-        "code": "LĐII-DL/27-03"
+        "code": "LĐII-DL/27-01"
       },
       "basePlannedMonth": 9,
       "programStatus": "Chương trình mới 2027",
@@ -4957,7 +4957,7 @@
     },
     {
       "id": "CLS-0100",
-      "code": "LĐP-GD/27-01",
+      "code": "LĐP-GD/27-02",
       "programCode": "LĐP-GD",
       "programName": "Kỹ năng quản lý phòng giao dịch",
       "section": "IV",
@@ -4984,7 +4984,7 @@
         "startDate": "2027-09-20",
         "endDate": "2027-09-22",
         "durationDays": 3,
-        "code": "LĐP-GD/27-01"
+        "code": "LĐP-GD/27-02"
       },
       "basePlannedMonth": 4,
       "programStatus": "Chương trình mới 2027",
@@ -4992,7 +4992,7 @@
     },
     {
       "id": "CLS-0101",
-      "code": "LĐP-GD/27-02",
+      "code": "LĐP-GD/27-01",
       "programCode": "LĐP-GD",
       "programName": "Kỹ năng quản lý phòng giao dịch",
       "section": "IV",
@@ -5019,7 +5019,7 @@
         "startDate": "2027-08-02",
         "endDate": "2027-08-04",
         "durationDays": 3,
-        "code": "LĐP-GD/27-02"
+        "code": "LĐP-GD/27-01"
       },
       "basePlannedMonth": 5,
       "programStatus": "Chương trình mới 2027",
@@ -5027,7 +5027,7 @@
     },
     {
       "id": "CLS-0102",
-      "code": "NV-HNAG/27-01",
+      "code": "NV-HNAG/27-02",
       "programCode": "NV-HNAG",
       "programName": "Hội nhập Agribank",
       "section": "V",
@@ -5054,7 +5054,7 @@
         "startDate": "2027-03-02",
         "endDate": "2027-03-05",
         "durationDays": 4,
-        "code": "NV-HNAG/27-01"
+        "code": "NV-HNAG/27-02"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -5062,7 +5062,7 @@
     },
     {
       "id": "CLS-0103",
-      "code": "NV-HNAG/27-02",
+      "code": "NV-HNAG/27-01",
       "programCode": "NV-HNAG",
       "programName": "Hội nhập Agribank",
       "section": "V",
@@ -5089,7 +5089,7 @@
         "startDate": "2027-02-22",
         "endDate": "2027-02-25",
         "durationDays": 4,
-        "code": "NV-HNAG/27-02"
+        "code": "NV-HNAG/27-01"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -5132,7 +5132,7 @@
     },
     {
       "id": "CLS-0105",
-      "code": "NV-HNAG/27-04",
+      "code": "NV-HNAG/27-06",
       "programCode": "NV-HNAG",
       "programName": "Hội nhập Agribank",
       "section": "V",
@@ -5159,7 +5159,7 @@
         "startDate": "2027-07-05",
         "endDate": "2027-07-08",
         "durationDays": 4,
-        "code": "NV-HNAG/27-04"
+        "code": "NV-HNAG/27-06"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -5167,7 +5167,7 @@
     },
     {
       "id": "CLS-0106",
-      "code": "NV-HNAG/27-05",
+      "code": "NV-HNAG/27-07",
       "programCode": "NV-HNAG",
       "programName": "Hội nhập Agribank",
       "section": "V",
@@ -5194,7 +5194,7 @@
         "startDate": "2027-08-02",
         "endDate": "2027-08-05",
         "durationDays": 4,
-        "code": "NV-HNAG/27-05"
+        "code": "NV-HNAG/27-07"
       },
       "basePlannedMonth": 6,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -5202,7 +5202,7 @@
     },
     {
       "id": "CLS-0107",
-      "code": "NV-HNAG/27-06",
+      "code": "NV-HNAG/27-05",
       "programCode": "NV-HNAG",
       "programName": "Hội nhập Agribank",
       "section": "V",
@@ -5229,7 +5229,7 @@
         "startDate": "2027-05-17",
         "endDate": "2027-05-20",
         "durationDays": 4,
-        "code": "NV-HNAG/27-06"
+        "code": "NV-HNAG/27-05"
       },
       "basePlannedMonth": 6,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -5237,7 +5237,7 @@
     },
     {
       "id": "CLS-0108",
-      "code": "NV-HNAG/27-07",
+      "code": "NV-HNAG/27-04",
       "programCode": "NV-HNAG",
       "programName": "Hội nhập Agribank",
       "section": "V",
@@ -5264,7 +5264,7 @@
         "startDate": "2027-04-21",
         "endDate": "2027-04-24",
         "durationDays": 4,
-        "code": "NV-HNAG/27-07"
+        "code": "NV-HNAG/27-04"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -6042,7 +6042,7 @@
     },
     {
       "id": "CLS-0131",
-      "code": "CN-PTDL/27-01",
+      "code": "CN-PTDL/27-06",
       "programCode": "CN-PTDL",
       "programName": "Phân tích dữ liệu và lập báo cáo",
       "section": "VI",
@@ -6069,7 +6069,7 @@
         "startDate": "2027-09-15",
         "endDate": "2027-09-17",
         "durationDays": 3,
-        "code": "CN-PTDL/27-01"
+        "code": "CN-PTDL/27-06"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -6077,7 +6077,7 @@
     },
     {
       "id": "CLS-0132",
-      "code": "CN-PTDL/27-02",
+      "code": "CN-PTDL/27-01",
       "programCode": "CN-PTDL",
       "programName": "Phân tích dữ liệu và lập báo cáo",
       "section": "VI",
@@ -6104,7 +6104,7 @@
         "startDate": "2027-07-27",
         "endDate": "2027-07-29",
         "durationDays": 3,
-        "code": "CN-PTDL/27-02"
+        "code": "CN-PTDL/27-01"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -6147,7 +6147,7 @@
     },
     {
       "id": "CLS-0134",
-      "code": "CN-PTDL/27-04",
+      "code": "CN-PTDL/27-02",
       "programCode": "CN-PTDL",
       "programName": "Phân tích dữ liệu và lập báo cáo",
       "section": "VI",
@@ -6174,7 +6174,7 @@
         "startDate": "2027-08-04",
         "endDate": "2027-08-06",
         "durationDays": 3,
-        "code": "CN-PTDL/27-04"
+        "code": "CN-PTDL/27-02"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -6182,7 +6182,7 @@
     },
     {
       "id": "CLS-0135",
-      "code": "CN-PTDL/27-05",
+      "code": "CN-PTDL/27-04",
       "programCode": "CN-PTDL",
       "programName": "Phân tích dữ liệu và lập báo cáo",
       "section": "VI",
@@ -6209,7 +6209,7 @@
         "startDate": "2027-08-18",
         "endDate": "2027-08-20",
         "durationDays": 3,
-        "code": "CN-PTDL/27-05"
+        "code": "CN-PTDL/27-04"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -6217,7 +6217,7 @@
     },
     {
       "id": "CLS-0136",
-      "code": "CN-PTDL/27-06",
+      "code": "CN-PTDL/27-05",
       "programCode": "CN-PTDL",
       "programName": "Phân tích dữ liệu và lập báo cáo",
       "section": "VI",
@@ -6244,7 +6244,7 @@
         "startDate": "2027-08-24",
         "endDate": "2027-08-26",
         "durationDays": 3,
-        "code": "CN-PTDL/27-06"
+        "code": "CN-PTDL/27-05"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -6322,7 +6322,7 @@
     },
     {
       "id": "CLS-0139",
-      "code": "BT-NQ79/27-01",
+      "code": "BT-NQ79/27-02",
       "programCode": "BT-NQ79",
       "programName": "Nhận thức nền tảng về Nghị quyết 79, các Đề án trọng điểm của Agribank",
       "section": "VI",
@@ -6349,7 +6349,7 @@
         "startDate": "2027-04-23",
         "endDate": "2027-04-23",
         "durationDays": 1,
-        "code": "BT-NQ79/27-01"
+        "code": "BT-NQ79/27-02"
       },
       "basePlannedMonth": 3,
       "programStatus": "Chương trình mới 2027",
@@ -6357,7 +6357,7 @@
     },
     {
       "id": "CLS-0140",
-      "code": "BT-NQ79/27-02",
+      "code": "BT-NQ79/27-03",
       "programCode": "BT-NQ79",
       "programName": "Nhận thức nền tảng về Nghị quyết 79, các Đề án trọng điểm của Agribank",
       "section": "VI",
@@ -6384,7 +6384,7 @@
         "startDate": "2027-04-26",
         "endDate": "2027-04-26",
         "durationDays": 1,
-        "code": "BT-NQ79/27-02"
+        "code": "BT-NQ79/27-03"
       },
       "basePlannedMonth": 3,
       "programStatus": "Chương trình mới 2027",
@@ -6392,7 +6392,7 @@
     },
     {
       "id": "CLS-0141",
-      "code": "BT-NQ79/27-03",
+      "code": "BT-NQ79/27-04",
       "programCode": "BT-NQ79",
       "programName": "Nhận thức nền tảng về Nghị quyết 79, các Đề án trọng điểm của Agribank",
       "section": "VI",
@@ -6419,7 +6419,7 @@
         "startDate": "2027-04-27",
         "endDate": "2027-04-27",
         "durationDays": 1,
-        "code": "BT-NQ79/27-03"
+        "code": "BT-NQ79/27-04"
       },
       "basePlannedMonth": 4,
       "programStatus": "Chương trình mới 2027",
@@ -6427,7 +6427,7 @@
     },
     {
       "id": "CLS-0142",
-      "code": "BT-NQ79/27-04",
+      "code": "BT-NQ79/27-01",
       "programCode": "BT-NQ79",
       "programName": "Nhận thức nền tảng về Nghị quyết 79, các Đề án trọng điểm của Agribank",
       "section": "VI",
@@ -6454,7 +6454,7 @@
         "startDate": "2027-04-06",
         "endDate": "2027-04-06",
         "durationDays": 1,
-        "code": "BT-NQ79/27-04"
+        "code": "BT-NQ79/27-01"
       },
       "basePlannedMonth": 4,
       "programStatus": "Chương trình mới 2027",
@@ -6987,7 +6987,7 @@
     },
     {
       "id": "CLS-0158",
-      "code": "CN-AGTH/27-01",
+      "code": "CN-AGTH/27-05",
       "programCode": "CN-AGTH",
       "programName": "Thực hành ứng dụng AI Agent trong nghiệp vụ Ngân hàng",
       "section": "VI",
@@ -7014,7 +7014,7 @@
         "startDate": "2027-10-20",
         "endDate": "2027-10-22",
         "durationDays": 3,
-        "code": "CN-AGTH/27-01"
+        "code": "CN-AGTH/27-05"
       },
       "basePlannedMonth": 3,
       "programStatus": "Chương trình mới 2027",
@@ -7022,7 +7022,7 @@
     },
     {
       "id": "CLS-0159",
-      "code": "CN-AGTH/27-02",
+      "code": "CN-AGTH/27-01",
       "programCode": "CN-AGTH",
       "programName": "Thực hành ứng dụng AI Agent trong nghiệp vụ Ngân hàng",
       "section": "VI",
@@ -7049,7 +7049,7 @@
         "startDate": "2027-09-22",
         "endDate": "2027-09-24",
         "durationDays": 3,
-        "code": "CN-AGTH/27-02"
+        "code": "CN-AGTH/27-01"
       },
       "basePlannedMonth": 4,
       "programStatus": "Chương trình mới 2027",
@@ -7057,7 +7057,7 @@
     },
     {
       "id": "CLS-0160",
-      "code": "CN-AGTH/27-03",
+      "code": "CN-AGTH/27-02",
       "programCode": "CN-AGTH",
       "programName": "Thực hành ứng dụng AI Agent trong nghiệp vụ Ngân hàng",
       "section": "VI",
@@ -7084,7 +7084,7 @@
         "startDate": "2027-09-28",
         "endDate": "2027-09-30",
         "durationDays": 3,
-        "code": "CN-AGTH/27-03"
+        "code": "CN-AGTH/27-02"
       },
       "basePlannedMonth": 4,
       "programStatus": "Chương trình mới 2027",
@@ -7092,7 +7092,7 @@
     },
     {
       "id": "CLS-0161",
-      "code": "CN-AGTH/27-04",
+      "code": "CN-AGTH/27-03",
       "programCode": "CN-AGTH",
       "programName": "Thực hành ứng dụng AI Agent trong nghiệp vụ Ngân hàng",
       "section": "VI",
@@ -7119,7 +7119,7 @@
         "startDate": "2027-10-06",
         "endDate": "2027-10-08",
         "durationDays": 3,
-        "code": "CN-AGTH/27-04"
+        "code": "CN-AGTH/27-03"
       },
       "basePlannedMonth": 5,
       "programStatus": "Chương trình mới 2027",
@@ -7127,7 +7127,7 @@
     },
     {
       "id": "CLS-0162",
-      "code": "CN-AGTH/27-05",
+      "code": "CN-AGTH/27-04",
       "programCode": "CN-AGTH",
       "programName": "Thực hành ứng dụng AI Agent trong nghiệp vụ Ngân hàng",
       "section": "VI",
@@ -7154,7 +7154,7 @@
         "startDate": "2027-10-13",
         "endDate": "2027-10-15",
         "durationDays": 3,
-        "code": "CN-AGTH/27-05"
+        "code": "CN-AGTH/27-04"
       },
       "basePlannedMonth": 5,
       "programStatus": "Chương trình mới 2027",
@@ -7512,7 +7512,7 @@
     },
     {
       "id": "CLS-0173",
-      "code": "TD-PL/27-01",
+      "code": "TD-PL/27-02",
       "programCode": "TD-PL",
       "programName": "Pháp luật liên quan đến hoạt động cấp tín dụng",
       "section": "VII",
@@ -7539,7 +7539,7 @@
         "startDate": "2027-09-10",
         "endDate": "2027-09-10",
         "durationDays": 1,
-        "code": "TD-PL/27-01"
+        "code": "TD-PL/27-02"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chương trình mới 2027",
@@ -7547,7 +7547,7 @@
     },
     {
       "id": "CLS-0174",
-      "code": "TD-PL/27-02",
+      "code": "TD-PL/27-01",
       "programCode": "TD-PL",
       "programName": "Pháp luật liên quan đến hoạt động cấp tín dụng",
       "section": "VII",
@@ -7574,7 +7574,7 @@
         "startDate": "2027-09-08",
         "endDate": "2027-09-08",
         "durationDays": 1,
-        "code": "TD-PL/27-02"
+        "code": "TD-PL/27-01"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -7582,7 +7582,7 @@
     },
     {
       "id": "CLS-0175",
-      "code": "TD-PTDN/27-01",
+      "code": "TD-PTDN/27-02",
       "programCode": "TD-PTDN",
       "programName": "Phân tích tài chính doanh nghiệp",
       "section": "VII",
@@ -7609,7 +7609,7 @@
         "startDate": "2027-04-26",
         "endDate": "2027-04-27",
         "durationDays": 2,
-        "code": "TD-PTDN/27-01"
+        "code": "TD-PTDN/27-02"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -7617,7 +7617,7 @@
     },
     {
       "id": "CLS-0176",
-      "code": "TD-PTDN/27-02",
+      "code": "TD-PTDN/27-01",
       "programCode": "TD-PTDN",
       "programName": "Phân tích tài chính doanh nghiệp",
       "section": "VII",
@@ -7644,7 +7644,7 @@
         "startDate": "2027-03-29",
         "endDate": "2027-03-30",
         "durationDays": 2,
-        "code": "TD-PTDN/27-02"
+        "code": "TD-PTDN/27-01"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -7652,7 +7652,7 @@
     },
     {
       "id": "CLS-0177",
-      "code": "TD-KHCN/27-01",
+      "code": "TD-KHCN/27-02",
       "programCode": "TD-KHCN",
       "programName": "Nghiệp vụ cấp tín dụng Khách hàng cá nhân",
       "section": "VII",
@@ -7679,7 +7679,7 @@
         "startDate": "2027-08-20",
         "endDate": "2027-08-21",
         "durationDays": 2,
-        "code": "TD-KHCN/27-01"
+        "code": "TD-KHCN/27-02"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -7687,7 +7687,7 @@
     },
     {
       "id": "CLS-0178",
-      "code": "TD-KHCN/27-02",
+      "code": "TD-KHCN/27-01",
       "programCode": "TD-KHCN",
       "programName": "Nghiệp vụ cấp tín dụng Khách hàng cá nhân",
       "section": "VII",
@@ -7714,7 +7714,7 @@
         "startDate": "2027-05-26",
         "endDate": "2027-05-27",
         "durationDays": 2,
-        "code": "TD-KHCN/27-02"
+        "code": "TD-KHCN/27-01"
       },
       "basePlannedMonth": 6,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -7722,7 +7722,7 @@
     },
     {
       "id": "CLS-0179",
-      "code": "TD-KHDN/27-01",
+      "code": "TD-KHDN/27-02",
       "programCode": "TD-KHDN",
       "programName": "Nghiệp vụ cấp tín dụng Khách hàng doanh nghiệp",
       "section": "VII",
@@ -7749,7 +7749,7 @@
         "startDate": "2027-05-14",
         "endDate": "2027-05-15",
         "durationDays": 2,
-        "code": "TD-KHDN/27-01"
+        "code": "TD-KHDN/27-02"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -7757,7 +7757,7 @@
     },
     {
       "id": "CLS-0180",
-      "code": "TD-KHDN/27-02",
+      "code": "TD-KHDN/27-01",
       "programCode": "TD-KHDN",
       "programName": "Nghiệp vụ cấp tín dụng Khách hàng doanh nghiệp",
       "section": "VII",
@@ -7784,7 +7784,7 @@
         "startDate": "2027-03-01",
         "endDate": "2027-03-02",
         "durationDays": 2,
-        "code": "TD-KHDN/27-02"
+        "code": "TD-KHDN/27-01"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -7827,7 +7827,7 @@
     },
     {
       "id": "CLS-0182",
-      "code": "TD-XLN/27-01",
+      "code": "TD-XLN/27-02",
       "programCode": "TD-XLN",
       "programName": "Nghiệp vụ về quản lý, xử lý các khoản cấp tín dụng có vấn đề",
       "section": "VII",
@@ -7854,7 +7854,7 @@
         "startDate": "2027-05-31",
         "endDate": "2027-05-31",
         "durationDays": 1,
-        "code": "TD-XLN/27-01"
+        "code": "TD-XLN/27-02"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2025, Kế thừa và tối ưu hoá",
@@ -7862,7 +7862,7 @@
     },
     {
       "id": "CLS-0183",
-      "code": "TD-XLN/27-02",
+      "code": "TD-XLN/27-01",
       "programCode": "TD-XLN",
       "programName": "Nghiệp vụ về quản lý, xử lý các khoản cấp tín dụng có vấn đề",
       "section": "VII",
@@ -7889,7 +7889,7 @@
         "startDate": "2027-03-13",
         "endDate": "2027-03-13",
         "durationDays": 1,
-        "code": "TD-XLN/27-02"
+        "code": "TD-XLN/27-01"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2025, Kế thừa và tối ưu hoá",
@@ -7897,7 +7897,7 @@
     },
     {
       "id": "CLS-0184",
-      "code": "TD-DNDL/27-01",
+      "code": "TD-DNDL/27-03",
       "programCode": "TD-DNDL",
       "programName": "Kỹ năng thẩm định và Phân tích tín dụng doanh nghiệp dựa trên dữ liệu",
       "section": "VII",
@@ -7924,7 +7924,7 @@
         "startDate": "2027-09-16",
         "endDate": "2027-09-18",
         "durationDays": 3,
-        "code": "TD-DNDL/27-01"
+        "code": "TD-DNDL/27-03"
       },
       "basePlannedMonth": 6,
       "programStatus": "Chương trình mới 2027",
@@ -7967,7 +7967,7 @@
     },
     {
       "id": "CLS-0186",
-      "code": "TD-DNDL/27-03",
+      "code": "TD-DNDL/27-05",
       "programCode": "TD-DNDL",
       "programName": "Kỹ năng thẩm định và Phân tích tín dụng doanh nghiệp dựa trên dữ liệu",
       "section": "VII",
@@ -7994,7 +7994,7 @@
         "startDate": "2027-10-26",
         "endDate": "2027-10-28",
         "durationDays": 3,
-        "code": "TD-DNDL/27-03"
+        "code": "TD-DNDL/27-05"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chương trình mới 2027",
@@ -8002,7 +8002,7 @@
     },
     {
       "id": "CLS-0187",
-      "code": "TD-DNDL/27-04",
+      "code": "TD-DNDL/27-01",
       "programCode": "TD-DNDL",
       "programName": "Kỹ năng thẩm định và Phân tích tín dụng doanh nghiệp dựa trên dữ liệu",
       "section": "VII",
@@ -8029,7 +8029,7 @@
         "startDate": "2027-08-12",
         "endDate": "2027-08-14",
         "durationDays": 3,
-        "code": "TD-DNDL/27-04"
+        "code": "TD-DNDL/27-01"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -8037,7 +8037,7 @@
     },
     {
       "id": "CLS-0188",
-      "code": "TD-DNDL/27-05",
+      "code": "TD-DNDL/27-04",
       "programCode": "TD-DNDL",
       "programName": "Kỹ năng thẩm định và Phân tích tín dụng doanh nghiệp dựa trên dữ liệu",
       "section": "VII",
@@ -8064,7 +8064,7 @@
         "startDate": "2027-09-23",
         "endDate": "2027-09-25",
         "durationDays": 3,
-        "code": "TD-DNDL/27-05"
+        "code": "TD-DNDL/27-04"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -8072,7 +8072,7 @@
     },
     {
       "id": "CLS-0189",
-      "code": "TD-ESG/27-01",
+      "code": "TD-ESG/27-02",
       "programCode": "TD-ESG",
       "programName": "Thẩm định tín dụng xanh và Quản trị rủi ro Môi trường - Xã hội (ESG)",
       "section": "VII",
@@ -8099,7 +8099,7 @@
         "startDate": "2027-10-07",
         "endDate": "2027-10-09",
         "durationDays": 3,
-        "code": "TD-ESG/27-01"
+        "code": "TD-ESG/27-02"
       },
       "basePlannedMonth": 5,
       "programStatus": "Chương trình mới 2027",
@@ -8107,7 +8107,7 @@
     },
     {
       "id": "CLS-0190",
-      "code": "TD-ESG/27-02",
+      "code": "TD-ESG/27-03",
       "programCode": "TD-ESG",
       "programName": "Thẩm định tín dụng xanh và Quản trị rủi ro Môi trường - Xã hội (ESG)",
       "section": "VII",
@@ -8134,7 +8134,7 @@
         "startDate": "2027-10-14",
         "endDate": "2027-10-16",
         "durationDays": 3,
-        "code": "TD-ESG/27-02"
+        "code": "TD-ESG/27-03"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chương trình mới 2027",
@@ -8142,7 +8142,7 @@
     },
     {
       "id": "CLS-0191",
-      "code": "TD-ESG/27-03",
+      "code": "TD-ESG/27-01",
       "programCode": "TD-ESG",
       "programName": "Thẩm định tín dụng xanh và Quản trị rủi ro Môi trường - Xã hội (ESG)",
       "section": "VII",
@@ -8169,7 +8169,7 @@
         "startDate": "2027-09-13",
         "endDate": "2027-09-15",
         "durationDays": 3,
-        "code": "TD-ESG/27-03"
+        "code": "TD-ESG/27-01"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -8212,7 +8212,7 @@
     },
     {
       "id": "CLS-0193",
-      "code": "TD-PNL/27-01",
+      "code": "TD-PNL/27-02",
       "programCode": "TD-PNL",
       "programName": "Phân tích báo cáo tài chính chuyên sâu và cơ cấu khoản vay cho Khách hàng pháp nhân lớn",
       "section": "VII",
@@ -8239,7 +8239,7 @@
         "startDate": "2027-09-27",
         "endDate": "2027-09-28",
         "durationDays": 2,
-        "code": "TD-PNL/27-01"
+        "code": "TD-PNL/27-02"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -8247,7 +8247,7 @@
     },
     {
       "id": "CLS-0194",
-      "code": "TD-PNL/27-02",
+      "code": "TD-PNL/27-01",
       "programCode": "TD-PNL",
       "programName": "Phân tích báo cáo tài chính chuyên sâu và cơ cấu khoản vay cho Khách hàng pháp nhân lớn",
       "section": "VII",
@@ -8274,7 +8274,7 @@
         "startDate": "2027-09-21",
         "endDate": "2027-09-22",
         "durationDays": 2,
-        "code": "TD-PNL/27-02"
+        "code": "TD-PNL/27-01"
       },
       "basePlannedMonth": 9,
       "programStatus": "Chương trình mới 2027",
@@ -8330,7 +8330,7 @@
       "durationLabel": "1 ngày",
       "durationDays": 1,
       "mode": "Trực tiếp",
-      "learners": 150,
+      "learners": 100,
       "totalProgramLearners": 150,
       "assignedTeam": "Tổ 01",
       "location": "Cần Thơ",
@@ -8387,7 +8387,7 @@
     },
     {
       "id": "CLS-0198",
-      "code": "KT-QLTC/27-01",
+      "code": "KT-QLTC/27-03",
       "programCode": "KT-QLTC",
       "programName": "Xây dựng, quản lý kế hoạch tài chính; kỹ năng giám sát cân đối và hạch toán kế toán; pháp luật về kế toán, xử lý vi phạm trong lĩnh vực kế toán nâng cao",
       "section": "VIII",
@@ -8414,7 +8414,7 @@
         "startDate": "2027-05-24",
         "endDate": "2027-05-26",
         "durationDays": 3,
-        "code": "KT-QLTC/27-01"
+        "code": "KT-QLTC/27-03"
       },
       "basePlannedMonth": 6,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8457,7 +8457,7 @@
     },
     {
       "id": "CLS-0200",
-      "code": "KT-QLTC/27-03",
+      "code": "KT-QLTC/27-01",
       "programCode": "KT-QLTC",
       "programName": "Xây dựng, quản lý kế hoạch tài chính; kỹ năng giám sát cân đối và hạch toán kế toán; pháp luật về kế toán, xử lý vi phạm trong lĩnh vực kế toán nâng cao",
       "section": "VIII",
@@ -8484,7 +8484,7 @@
         "startDate": "2027-05-11",
         "endDate": "2027-05-13",
         "durationDays": 3,
-        "code": "KT-QLTC/27-03"
+        "code": "KT-QLTC/27-01"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8527,7 +8527,7 @@
     },
     {
       "id": "CLS-0202",
-      "code": "KT-RRKQ/27-01",
+      "code": "KT-RRKQ/27-03",
       "programCode": "KT-RRKQ",
       "programName": "Quản lý rủi ro trong hoạt động tài chính kế toán, kho quỹ; Cập nhật các ứng dụng công nghệ số trong công tác kế toán, tiền tệ kho quỹ",
       "section": "VIII",
@@ -8554,7 +8554,7 @@
         "startDate": "2027-08-19",
         "endDate": "2027-08-20",
         "durationDays": 2,
-        "code": "KT-RRKQ/27-01"
+        "code": "KT-RRKQ/27-03"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8562,7 +8562,7 @@
     },
     {
       "id": "CLS-0203",
-      "code": "KT-RRKQ/27-02",
+      "code": "KT-RRKQ/27-04",
       "programCode": "KT-RRKQ",
       "programName": "Quản lý rủi ro trong hoạt động tài chính kế toán, kho quỹ; Cập nhật các ứng dụng công nghệ số trong công tác kế toán, tiền tệ kho quỹ",
       "section": "VIII",
@@ -8589,7 +8589,7 @@
         "startDate": "2027-08-26",
         "endDate": "2027-08-27",
         "durationDays": 2,
-        "code": "KT-RRKQ/27-02"
+        "code": "KT-RRKQ/27-04"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8597,7 +8597,7 @@
     },
     {
       "id": "CLS-0204",
-      "code": "KT-RRKQ/27-03",
+      "code": "KT-RRKQ/27-01",
       "programCode": "KT-RRKQ",
       "programName": "Quản lý rủi ro trong hoạt động tài chính kế toán, kho quỹ; Cập nhật các ứng dụng công nghệ số trong công tác kế toán, tiền tệ kho quỹ",
       "section": "VIII",
@@ -8624,7 +8624,7 @@
         "startDate": "2027-07-01",
         "endDate": "2027-07-02",
         "durationDays": 2,
-        "code": "KT-RRKQ/27-03"
+        "code": "KT-RRKQ/27-01"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8632,7 +8632,7 @@
     },
     {
       "id": "CLS-0205",
-      "code": "KT-RRKQ/27-04",
+      "code": "KT-RRKQ/27-05",
       "programCode": "KT-RRKQ",
       "programName": "Quản lý rủi ro trong hoạt động tài chính kế toán, kho quỹ; Cập nhật các ứng dụng công nghệ số trong công tác kế toán, tiền tệ kho quỹ",
       "section": "VIII",
@@ -8659,7 +8659,7 @@
         "startDate": "2027-09-29",
         "endDate": "2027-09-30",
         "durationDays": 2,
-        "code": "KT-RRKQ/27-04"
+        "code": "KT-RRKQ/27-05"
       },
       "basePlannedMonth": 6,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8667,7 +8667,7 @@
     },
     {
       "id": "CLS-0206",
-      "code": "KT-RRKQ/27-05",
+      "code": "KT-RRKQ/27-02",
       "programCode": "KT-RRKQ",
       "programName": "Quản lý rủi ro trong hoạt động tài chính kế toán, kho quỹ; Cập nhật các ứng dụng công nghệ số trong công tác kế toán, tiền tệ kho quỹ",
       "section": "VIII",
@@ -8694,7 +8694,7 @@
         "startDate": "2027-07-09",
         "endDate": "2027-07-10",
         "durationDays": 2,
-        "code": "KT-RRKQ/27-05"
+        "code": "KT-RRKQ/27-02"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8702,7 +8702,7 @@
     },
     {
       "id": "CLS-0207",
-      "code": "KT-TTG/27-01",
+      "code": "KT-TTG/27-09",
       "programCode": "KT-TTG",
       "programName": "Bồi dưỡng kỹ năng nhận biết tiền thật/giả",
       "section": "VIII",
@@ -8729,7 +8729,7 @@
         "startDate": "2027-07-21",
         "endDate": "2027-07-22",
         "durationDays": 2,
-        "code": "KT-TTG/27-01"
+        "code": "KT-TTG/27-09"
       },
       "basePlannedMonth": 3,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8737,7 +8737,7 @@
     },
     {
       "id": "CLS-0208",
-      "code": "KT-TTG/27-02",
+      "code": "KT-TTG/27-06",
       "programCode": "KT-TTG",
       "programName": "Bồi dưỡng kỹ năng nhận biết tiền thật/giả",
       "section": "VIII",
@@ -8764,7 +8764,7 @@
         "startDate": "2027-04-08",
         "endDate": "2027-04-09",
         "durationDays": 2,
-        "code": "KT-TTG/27-02"
+        "code": "KT-TTG/27-06"
       },
       "basePlannedMonth": 3,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8772,7 +8772,7 @@
     },
     {
       "id": "CLS-0209",
-      "code": "KT-TTG/27-03",
+      "code": "KT-TTG/27-08",
       "programCode": "KT-TTG",
       "programName": "Bồi dưỡng kỹ năng nhận biết tiền thật/giả",
       "section": "VIII",
@@ -8799,7 +8799,7 @@
         "startDate": "2027-05-07",
         "endDate": "2027-05-08",
         "durationDays": 2,
-        "code": "KT-TTG/27-03"
+        "code": "KT-TTG/27-08"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8807,7 +8807,7 @@
     },
     {
       "id": "CLS-0210",
-      "code": "KT-TTG/27-04",
+      "code": "KT-TTG/27-02",
       "programCode": "KT-TTG",
       "programName": "Bồi dưỡng kỹ năng nhận biết tiền thật/giả",
       "section": "VIII",
@@ -8834,7 +8834,7 @@
         "startDate": "2027-03-11",
         "endDate": "2027-03-12",
         "durationDays": 2,
-        "code": "KT-TTG/27-04"
+        "code": "KT-TTG/27-02"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8842,7 +8842,7 @@
     },
     {
       "id": "CLS-0211",
-      "code": "KT-TTG/27-05",
+      "code": "KT-TTG/27-03",
       "programCode": "KT-TTG",
       "programName": "Bồi dưỡng kỹ năng nhận biết tiền thật/giả",
       "section": "VIII",
@@ -8869,7 +8869,7 @@
         "startDate": "2027-03-18",
         "endDate": "2027-03-19",
         "durationDays": 2,
-        "code": "KT-TTG/27-05"
+        "code": "KT-TTG/27-03"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8877,7 +8877,7 @@
     },
     {
       "id": "CLS-0212",
-      "code": "KT-TTG/27-06",
+      "code": "KT-TTG/27-04",
       "programCode": "KT-TTG",
       "programName": "Bồi dưỡng kỹ năng nhận biết tiền thật/giả",
       "section": "VIII",
@@ -8904,7 +8904,7 @@
         "startDate": "2027-03-24",
         "endDate": "2027-03-25",
         "durationDays": 2,
-        "code": "KT-TTG/27-06"
+        "code": "KT-TTG/27-04"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8912,7 +8912,7 @@
     },
     {
       "id": "CLS-0213",
-      "code": "KT-TTG/27-07",
+      "code": "KT-TTG/27-01",
       "programCode": "KT-TTG",
       "programName": "Bồi dưỡng kỹ năng nhận biết tiền thật/giả",
       "section": "VIII",
@@ -8939,7 +8939,7 @@
         "startDate": "2027-03-05",
         "endDate": "2027-03-06",
         "durationDays": 2,
-        "code": "KT-TTG/27-07"
+        "code": "KT-TTG/27-01"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8947,7 +8947,7 @@
     },
     {
       "id": "CLS-0214",
-      "code": "KT-TTG/27-08",
+      "code": "KT-TTG/27-05",
       "programCode": "KT-TTG",
       "programName": "Bồi dưỡng kỹ năng nhận biết tiền thật/giả",
       "section": "VIII",
@@ -8974,7 +8974,7 @@
         "startDate": "2027-03-26",
         "endDate": "2027-03-27",
         "durationDays": 2,
-        "code": "KT-TTG/27-08"
+        "code": "KT-TTG/27-05"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -8982,7 +8982,7 @@
     },
     {
       "id": "CLS-0215",
-      "code": "KT-TTG/27-09",
+      "code": "KT-TTG/27-07",
       "programCode": "KT-TTG",
       "programName": "Bồi dưỡng kỹ năng nhận biết tiền thật/giả",
       "section": "VIII",
@@ -9009,7 +9009,7 @@
         "startDate": "2027-04-23",
         "endDate": "2027-04-24",
         "durationDays": 2,
-        "code": "KT-TTG/27-09"
+        "code": "KT-TTG/27-07"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -9192,7 +9192,7 @@
     },
     {
       "id": "CLS-0221",
-      "code": "KT-ATM/27-01",
+      "code": "KT-ATM/27-02",
       "programCode": "KT-ATM",
       "programName": "Quản lý thừa/thiếu quỹ ATM",
       "section": "VIII",
@@ -9219,7 +9219,7 @@
         "startDate": "2027-10-07",
         "endDate": "2027-10-08",
         "durationDays": 2,
-        "code": "KT-ATM/27-01"
+        "code": "KT-ATM/27-02"
       },
       "basePlannedMonth": 4,
       "programStatus": "Chương trình mới 2027",
@@ -9227,7 +9227,7 @@
     },
     {
       "id": "CLS-0222",
-      "code": "KT-ATM/27-02",
+      "code": "KT-ATM/27-01",
       "programCode": "KT-ATM",
       "programName": "Quản lý thừa/thiếu quỹ ATM",
       "section": "VIII",
@@ -9254,7 +9254,7 @@
         "startDate": "2027-05-20",
         "endDate": "2027-05-21",
         "durationDays": 2,
-        "code": "KT-ATM/27-02"
+        "code": "KT-ATM/27-01"
       },
       "basePlannedMonth": 5,
       "programStatus": "Chương trình mới 2027",
@@ -9472,7 +9472,7 @@
     },
     {
       "id": "CLS-0229",
-      "code": "GS-VPNH/27-03",
+      "code": "GS-VPNH/27-04",
       "programCode": "GS-VPNH",
       "programName": "Các hành vi vi phạm trong lĩnh vực tiền tệ ngân hàng và Quy định về Bảo vệ bí mật Nhà nước trong hệ thống Agribank",
       "section": "IX",
@@ -9499,7 +9499,7 @@
         "startDate": "2027-10-19",
         "endDate": "2027-10-20",
         "durationDays": 2,
-        "code": "GS-VPNH/27-03"
+        "code": "GS-VPNH/27-04"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -9507,7 +9507,7 @@
     },
     {
       "id": "CLS-0230",
-      "code": "GS-VPNH/27-04",
+      "code": "GS-VPNH/27-03",
       "programCode": "GS-VPNH",
       "programName": "Các hành vi vi phạm trong lĩnh vực tiền tệ ngân hàng và Quy định về Bảo vệ bí mật Nhà nước trong hệ thống Agribank",
       "section": "IX",
@@ -9534,7 +9534,7 @@
         "startDate": "2027-10-06",
         "endDate": "2027-10-07",
         "durationDays": 2,
-        "code": "GS-VPNH/27-04"
+        "code": "GS-VPNH/27-03"
       },
       "basePlannedMonth": 9,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -9962,7 +9962,7 @@
     },
     {
       "id": "CLS-0243",
-      "code": "KN-KHKD/27-01",
+      "code": "KN-KHKD/27-02",
       "programCode": "KN-KHKD",
       "programName": "Kỹ năng xây dựng, triển khai, giám sát và quyết toán kế hoạch kinh doanh ngắn, trung và dài hạn",
       "section": "X",
@@ -9989,7 +9989,7 @@
         "startDate": "2027-04-02",
         "endDate": "2027-04-03",
         "durationDays": 2,
-        "code": "KN-KHKD/27-01"
+        "code": "KN-KHKD/27-02"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -9997,7 +9997,7 @@
     },
     {
       "id": "CLS-0244",
-      "code": "KN-KHKD/27-02",
+      "code": "KN-KHKD/27-01",
       "programCode": "KN-KHKD",
       "programName": "Kỹ năng xây dựng, triển khai, giám sát và quyết toán kế hoạch kinh doanh ngắn, trung và dài hạn",
       "section": "X",
@@ -10024,7 +10024,7 @@
         "startDate": "2027-03-04",
         "endDate": "2027-03-05",
         "durationDays": 2,
-        "code": "KN-KHKD/27-02"
+        "code": "KN-KHKD/27-01"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10032,7 +10032,7 @@
     },
     {
       "id": "CLS-0245",
-      "code": "KN-KHNC/27-01",
+      "code": "KN-KHNC/27-02",
       "programCode": "KN-KHNC",
       "programName": "Kỹ năng xây dựng, triển khai, giám sát và quyết toán kế hoạch kinh doanh ngắn, trung và dài hạn (nâng cao)",
       "section": "X",
@@ -10059,7 +10059,7 @@
         "startDate": "2027-10-04",
         "endDate": "2027-10-05",
         "durationDays": 2,
-        "code": "KN-KHNC/27-01"
+        "code": "KN-KHNC/27-02"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10067,7 +10067,7 @@
     },
     {
       "id": "CLS-0246",
-      "code": "KN-KHNC/27-02",
+      "code": "KN-KHNC/27-01",
       "programCode": "KN-KHNC",
       "programName": "Kỹ năng xây dựng, triển khai, giám sát và quyết toán kế hoạch kinh doanh ngắn, trung và dài hạn (nâng cao)",
       "section": "X",
@@ -10094,7 +10094,7 @@
         "startDate": "2027-09-14",
         "endDate": "2027-09-15",
         "durationDays": 2,
-        "code": "KN-KHNC/27-02"
+        "code": "KN-KHNC/27-01"
       },
       "basePlannedMonth": 9,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10102,7 +10102,7 @@
     },
     {
       "id": "CLS-0247",
-      "code": "GS-GLTC/27-01",
+      "code": "GS-GLTC/27-02",
       "programCode": "GS-GLTC",
       "programName": "Phát hiện gian lận và phân tích chuyên sâu báo cáo tài chính",
       "section": "X",
@@ -10129,7 +10129,7 @@
         "startDate": "2027-10-08",
         "endDate": "2027-10-09",
         "durationDays": 2,
-        "code": "GS-GLTC/27-01"
+        "code": "GS-GLTC/27-02"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10137,7 +10137,7 @@
     },
     {
       "id": "CLS-0248",
-      "code": "GS-GLTC/27-02",
+      "code": "GS-GLTC/27-03",
       "programCode": "GS-GLTC",
       "programName": "Phát hiện gian lận và phân tích chuyên sâu báo cáo tài chính",
       "section": "X",
@@ -10164,7 +10164,7 @@
         "startDate": "2027-10-22",
         "endDate": "2027-10-23",
         "durationDays": 2,
-        "code": "GS-GLTC/27-02"
+        "code": "GS-GLTC/27-03"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10172,7 +10172,7 @@
     },
     {
       "id": "CLS-0249",
-      "code": "GS-GLTC/27-03",
+      "code": "GS-GLTC/27-01",
       "programCode": "GS-GLTC",
       "programName": "Phát hiện gian lận và phân tích chuyên sâu báo cáo tài chính",
       "section": "X",
@@ -10199,7 +10199,7 @@
         "startDate": "2027-09-28",
         "endDate": "2027-09-29",
         "durationDays": 2,
-        "code": "GS-GLTC/27-03"
+        "code": "GS-GLTC/27-01"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10242,7 +10242,7 @@
     },
     {
       "id": "CLS-0251",
-      "code": "RR-TD/27-01",
+      "code": "RR-TD/27-02",
       "programCode": "RR-TD",
       "programName": "Quản lý rủi ro tín dụng và rủi ro tập trung",
       "section": "X",
@@ -10269,7 +10269,7 @@
         "startDate": "2027-03-25",
         "endDate": "2027-03-26",
         "durationDays": 2,
-        "code": "RR-TD/27-01"
+        "code": "RR-TD/27-02"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10277,7 +10277,7 @@
     },
     {
       "id": "CLS-0252",
-      "code": "RR-TD/27-02",
+      "code": "RR-TD/27-03",
       "programCode": "RR-TD",
       "programName": "Quản lý rủi ro tín dụng và rủi ro tập trung",
       "section": "X",
@@ -10304,7 +10304,7 @@
         "startDate": "2027-04-22",
         "endDate": "2027-04-23",
         "durationDays": 2,
-        "code": "RR-TD/27-02"
+        "code": "RR-TD/27-03"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10312,7 +10312,7 @@
     },
     {
       "id": "CLS-0253",
-      "code": "RR-TD/27-03",
+      "code": "RR-TD/27-01",
       "programCode": "RR-TD",
       "programName": "Quản lý rủi ro tín dụng và rủi ro tập trung",
       "section": "X",
@@ -10339,7 +10339,7 @@
         "startDate": "2027-03-22",
         "endDate": "2027-03-23",
         "durationDays": 2,
-        "code": "RR-TD/27-03"
+        "code": "RR-TD/27-01"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10347,7 +10347,7 @@
     },
     {
       "id": "CLS-0254",
-      "code": "RR-TDCS/27-01",
+      "code": "RR-TDCS/27-04",
       "programCode": "RR-TDCS",
       "programName": "Quản lý rủi ro tín dụng và rủi ro tập trung chuyên sâu",
       "section": "X",
@@ -10374,7 +10374,7 @@
         "startDate": "2027-07-22",
         "endDate": "2027-07-23",
         "durationDays": 2,
-        "code": "RR-TDCS/27-01"
+        "code": "RR-TDCS/27-04"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10382,7 +10382,7 @@
     },
     {
       "id": "CLS-0255",
-      "code": "RR-TDCS/27-02",
+      "code": "RR-TDCS/27-01",
       "programCode": "RR-TDCS",
       "programName": "Quản lý rủi ro tín dụng và rủi ro tập trung chuyên sâu",
       "section": "X",
@@ -10409,7 +10409,7 @@
         "startDate": "2027-05-14",
         "endDate": "2027-05-15",
         "durationDays": 2,
-        "code": "RR-TDCS/27-02"
+        "code": "RR-TDCS/27-01"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10417,7 +10417,7 @@
     },
     {
       "id": "CLS-0256",
-      "code": "RR-TDCS/27-03",
+      "code": "RR-TDCS/27-05",
       "programCode": "RR-TDCS",
       "programName": "Quản lý rủi ro tín dụng và rủi ro tập trung chuyên sâu",
       "section": "X",
@@ -10444,7 +10444,7 @@
         "startDate": "2027-07-28",
         "endDate": "2027-07-29",
         "durationDays": 2,
-        "code": "RR-TDCS/27-03"
+        "code": "RR-TDCS/27-05"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10452,7 +10452,7 @@
     },
     {
       "id": "CLS-0257",
-      "code": "RR-TDCS/27-04",
+      "code": "RR-TDCS/27-02",
       "programCode": "RR-TDCS",
       "programName": "Quản lý rủi ro tín dụng và rủi ro tập trung chuyên sâu",
       "section": "X",
@@ -10479,7 +10479,7 @@
         "startDate": "2027-05-21",
         "endDate": "2027-05-22",
         "durationDays": 2,
-        "code": "RR-TDCS/27-04"
+        "code": "RR-TDCS/27-02"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10487,7 +10487,7 @@
     },
     {
       "id": "CLS-0258",
-      "code": "RR-TDCS/27-05",
+      "code": "RR-TDCS/27-03",
       "programCode": "RR-TDCS",
       "programName": "Quản lý rủi ro tín dụng và rủi ro tập trung chuyên sâu",
       "section": "X",
@@ -10514,7 +10514,7 @@
         "startDate": "2027-05-28",
         "endDate": "2027-05-29",
         "durationDays": 2,
-        "code": "RR-TDCS/27-05"
+        "code": "RR-TDCS/27-03"
       },
       "basePlannedMonth": 6,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10557,7 +10557,7 @@
     },
     {
       "id": "CLS-0260",
-      "code": "RR-PTD/27-01",
+      "code": "RR-PTD/27-02",
       "programCode": "RR-PTD",
       "programName": "Quản lý rủi ro phi tín dụng chuyên sâu",
       "section": "X",
@@ -10584,7 +10584,7 @@
         "startDate": "2027-08-06",
         "endDate": "2027-08-07",
         "durationDays": 2,
-        "code": "RR-PTD/27-01"
+        "code": "RR-PTD/27-02"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10592,7 +10592,7 @@
     },
     {
       "id": "CLS-0261",
-      "code": "RR-PTD/27-02",
+      "code": "RR-PTD/27-01",
       "programCode": "RR-PTD",
       "programName": "Quản lý rủi ro phi tín dụng chuyên sâu",
       "section": "X",
@@ -10619,7 +10619,7 @@
         "startDate": "2027-07-08",
         "endDate": "2027-07-09",
         "durationDays": 2,
-        "code": "RR-PTD/27-02"
+        "code": "RR-PTD/27-01"
       },
       "basePlannedMonth": 9,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -10697,7 +10697,7 @@
     },
     {
       "id": "CLS-0264",
-      "code": "RR-QCHĐ/27-01",
+      "code": "RR-QCHĐ/27-02",
       "programCode": "RR-QCHĐ",
       "programName": "Tập huấn Quy định quản lý rủi ro hoạt động",
       "section": "X",
@@ -10724,7 +10724,7 @@
         "startDate": "2027-10-20",
         "endDate": "2027-10-21",
         "durationDays": 2,
-        "code": "RR-QCHĐ/27-01"
+        "code": "RR-QCHĐ/27-02"
       },
       "basePlannedMonth": 4,
       "programStatus": "Chương trình mới 2027",
@@ -10732,7 +10732,7 @@
     },
     {
       "id": "CLS-0265",
-      "code": "RR-QCHĐ/27-02",
+      "code": "RR-QCHĐ/27-01",
       "programCode": "RR-QCHĐ",
       "programName": "Tập huấn Quy định quản lý rủi ro hoạt động",
       "section": "X",
@@ -10759,7 +10759,7 @@
         "startDate": "2027-06-03",
         "endDate": "2027-06-04",
         "durationDays": 2,
-        "code": "RR-QCHĐ/27-02"
+        "code": "RR-QCHĐ/27-01"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -11502,7 +11502,7 @@
     },
     {
       "id": "CLS-0287",
-      "code": "TH-TCSK/27-01",
+      "code": "TH-TCSK/27-02",
       "programCode": "TH-TCSK",
       "programName": "Kỹ năng tổ chức sự kiện và lễ tân, khánh tiết",
       "section": "XII",
@@ -11529,7 +11529,7 @@
         "startDate": "2027-10-12",
         "endDate": "2027-10-13",
         "durationDays": 2,
-        "code": "TH-TCSK/27-01"
+        "code": "TH-TCSK/27-02"
       },
       "basePlannedMonth": 3,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -11537,7 +11537,7 @@
     },
     {
       "id": "CLS-0288",
-      "code": "TH-TCSK/27-02",
+      "code": "TH-TCSK/27-01",
       "programCode": "TH-TCSK",
       "programName": "Kỹ năng tổ chức sự kiện và lễ tân, khánh tiết",
       "section": "XII",
@@ -11564,7 +11564,7 @@
         "startDate": "2027-10-05",
         "endDate": "2027-10-06",
         "durationDays": 2,
-        "code": "TH-TCSK/27-02"
+        "code": "TH-TCSK/27-01"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -11922,7 +11922,7 @@
     },
     {
       "id": "CLS-0299",
-      "code": "TH-HRAI/27-01",
+      "code": "TH-HRAI/27-02",
       "programCode": "TH-HRAI",
       "programName": "Ứng dụng AI và Automation trong Quản lý nhân sự",
       "section": "XII",
@@ -11949,7 +11949,7 @@
         "startDate": "2027-04-12",
         "endDate": "2027-04-13",
         "durationDays": 2,
-        "code": "TH-HRAI/27-01"
+        "code": "TH-HRAI/27-02"
       },
       "basePlannedMonth": 3,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -11957,7 +11957,7 @@
     },
     {
       "id": "CLS-0300",
-      "code": "TH-HRAI/27-02",
+      "code": "TH-HRAI/27-01",
       "programCode": "TH-HRAI",
       "programName": "Ứng dụng AI và Automation trong Quản lý nhân sự",
       "section": "XII",
@@ -11984,7 +11984,7 @@
         "startDate": "2027-03-16",
         "endDate": "2027-03-17",
         "durationDays": 2,
-        "code": "TH-HRAI/27-02"
+        "code": "TH-HRAI/27-01"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -12097,7 +12097,7 @@
     },
     {
       "id": "CLS-0304",
-      "code": "CN-DAIT/27-01",
+      "code": "CN-DAIT/27-02",
       "programCode": "CN-DAIT",
       "programName": "Quản lý dự án Công nghệ thông tin",
       "section": "XII",
@@ -12124,7 +12124,7 @@
         "startDate": "2027-08-26",
         "endDate": "2027-08-27",
         "durationDays": 2,
-        "code": "CN-DAIT/27-01"
+        "code": "CN-DAIT/27-02"
       },
       "basePlannedMonth": 6,
       "programStatus": "Chương trình mới 2027",
@@ -12132,7 +12132,7 @@
     },
     {
       "id": "CLS-0305",
-      "code": "CN-DAIT/27-02",
+      "code": "CN-DAIT/27-01",
       "programCode": "CN-DAIT",
       "programName": "Quản lý dự án Công nghệ thông tin",
       "section": "XII",
@@ -12159,7 +12159,7 @@
         "startDate": "2027-07-29",
         "endDate": "2027-07-30",
         "durationDays": 2,
-        "code": "CN-DAIT/27-02"
+        "code": "CN-DAIT/27-01"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chương trình mới 2027",
@@ -12167,7 +12167,7 @@
     },
     {
       "id": "CLS-0306",
-      "code": "KN-SP/27-01",
+      "code": "KN-SP/27-04",
       "programCode": "KN-SP",
       "programName": "Ứng dụng AI trong xây dựng học liệu điện tử (Kỹ năng sư phạm)",
       "section": "XII",
@@ -12194,7 +12194,7 @@
         "startDate": "2027-04-21",
         "endDate": "2027-04-23",
         "durationDays": 3,
-        "code": "KN-SP/27-01"
+        "code": "KN-SP/27-04"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -12202,7 +12202,7 @@
     },
     {
       "id": "CLS-0307",
-      "code": "KN-SP/27-02",
+      "code": "KN-SP/27-01",
       "programCode": "KN-SP",
       "programName": "Ứng dụng AI trong xây dựng học liệu điện tử (Kỹ năng sư phạm)",
       "section": "XII",
@@ -12229,7 +12229,7 @@
         "startDate": "2027-03-02",
         "endDate": "2027-03-04",
         "durationDays": 3,
-        "code": "KN-SP/27-02"
+        "code": "KN-SP/27-01"
       },
       "basePlannedMonth": 3,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -12272,7 +12272,7 @@
     },
     {
       "id": "CLS-0309",
-      "code": "KN-SP/27-04",
+      "code": "KN-SP/27-02",
       "programCode": "KN-SP",
       "programName": "Ứng dụng AI trong xây dựng học liệu điện tử (Kỹ năng sư phạm)",
       "section": "XII",
@@ -12299,7 +12299,7 @@
         "startDate": "2027-03-09",
         "endDate": "2027-03-11",
         "durationDays": 3,
-        "code": "KN-SP/27-04"
+        "code": "KN-SP/27-02"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -12587,7 +12587,7 @@
     },
     {
       "id": "CLS-0318",
-      "code": "TT-PBTH/27-02",
+      "code": "TT-PBTH/27-03",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12614,7 +12614,7 @@
         "startDate": "2027-10-19",
         "endDate": "2027-10-19",
         "durationDays": 1,
-        "code": "TT-PBTH/27-02"
+        "code": "TT-PBTH/27-03"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -12622,7 +12622,7 @@
     },
     {
       "id": "CLS-0319",
-      "code": "TT-PBTH/27-03",
+      "code": "TT-PBTH/27-05",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12649,7 +12649,7 @@
         "startDate": "2027-10-20",
         "endDate": "2027-10-20",
         "durationDays": 1,
-        "code": "TT-PBTH/27-03"
+        "code": "TT-PBTH/27-05"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -12657,7 +12657,7 @@
     },
     {
       "id": "CLS-0320",
-      "code": "TT-PBTH/27-04",
+      "code": "TT-PBTH/27-07",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12684,7 +12684,7 @@
         "startDate": "2027-10-21",
         "endDate": "2027-10-21",
         "durationDays": 1,
-        "code": "TT-PBTH/27-04"
+        "code": "TT-PBTH/27-07"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -12692,7 +12692,7 @@
     },
     {
       "id": "CLS-0321",
-      "code": "TT-PBTH/27-05",
+      "code": "TT-PBTH/27-08",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12719,7 +12719,7 @@
         "startDate": "2027-10-22",
         "endDate": "2027-10-22",
         "durationDays": 1,
-        "code": "TT-PBTH/27-05"
+        "code": "TT-PBTH/27-08"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -12727,7 +12727,7 @@
     },
     {
       "id": "CLS-0322",
-      "code": "TT-PBTH/27-06",
+      "code": "TT-PBTH/27-09",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12754,7 +12754,7 @@
         "startDate": "2027-10-23",
         "endDate": "2027-10-23",
         "durationDays": 1,
-        "code": "TT-PBTH/27-06"
+        "code": "TT-PBTH/27-09"
       },
       "basePlannedMonth": 9,
       "programStatus": "Chương trình mới 2027",
@@ -12762,7 +12762,7 @@
     },
     {
       "id": "CLS-0323",
-      "code": "TT-PBTH/27-07",
+      "code": "TT-PBTH/27-10",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12789,7 +12789,7 @@
         "startDate": "2027-10-25",
         "endDate": "2027-10-25",
         "durationDays": 1,
-        "code": "TT-PBTH/27-07"
+        "code": "TT-PBTH/27-10"
       },
       "basePlannedMonth": 9,
       "programStatus": "Chương trình mới 2027",
@@ -12797,7 +12797,7 @@
     },
     {
       "id": "CLS-0324",
-      "code": "TT-PBTH/27-08",
+      "code": "TT-PBTH/27-11",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12824,7 +12824,7 @@
         "startDate": "2027-10-26",
         "endDate": "2027-10-26",
         "durationDays": 1,
-        "code": "TT-PBTH/27-08"
+        "code": "TT-PBTH/27-11"
       },
       "basePlannedMonth": 9,
       "programStatus": "Chương trình mới 2027",
@@ -12832,7 +12832,7 @@
     },
     {
       "id": "CLS-0325",
-      "code": "TT-PBTH/27-09",
+      "code": "TT-PBTH/27-12",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12859,7 +12859,7 @@
         "startDate": "2027-10-27",
         "endDate": "2027-10-27",
         "durationDays": 1,
-        "code": "TT-PBTH/27-09"
+        "code": "TT-PBTH/27-12"
       },
       "basePlannedMonth": 9,
       "programStatus": "Chương trình mới 2027",
@@ -12867,7 +12867,7 @@
     },
     {
       "id": "CLS-0326",
-      "code": "TT-PBTH/27-10",
+      "code": "TT-PBTH/27-13",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12894,7 +12894,7 @@
         "startDate": "2027-10-28",
         "endDate": "2027-10-28",
         "durationDays": 1,
-        "code": "TT-PBTH/27-10"
+        "code": "TT-PBTH/27-13"
       },
       "basePlannedMonth": 9,
       "programStatus": "Chương trình mới 2027",
@@ -12902,7 +12902,7 @@
     },
     {
       "id": "CLS-0327",
-      "code": "TT-PBTH/27-11",
+      "code": "TT-PBTH/27-14",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12929,7 +12929,7 @@
         "startDate": "2027-10-29",
         "endDate": "2027-10-29",
         "durationDays": 1,
-        "code": "TT-PBTH/27-11"
+        "code": "TT-PBTH/27-14"
       },
       "basePlannedMonth": 10,
       "programStatus": "Chương trình mới 2027",
@@ -12937,7 +12937,7 @@
     },
     {
       "id": "CLS-0328",
-      "code": "TT-PBTH/27-12",
+      "code": "TT-PBTH/27-15",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12964,7 +12964,7 @@
         "startDate": "2027-10-30",
         "endDate": "2027-10-30",
         "durationDays": 1,
-        "code": "TT-PBTH/27-12"
+        "code": "TT-PBTH/27-15"
       },
       "basePlannedMonth": 10,
       "programStatus": "Chương trình mới 2027",
@@ -12972,7 +12972,7 @@
     },
     {
       "id": "CLS-0329",
-      "code": "TT-PBTH/27-13",
+      "code": "TT-PBTH/27-02",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -12999,7 +12999,7 @@
         "startDate": "2027-10-18",
         "endDate": "2027-10-18",
         "durationDays": 1,
-        "code": "TT-PBTH/27-13"
+        "code": "TT-PBTH/27-02"
       },
       "basePlannedMonth": 10,
       "programStatus": "Chương trình mới 2027",
@@ -13007,7 +13007,7 @@
     },
     {
       "id": "CLS-0330",
-      "code": "TT-PBTH/27-14",
+      "code": "TT-PBTH/27-04",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -13034,7 +13034,7 @@
         "startDate": "2027-10-19",
         "endDate": "2027-10-19",
         "durationDays": 1,
-        "code": "TT-PBTH/27-14"
+        "code": "TT-PBTH/27-04"
       },
       "basePlannedMonth": 10,
       "programStatus": "Chương trình mới 2027",
@@ -13042,7 +13042,7 @@
     },
     {
       "id": "CLS-0331",
-      "code": "TT-PBTH/27-15",
+      "code": "TT-PBTH/27-06",
       "programCode": "TT-PBTH",
       "programName": "Chương trình phổ biến Chiến lược phát triển thương hiệu Agribank đến năm 2030, tầm nhìn 2045",
       "section": "XIII",
@@ -13069,7 +13069,7 @@
         "startDate": "2027-10-20",
         "endDate": "2027-10-20",
         "durationDays": 1,
-        "code": "TT-PBTH/27-15"
+        "code": "TT-PBTH/27-06"
       },
       "basePlannedMonth": 10,
       "programStatus": "Chương trình mới 2027",
@@ -13147,7 +13147,7 @@
     },
     {
       "id": "CLS-0334",
-      "code": "SP-DMKT/27-02",
+      "code": "SP-DMKT/27-03",
       "programCode": "SP-DMKT",
       "programName": "Digital Marketing",
       "section": "XIII",
@@ -13174,7 +13174,7 @@
         "startDate": "2027-04-22",
         "endDate": "2027-04-24",
         "durationDays": 3,
-        "code": "SP-DMKT/27-02"
+        "code": "SP-DMKT/27-03"
       },
       "basePlannedMonth": 9,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -13182,7 +13182,7 @@
     },
     {
       "id": "CLS-0335",
-      "code": "SP-DMKT/27-03",
+      "code": "SP-DMKT/27-02",
       "programCode": "SP-DMKT",
       "programName": "Digital Marketing",
       "section": "XIII",
@@ -13209,7 +13209,7 @@
         "startDate": "2027-03-29",
         "endDate": "2027-03-31",
         "durationDays": 3,
-        "code": "SP-DMKT/27-03"
+        "code": "SP-DMKT/27-02"
       },
       "basePlannedMonth": 9,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -13252,7 +13252,7 @@
     },
     {
       "id": "CLS-0337",
-      "code": "SP-BHCS/27-02",
+      "code": "SP-BHCS/27-04",
       "programCode": "SP-BHCS",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng trong thời kỳ chuyển đổi số",
       "section": "XIII",
@@ -13279,7 +13279,7 @@
         "startDate": "2027-05-10",
         "endDate": "2027-05-12",
         "durationDays": 3,
-        "code": "SP-BHCS/27-02"
+        "code": "SP-BHCS/27-04"
       },
       "basePlannedMonth": 3,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -13287,7 +13287,7 @@
     },
     {
       "id": "CLS-0338",
-      "code": "SP-BHCS/27-03",
+      "code": "SP-BHCS/27-02",
       "programCode": "SP-BHCS",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng trong thời kỳ chuyển đổi số",
       "section": "XIII",
@@ -13314,7 +13314,7 @@
         "startDate": "2027-03-08",
         "endDate": "2027-03-10",
         "durationDays": 3,
-        "code": "SP-BHCS/27-03"
+        "code": "SP-BHCS/27-02"
       },
       "basePlannedMonth": 3,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -13322,7 +13322,7 @@
     },
     {
       "id": "CLS-0339",
-      "code": "SP-BHCS/27-04",
+      "code": "SP-BHCS/27-03",
       "programCode": "SP-BHCS",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng trong thời kỳ chuyển đổi số",
       "section": "XIII",
@@ -13349,7 +13349,7 @@
         "startDate": "2027-03-15",
         "endDate": "2027-03-17",
         "durationDays": 3,
-        "code": "SP-BHCS/27-04"
+        "code": "SP-BHCS/27-03"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -13357,7 +13357,7 @@
     },
     {
       "id": "CLS-0340",
-      "code": "SP-BHCS/27-05",
+      "code": "SP-BHCS/27-10",
       "programCode": "SP-BHCS",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng trong thời kỳ chuyển đổi số",
       "section": "XIII",
@@ -13384,7 +13384,7 @@
         "startDate": "2027-10-04",
         "endDate": "2027-10-06",
         "durationDays": 3,
-        "code": "SP-BHCS/27-05"
+        "code": "SP-BHCS/27-10"
       },
       "basePlannedMonth": 4,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -13427,7 +13427,7 @@
     },
     {
       "id": "CLS-0342",
-      "code": "SP-BHCS/27-07",
+      "code": "SP-BHCS/27-08",
       "programCode": "SP-BHCS",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng trong thời kỳ chuyển đổi số",
       "section": "XIII",
@@ -13454,7 +13454,7 @@
         "startDate": "2027-08-09",
         "endDate": "2027-08-11",
         "durationDays": 3,
-        "code": "SP-BHCS/27-07"
+        "code": "SP-BHCS/27-08"
       },
       "basePlannedMonth": 5,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -13462,7 +13462,7 @@
     },
     {
       "id": "CLS-0343",
-      "code": "SP-BHCS/27-08",
+      "code": "SP-BHCS/27-05",
       "programCode": "SP-BHCS",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng trong thời kỳ chuyển đổi số",
       "section": "XIII",
@@ -13489,7 +13489,7 @@
         "startDate": "2027-05-24",
         "endDate": "2027-05-26",
         "durationDays": 3,
-        "code": "SP-BHCS/27-08"
+        "code": "SP-BHCS/27-05"
       },
       "basePlannedMonth": 7,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -13497,7 +13497,7 @@
     },
     {
       "id": "CLS-0344",
-      "code": "SP-BHCS/27-09",
+      "code": "SP-BHCS/27-07",
       "programCode": "SP-BHCS",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng trong thời kỳ chuyển đổi số",
       "section": "XIII",
@@ -13524,7 +13524,7 @@
         "startDate": "2027-07-19",
         "endDate": "2027-07-21",
         "durationDays": 3,
-        "code": "SP-BHCS/27-09"
+        "code": "SP-BHCS/27-07"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -13532,7 +13532,7 @@
     },
     {
       "id": "CLS-0345",
-      "code": "SP-BHCS/27-10",
+      "code": "SP-BHCS/27-09",
       "programCode": "SP-BHCS",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng trong thời kỳ chuyển đổi số",
       "section": "XIII",
@@ -13559,7 +13559,7 @@
         "startDate": "2027-08-16",
         "endDate": "2027-08-18",
         "durationDays": 3,
-        "code": "SP-BHCS/27-10"
+        "code": "SP-BHCS/27-09"
       },
       "basePlannedMonth": 8,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -13567,7 +13567,7 @@
     },
     {
       "id": "CLS-0346",
-      "code": "SP-BHVM/27-01",
+      "code": "SP-BHVM/27-03",
       "programCode": "SP-BHVM",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng thích ứng văn hóa theo khu vực, vùng miền",
       "section": "XIII",
@@ -13594,7 +13594,7 @@
         "startDate": "2027-04-09",
         "endDate": "2027-04-10",
         "durationDays": 2,
-        "code": "SP-BHVM/27-01"
+        "code": "SP-BHVM/27-03"
       },
       "basePlannedMonth": 6,
       "programStatus": "Chương trình mới 2027",
@@ -13602,7 +13602,7 @@
     },
     {
       "id": "CLS-0347",
-      "code": "SP-BHVM/27-02",
+      "code": "SP-BHVM/27-04",
       "programCode": "SP-BHVM",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng thích ứng văn hóa theo khu vực, vùng miền",
       "section": "XIII",
@@ -13629,7 +13629,7 @@
         "startDate": "2027-04-12",
         "endDate": "2027-04-13",
         "durationDays": 2,
-        "code": "SP-BHVM/27-02"
+        "code": "SP-BHVM/27-04"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chương trình mới 2027",
@@ -13637,7 +13637,7 @@
     },
     {
       "id": "CLS-0348",
-      "code": "SP-BHVM/27-03",
+      "code": "SP-BHVM/27-05",
       "programCode": "SP-BHVM",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng thích ứng văn hóa theo khu vực, vùng miền",
       "section": "XIII",
@@ -13664,7 +13664,7 @@
         "startDate": "2027-05-06",
         "endDate": "2027-05-07",
         "durationDays": 2,
-        "code": "SP-BHVM/27-03"
+        "code": "SP-BHVM/27-05"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -13672,7 +13672,7 @@
     },
     {
       "id": "CLS-0349",
-      "code": "SP-BHVM/27-04",
+      "code": "SP-BHVM/27-02",
       "programCode": "SP-BHVM",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng thích ứng văn hóa theo khu vực, vùng miền",
       "section": "XIII",
@@ -13699,7 +13699,7 @@
         "startDate": "2027-04-06",
         "endDate": "2027-04-07",
         "durationDays": 2,
-        "code": "SP-BHVM/27-04"
+        "code": "SP-BHVM/27-02"
       },
       "basePlannedMonth": 9,
       "programStatus": "Chương trình mới 2027",
@@ -13707,7 +13707,7 @@
     },
     {
       "id": "CLS-0350",
-      "code": "SP-BHVM/27-05",
+      "code": "SP-BHVM/27-01",
       "programCode": "SP-BHVM",
       "programName": "Kỹ năng bán hàng và chăm sóc khách hàng thích ứng văn hóa theo khu vực, vùng miền",
       "section": "XIII",
@@ -13734,7 +13734,7 @@
         "startDate": "2027-04-01",
         "endDate": "2027-04-02",
         "durationDays": 2,
-        "code": "SP-BHVM/27-05"
+        "code": "SP-BHVM/27-01"
       },
       "basePlannedMonth": 10,
       "programStatus": "Chương trình mới 2027",
@@ -13777,7 +13777,7 @@
     },
     {
       "id": "CLS-0352",
-      "code": "SP-PTKH/27-01",
+      "code": "SP-PTKH/27-03",
       "programCode": "SP-PTKH",
       "programName": "Đào tạo về phát triển khách hàng và chỉ đạo hoạt động kinh doanh tại địa bàn các tỉnh",
       "section": "XIII",
@@ -13804,7 +13804,7 @@
         "startDate": "2027-10-15",
         "endDate": "2027-10-16",
         "durationDays": 2,
-        "code": "SP-PTKH/27-01"
+        "code": "SP-PTKH/27-03"
       },
       "basePlannedMonth": 5,
       "programStatus": "Chương trình mới 2027",
@@ -13847,7 +13847,7 @@
     },
     {
       "id": "CLS-0354",
-      "code": "SP-PTKH/27-03",
+      "code": "SP-PTKH/27-01",
       "programCode": "SP-PTKH",
       "programName": "Đào tạo về phát triển khách hàng và chỉ đạo hoạt động kinh doanh tại địa bàn các tỉnh",
       "section": "XIII",
@@ -13874,7 +13874,7 @@
         "startDate": "2027-09-08",
         "endDate": "2027-09-09",
         "durationDays": 2,
-        "code": "SP-PTKH/27-03"
+        "code": "SP-PTKH/27-01"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -13952,7 +13952,7 @@
     },
     {
       "id": "CLS-0357",
-      "code": "TD-MRV/27-01",
+      "code": "TD-MRV/27-02",
       "programCode": "TD-MRV",
       "programName": "Phương pháp MRV và Thẩm định dự án tín chỉ Carbon trong Nông nghiệp",
       "section": "XIV",
@@ -13979,7 +13979,7 @@
         "startDate": "2027-08-04",
         "endDate": "2027-08-05",
         "durationDays": 2,
-        "code": "TD-MRV/27-01"
+        "code": "TD-MRV/27-02"
       },
       "basePlannedMonth": 6,
       "programStatus": "Chương trình mới 2027",
@@ -13987,7 +13987,7 @@
     },
     {
       "id": "CLS-0358",
-      "code": "TD-MRV/27-02",
+      "code": "TD-MRV/27-01",
       "programCode": "TD-MRV",
       "programName": "Phương pháp MRV và Thẩm định dự án tín chỉ Carbon trong Nông nghiệp",
       "section": "XIV",
@@ -14014,7 +14014,7 @@
         "startDate": "2027-07-20",
         "endDate": "2027-07-21",
         "durationDays": 2,
-        "code": "TD-MRV/27-02"
+        "code": "TD-MRV/27-01"
       },
       "basePlannedMonth": 5,
       "programStatus": "Chương trình mới 2027",
@@ -14022,7 +14022,7 @@
     },
     {
       "id": "CLS-0359",
-      "code": "CN-VIBE/27-01",
+      "code": "CN-VIBE/27-02",
       "programCode": "CN-VIBE",
       "programName": "Lập trình tiện ích nội bộ (mini app) bằng Vibe coding với AI Agent",
       "section": "XIV",
@@ -14049,7 +14049,7 @@
         "startDate": "2027-07-14",
         "endDate": "2027-07-16",
         "durationDays": 3,
-        "code": "CN-VIBE/27-01"
+        "code": "CN-VIBE/27-02"
       },
       "basePlannedMonth": 3,
       "programStatus": "Chương trình mới 2027",
@@ -14057,7 +14057,7 @@
     },
     {
       "id": "CLS-0360",
-      "code": "CN-VIBE/27-02",
+      "code": "CN-VIBE/27-01",
       "programCode": "CN-VIBE",
       "programName": "Lập trình tiện ích nội bộ (mini app) bằng Vibe coding với AI Agent",
       "section": "XIV",
@@ -14084,7 +14084,7 @@
         "startDate": "2027-05-12",
         "endDate": "2027-05-14",
         "durationDays": 3,
-        "code": "CN-VIBE/27-02"
+        "code": "CN-VIBE/27-01"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chương trình mới 2027",
@@ -14372,7 +14372,7 @@
     },
     {
       "id": "CLS-0369",
-      "code": "GS-KTRR/27-01",
+      "code": "GS-KTRR/27-02",
       "programCode": "GS-KTRR",
       "programName": "Giám sát, kiểm toán đối với hoạt động quản lý rủi ro",
       "section": "XIV",
@@ -14399,7 +14399,7 @@
         "startDate": "2027-08-23",
         "endDate": "2027-08-25",
         "durationDays": 3,
-        "code": "GS-KTRR/27-01"
+        "code": "GS-KTRR/27-02"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chương trình mới 2027",
@@ -14407,7 +14407,7 @@
     },
     {
       "id": "CLS-0370",
-      "code": "GS-KTRR/27-02",
+      "code": "GS-KTRR/27-01",
       "programCode": "GS-KTRR",
       "programName": "Giám sát, kiểm toán đối với hoạt động quản lý rủi ro",
       "section": "XIV",
@@ -14434,7 +14434,7 @@
         "startDate": "2027-07-26",
         "endDate": "2027-07-28",
         "durationDays": 3,
-        "code": "GS-KTRR/27-02"
+        "code": "GS-KTRR/27-01"
       },
       "basePlannedMonth": 7,
       "programStatus": "Chương trình mới 2027",
@@ -15457,7 +15457,7 @@
     },
     {
       "id": "CLS-0400",
-      "code": "KH-DLSME/27-10",
+      "code": "KH-DLSME/27-11",
       "programCode": "KH-DLSME",
       "programName": "Phân tích dữ liệu dành cho SME",
       "section": "XV",
@@ -15484,7 +15484,7 @@
         "startDate": "2027-08-30",
         "endDate": "2027-08-30",
         "durationDays": 1,
-        "code": "KH-DLSME/27-10"
+        "code": "KH-DLSME/27-11"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -15492,7 +15492,7 @@
     },
     {
       "id": "CLS-0401",
-      "code": "KH-DLSME/27-11",
+      "code": "KH-DLSME/27-10",
       "programCode": "KH-DLSME",
       "programName": "Phân tích dữ liệu dành cho SME",
       "section": "XV",
@@ -15519,7 +15519,7 @@
         "startDate": "2027-08-03",
         "endDate": "2027-08-03",
         "durationDays": 1,
-        "code": "KH-DLSME/27-11"
+        "code": "KH-DLSME/27-10"
       },
       "basePlannedMonth": 8,
       "programStatus": "Chương trình mới 2027",
@@ -16472,7 +16472,7 @@
     },
     {
       "id": "CLS-0429",
-      "code": "CG-ELEARN/27-01",
+      "code": "CG-ELEARN/27-25",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16499,7 +16499,7 @@
         "startDate": "2027-01-22",
         "endDate": "2027-01-22",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-01"
+        "code": "CG-ELEARN/27-25"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16507,7 +16507,7 @@
     },
     {
       "id": "CLS-0430",
-      "code": "CG-ELEARN/27-02",
+      "code": "CG-ELEARN/27-27",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16534,7 +16534,7 @@
         "startDate": "2027-01-25",
         "endDate": "2027-01-25",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-02"
+        "code": "CG-ELEARN/27-27"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16542,7 +16542,7 @@
     },
     {
       "id": "CLS-0431",
-      "code": "CG-ELEARN/27-03",
+      "code": "CG-ELEARN/27-29",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16569,7 +16569,7 @@
         "startDate": "2027-01-26",
         "endDate": "2027-01-26",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-03"
+        "code": "CG-ELEARN/27-29"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16577,7 +16577,7 @@
     },
     {
       "id": "CLS-0432",
-      "code": "CG-ELEARN/27-04",
+      "code": "CG-ELEARN/27-31",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16604,7 +16604,7 @@
         "startDate": "2027-01-27",
         "endDate": "2027-01-27",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-04"
+        "code": "CG-ELEARN/27-31"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16612,7 +16612,7 @@
     },
     {
       "id": "CLS-0433",
-      "code": "CG-ELEARN/27-05",
+      "code": "CG-ELEARN/27-33",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16639,7 +16639,7 @@
         "startDate": "2027-01-28",
         "endDate": "2027-01-28",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-05"
+        "code": "CG-ELEARN/27-33"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16647,7 +16647,7 @@
     },
     {
       "id": "CLS-0434",
-      "code": "CG-ELEARN/27-06",
+      "code": "CG-ELEARN/27-35",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16674,7 +16674,7 @@
         "startDate": "2027-01-29",
         "endDate": "2027-01-29",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-06"
+        "code": "CG-ELEARN/27-35"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16682,7 +16682,7 @@
     },
     {
       "id": "CLS-0435",
-      "code": "CG-ELEARN/27-07",
+      "code": "CG-ELEARN/27-03",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16709,7 +16709,7 @@
         "startDate": "2027-01-07",
         "endDate": "2027-01-07",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-07"
+        "code": "CG-ELEARN/27-03"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16717,7 +16717,7 @@
     },
     {
       "id": "CLS-0436",
-      "code": "CG-ELEARN/27-08",
+      "code": "CG-ELEARN/27-09",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16744,7 +16744,7 @@
         "startDate": "2027-01-12",
         "endDate": "2027-01-12",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-08"
+        "code": "CG-ELEARN/27-09"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16752,7 +16752,7 @@
     },
     {
       "id": "CLS-0437",
-      "code": "CG-ELEARN/27-09",
+      "code": "CG-ELEARN/27-01",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16779,7 +16779,7 @@
         "startDate": "2027-01-06",
         "endDate": "2027-01-06",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-09"
+        "code": "CG-ELEARN/27-01"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16787,7 +16787,7 @@
     },
     {
       "id": "CLS-0438",
-      "code": "CG-ELEARN/27-10",
+      "code": "CG-ELEARN/27-05",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16814,7 +16814,7 @@
         "startDate": "2027-01-08",
         "endDate": "2027-01-08",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-10"
+        "code": "CG-ELEARN/27-05"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16822,7 +16822,7 @@
     },
     {
       "id": "CLS-0439",
-      "code": "CG-ELEARN/27-11",
+      "code": "CG-ELEARN/27-07",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16849,7 +16849,7 @@
         "startDate": "2027-01-11",
         "endDate": "2027-01-11",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-11"
+        "code": "CG-ELEARN/27-07"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16857,7 +16857,7 @@
     },
     {
       "id": "CLS-0440",
-      "code": "CG-ELEARN/27-12",
+      "code": "CG-ELEARN/27-11",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16884,7 +16884,7 @@
         "startDate": "2027-01-13",
         "endDate": "2027-01-13",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-12"
+        "code": "CG-ELEARN/27-11"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16927,7 +16927,7 @@
     },
     {
       "id": "CLS-0442",
-      "code": "CG-ELEARN/27-14",
+      "code": "CG-ELEARN/27-15",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16954,7 +16954,7 @@
         "startDate": "2027-01-15",
         "endDate": "2027-01-15",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-14"
+        "code": "CG-ELEARN/27-15"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16962,7 +16962,7 @@
     },
     {
       "id": "CLS-0443",
-      "code": "CG-ELEARN/27-15",
+      "code": "CG-ELEARN/27-17",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -16989,7 +16989,7 @@
         "startDate": "2027-01-18",
         "endDate": "2027-01-18",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-15"
+        "code": "CG-ELEARN/27-17"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -16997,7 +16997,7 @@
     },
     {
       "id": "CLS-0444",
-      "code": "CG-ELEARN/27-16",
+      "code": "CG-ELEARN/27-19",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17024,7 +17024,7 @@
         "startDate": "2027-01-19",
         "endDate": "2027-01-19",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-16"
+        "code": "CG-ELEARN/27-19"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17032,7 +17032,7 @@
     },
     {
       "id": "CLS-0445",
-      "code": "CG-ELEARN/27-17",
+      "code": "CG-ELEARN/27-21",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17059,7 +17059,7 @@
         "startDate": "2027-01-20",
         "endDate": "2027-01-20",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-17"
+        "code": "CG-ELEARN/27-21"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17067,7 +17067,7 @@
     },
     {
       "id": "CLS-0446",
-      "code": "CG-ELEARN/27-18",
+      "code": "CG-ELEARN/27-23",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17094,7 +17094,7 @@
         "startDate": "2027-01-21",
         "endDate": "2027-01-21",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-18"
+        "code": "CG-ELEARN/27-23"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17102,7 +17102,7 @@
     },
     {
       "id": "CLS-0447",
-      "code": "CG-ELEARN/27-19",
+      "code": "CG-ELEARN/27-26",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17129,7 +17129,7 @@
         "startDate": "2027-01-22",
         "endDate": "2027-01-22",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-19"
+        "code": "CG-ELEARN/27-26"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17137,7 +17137,7 @@
     },
     {
       "id": "CLS-0448",
-      "code": "CG-ELEARN/27-20",
+      "code": "CG-ELEARN/27-28",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17164,7 +17164,7 @@
         "startDate": "2027-01-25",
         "endDate": "2027-01-25",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-20"
+        "code": "CG-ELEARN/27-28"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17172,7 +17172,7 @@
     },
     {
       "id": "CLS-0449",
-      "code": "CG-ELEARN/27-21",
+      "code": "CG-ELEARN/27-30",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17199,7 +17199,7 @@
         "startDate": "2027-01-26",
         "endDate": "2027-01-26",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-21"
+        "code": "CG-ELEARN/27-30"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17207,7 +17207,7 @@
     },
     {
       "id": "CLS-0450",
-      "code": "CG-ELEARN/27-22",
+      "code": "CG-ELEARN/27-32",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17234,7 +17234,7 @@
         "startDate": "2027-01-27",
         "endDate": "2027-01-27",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-22"
+        "code": "CG-ELEARN/27-32"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17242,7 +17242,7 @@
     },
     {
       "id": "CLS-0451",
-      "code": "CG-ELEARN/27-23",
+      "code": "CG-ELEARN/27-34",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17269,7 +17269,7 @@
         "startDate": "2027-01-28",
         "endDate": "2027-01-28",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-23"
+        "code": "CG-ELEARN/27-34"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17277,7 +17277,7 @@
     },
     {
       "id": "CLS-0452",
-      "code": "CG-ELEARN/27-24",
+      "code": "CG-ELEARN/27-36",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17304,7 +17304,7 @@
         "startDate": "2027-01-29",
         "endDate": "2027-01-29",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-24"
+        "code": "CG-ELEARN/27-36"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17312,7 +17312,7 @@
     },
     {
       "id": "CLS-0453",
-      "code": "CG-ELEARN/27-25",
+      "code": "CG-ELEARN/27-04",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17339,7 +17339,7 @@
         "startDate": "2027-01-07",
         "endDate": "2027-01-07",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-25"
+        "code": "CG-ELEARN/27-04"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17347,7 +17347,7 @@
     },
     {
       "id": "CLS-0454",
-      "code": "CG-ELEARN/27-26",
+      "code": "CG-ELEARN/27-10",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17374,7 +17374,7 @@
         "startDate": "2027-01-12",
         "endDate": "2027-01-12",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-26"
+        "code": "CG-ELEARN/27-10"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17382,7 +17382,7 @@
     },
     {
       "id": "CLS-0455",
-      "code": "CG-ELEARN/27-27",
+      "code": "CG-ELEARN/27-02",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17409,7 +17409,7 @@
         "startDate": "2027-01-06",
         "endDate": "2027-01-06",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-27"
+        "code": "CG-ELEARN/27-02"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17417,7 +17417,7 @@
     },
     {
       "id": "CLS-0456",
-      "code": "CG-ELEARN/27-28",
+      "code": "CG-ELEARN/27-06",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17444,7 +17444,7 @@
         "startDate": "2027-01-08",
         "endDate": "2027-01-08",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-28"
+        "code": "CG-ELEARN/27-06"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17452,7 +17452,7 @@
     },
     {
       "id": "CLS-0457",
-      "code": "CG-ELEARN/27-29",
+      "code": "CG-ELEARN/27-08",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17479,7 +17479,7 @@
         "startDate": "2027-01-11",
         "endDate": "2027-01-11",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-29"
+        "code": "CG-ELEARN/27-08"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17487,7 +17487,7 @@
     },
     {
       "id": "CLS-0458",
-      "code": "CG-ELEARN/27-30",
+      "code": "CG-ELEARN/27-12",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17514,7 +17514,7 @@
         "startDate": "2027-01-13",
         "endDate": "2027-01-13",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-30"
+        "code": "CG-ELEARN/27-12"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17522,7 +17522,7 @@
     },
     {
       "id": "CLS-0459",
-      "code": "CG-ELEARN/27-31",
+      "code": "CG-ELEARN/27-14",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17549,7 +17549,7 @@
         "startDate": "2027-01-14",
         "endDate": "2027-01-14",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-31"
+        "code": "CG-ELEARN/27-14"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17557,7 +17557,7 @@
     },
     {
       "id": "CLS-0460",
-      "code": "CG-ELEARN/27-32",
+      "code": "CG-ELEARN/27-16",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17584,7 +17584,7 @@
         "startDate": "2027-01-15",
         "endDate": "2027-01-15",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-32"
+        "code": "CG-ELEARN/27-16"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17592,7 +17592,7 @@
     },
     {
       "id": "CLS-0461",
-      "code": "CG-ELEARN/27-33",
+      "code": "CG-ELEARN/27-18",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17619,7 +17619,7 @@
         "startDate": "2027-01-18",
         "endDate": "2027-01-18",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-33"
+        "code": "CG-ELEARN/27-18"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17627,7 +17627,7 @@
     },
     {
       "id": "CLS-0462",
-      "code": "CG-ELEARN/27-34",
+      "code": "CG-ELEARN/27-20",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17654,7 +17654,7 @@
         "startDate": "2027-01-19",
         "endDate": "2027-01-19",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-34"
+        "code": "CG-ELEARN/27-20"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17662,7 +17662,7 @@
     },
     {
       "id": "CLS-0463",
-      "code": "CG-ELEARN/27-35",
+      "code": "CG-ELEARN/27-22",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17689,7 +17689,7 @@
         "startDate": "2027-01-20",
         "endDate": "2027-01-20",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-35"
+        "code": "CG-ELEARN/27-22"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
@@ -17697,7 +17697,7 @@
     },
     {
       "id": "CLS-0464",
-      "code": "CG-ELEARN/27-36",
+      "code": "CG-ELEARN/27-24",
       "programCode": "CG-ELEARN",
       "programName": "BGĐT trên E-learning",
       "section": "XVII",
@@ -17724,7 +17724,7 @@
         "startDate": "2027-01-21",
         "endDate": "2027-01-21",
         "durationDays": 1,
-        "code": "CG-ELEARN/27-36"
+        "code": "CG-ELEARN/27-24"
       },
       "basePlannedMonth": 1,
       "programStatus": "Đã triển khai 2026, Kế thừa và tối ưu hoá",
