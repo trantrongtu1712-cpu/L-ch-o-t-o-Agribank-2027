@@ -10,6 +10,8 @@ import {
   AREA_LIST,
   classIncludesSaturday,
   getClassAllocatedTotal,
+  getClassDirectCapacity,
+  getClassVenueInfo,
   getISOWeekKey,
   isClassAllocatable,
   isUnitAllowedAtLocation,
@@ -620,15 +622,19 @@ export function AllocationMatrixView({
                           ? activeUnits.reduce((a, u) => a + (onlineAllocations[cls.id]?.[u.id] || 0), 0)
                           : 0;
                         const cSum = dSum + oSum;
+                        const venueInfo = getClassVenueInfo(cls);
+                        const overVenue = dSum > venueInfo.maxDirect;
                         const over = cSum > (cls.learners || 0) * 1.15;
                         if (hyb) {
                           return html`
                             <td
                               key=${`ctot-d-${cls.id}`}
-                              title=${`Trực tiếp: ${dSum} HV | Tổng lớp: ${cSum}/${cls.learners || 0} HV`}
-                              className="border-r border-slate-200 px-1 py-1.5 text-center text-[#AE1C3F]"
+                              title=${`Trực tiếp: ${dSum}/${venueInfo.maxDirect} (Sức chứa ${venueInfo.venue}: ${venueInfo.detail}) | Tổng lớp: ${cSum}/${cls.learners || 0} HV`}
+                              className=${`border-r border-slate-200 px-1 py-1.5 text-center ${
+                                overVenue ? 'text-red-700 bg-red-100/90 font-extrabold' : 'text-[#AE1C3F]'
+                              }`}
                             >
-                              ${dSum}
+                              ${overVenue ? `⚠️${dSum}/${venueInfo.maxDirect}` : `${dSum}/${venueInfo.maxDirect}`}
                             </td>
                             <td
                               key=${`ctot-o-${cls.id}`}
@@ -645,11 +651,11 @@ export function AllocationMatrixView({
                           <td
                             key=${`ctot-${cls.id}`}
                             className=${`border-r border-slate-300 px-1.5 py-1.5 text-center ${
-                              over ? 'text-red-700 bg-red-100/70' : 'text-[#AE1C3F]'
+                              overVenue || over ? 'text-red-700 bg-red-100/80' : 'text-[#AE1C3F]'
                             }`}
-                            title=${`Đã phân bổ ${cSum} / Chỉ tiêu ${cls.learners || 0} HV`}
+                            title=${`Đã phân bổ ${cSum} / Chỉ tiêu ${cls.learners || 0} HV • Sức chứa ${venueInfo.venue}: tối đa ${venueInfo.maxDirect} HV (${venueInfo.detail})`}
                           >
-                            ${cSum}/${cls.learners || 0}
+                            ${overVenue ? `⚠️${cSum}/${venueInfo.maxDirect}` : `${cSum}/${cls.learners || 0}`}
                           </td>
                         `;
                       })}
@@ -1028,15 +1034,19 @@ export function AllocationMatrixView({
                           ? activeUnits.reduce((a, u) => a + (onlineAllocations[cls.id]?.[u.id] || 0), 0)
                           : 0;
                         const cSum = dSum + oSum;
+                        const venueInfo = getClassVenueInfo(cls);
+                        const overVenue = dSum > venueInfo.maxDirect;
                         const over = cSum > (cls.learners || 0) * 1.15;
                         if (hyb) {
                           return html`
                             <td
                               key=${`tot-d-${cls.id}`}
-                              title=${`Trực tiếp: ${dSum} HV | Tổng lớp (TT+OL): ${cSum}/${cls.learners || 0} HV`}
-                              className="border-r border-slate-200 px-1 py-1.5 text-center text-[#AE1C3F]"
+                              title=${`Trực tiếp: ${dSum}/${venueInfo.maxDirect} (${venueInfo.venue}: ${venueInfo.detail}) | Tổng lớp (TT+OL): ${cSum}/${cls.learners || 0} HV`}
+                              className=${`border-r border-slate-200 px-1 py-1.5 text-center ${
+                                overVenue ? 'text-red-700 bg-red-100/90 font-extrabold' : 'text-[#AE1C3F]'
+                              }`}
                             >
-                              ${dSum}
+                              ${overVenue ? `⚠️${dSum}/${venueInfo.maxDirect}` : `${dSum}/${venueInfo.maxDirect}`}
                             </td>
                             <td
                               key=${`tot-o-${cls.id}`}
@@ -1053,11 +1063,11 @@ export function AllocationMatrixView({
                           <td
                             key=${`tot-${cls.id}`}
                             className=${`border-r border-slate-300 px-1.5 py-1.5 text-center ${
-                              over ? 'text-red-700 bg-red-100/70' : 'text-[#AE1C3F]'
+                              overVenue || over ? 'text-red-700 bg-red-100/80' : 'text-[#AE1C3F]'
                             }`}
-                            title=${`Chỉ tiêu lớp: ${cls.learners || 0} HV`}
+                            title=${`Chỉ tiêu lớp: ${cls.learners || 0} HV • Sức chứa ${venueInfo.venue}: tối đa ${venueInfo.maxDirect} HV (${venueInfo.detail})`}
                           >
-                            ${cSum}/${cls.learners || 0}
+                            ${overVenue ? `⚠️${cSum}/${venueInfo.maxDirect}` : `${cSum}/${cls.learners || 0}`}
                           </td>
                         `;
                       })}

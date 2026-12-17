@@ -26,6 +26,7 @@ import {
   computeUnitWeeklyLoad,
   EXCLUDED_ALLOCATION_PROGRAMS,
   getClassAllocatedTotal,
+  getClassVenueInfo,
   getISOWeekKey,
   getProgramAllocatedMap,
   isUnitAllowedAtLocation,
@@ -151,6 +152,8 @@ export function ClassModal({
   const targetLearners = Number(form?.learners) || 0;
   const hasSat = form ? classIncludesSaturday(form) : false;
   const progMeta = (form && programDemands[form.programCode]) || null;
+  const venueInfo = form ? getClassVenueInfo({ ...cls, ...form }) : null;
+  const isOverVenueCap = Boolean(venueInfo && directTotal > venueInfo.maxDirect);
 
   const usedOtherMap = useMemo(() => {
     if (!cls || !form || !canAllocate) return {};
@@ -386,13 +389,31 @@ export function ClassModal({
                     </div>
                     ${isHybrid
                       ? html`
-                          <div className="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200">
+                          <div
+                            className=${`px-2.5 py-1.5 rounded-lg border ${
+                              isOverVenueCap ? 'bg-red-50 border-red-300' : 'bg-white border-rose-200'
+                            }`}
+                            title=${venueInfo ? `${venueInfo.venue} — ${venueInfo.detail}` : ''}
+                          >
                             <span className="text-slate-500">Trực tiếp: </span>
-                            <strong className="text-[#AE1C3F] tabular-nums">${directTotal} HV</strong>
+                            <strong className=${`tabular-nums ${isOverVenueCap ? 'text-red-700' : 'text-[#AE1C3F]'}`}>
+                              ${isOverVenueCap ? '⚠️ ' : ''}${directTotal}/${venueInfo?.maxDirect || 100} HV
+                            </strong>
                           </div>
                           <div className="px-2.5 py-1.5 rounded-lg bg-white border border-cyan-300">
                             <span className="text-slate-500">Trực tuyến: </span>
                             <strong className="text-cyan-900 tabular-nums">${onlineTotal} HV</strong>
+                          </div>
+                        `
+                      : venueInfo
+                      ? html`
+                          <div
+                            className=${`px-2.5 py-1.5 rounded-lg border ${
+                              isOverVenueCap ? 'bg-red-50 border-red-300 text-red-700 font-bold' : 'bg-sky-50/70 border-sky-200 text-sky-900'
+                            }`}
+                            title=${venueInfo.detail}
+                          >
+                            🏛️ Sức chứa: <strong className="tabular-nums">${venueInfo.maxDirect} HV</strong>
                           </div>
                         `
                       : null}
@@ -478,13 +499,13 @@ export function ClassModal({
                     </label>
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    ${strictAreasForLoc
+                    ${venueInfo
+                      ? html`<span title=${venueInfo.detail}>🏛️ <strong>${venueInfo.venue}</strong> (${venueInfo.detail})</span>`
+                      : strictAreasForLoc
                       ? form.location === 'Hà Nội'
                         ? '🔒 Quy tắc HN: Chỉ phân bổ TSC & Chi nhánh địa bàn Hà Nội'
                         : '🔒 Quy tắc TPHCM: Chỉ phân bổ CN TPHCM, VPĐD khu vực miền Nam & TT PDTD tại TPHCM'
-                      : progMeta?.hasMau04
-                      ? `Nguồn: Mẫu 04 (${progMeta.rawTotal} nhu cầu) • Ưu tiên: ${prefAreas.join(', ')}`
-                      : `Nguồn: Tự phân bổ theo vùng • Ưu tiên: ${prefAreas.join(', ')}`}
+                      : ''}
                   </div>
                 </div>
 

@@ -16,6 +16,110 @@ export const EXCLUDED_ALLOCATION_PROGRAMS = new Set(['LĐ-AI11']);
 export const HYBRID_MAX_DIRECT_PER_UNIT = 5;
 export const HYBRID_MAX_ONLINE_PER_UNIT_CLASS = 20;
 
+// Official Agribank Venue Direct Capacity from 'sức chứa.docx'
+export const LOCATION_CAPACITY_META = {
+  'Lào Cai': {
+    maxDirect: 100,
+    venue: 'CSĐT CN Yên Bái (ngõ 31 Lê Văn Tám)',
+    detail: 'Hội trường 150 • Ăn 100 • Nghỉ 100',
+  },
+  'Hải Phòng': {
+    maxDirect: 110,
+    venue: 'Nhà nghỉ Đồ Sơn (8 Lý Thánh Tông)',
+    detail: 'Hội trường 170 • Ăn 120 • Nghỉ 100 (tối đa 110)',
+  },
+  'Phú Thọ (Tam Đảo)': {
+    maxDirect: 70,
+    venue: 'Nhà nghỉ Agribank Tam Đảo - Vĩnh Phúc II',
+    detail: 'Hội trường 80 • Ăn 100 • Nghỉ 70',
+  },
+  'Ninh Bình': {
+    maxDirect: 110,
+    venue: '45 Bạch Đằng (CN Nam Định)',
+    detail: 'Hội trường 200 • Ăn 250 • Nghỉ 110',
+  },
+  'Thanh Hoá': {
+    maxDirect: 110,
+    venue: 'KS Hương Biển (37 Hồ Xuân Hương, Sầm Sơn)',
+    detail: 'Hội trường 350/100 • Ăn 300 • Nghỉ 200 (1 lớp 100–110)',
+  },
+  'Nghệ An': {
+    maxDirect: 110,
+    venue: 'Nhà nghỉ Điều dưỡng Cửa Lò (184 Bình Minh)',
+    detail: 'Hội trường 200/120 • Ăn 200 • Nghỉ 100 (tối đa 110)',
+  },
+  'Hà Tĩnh': {
+    maxDirect: 100,
+    venue: '05 Xô Viết Nghệ Tĩnh & KS Sailing',
+    detail: 'Hội trường 100 • Ăn 100 • Nghỉ 54 + thuê ngoài (tối đa 100)',
+  },
+  'Lâm Đồng': {
+    maxDirect: 110,
+    venue: 'KS Ngân hàng Dâu tằm tơ (Seri, Bảo Lộc)',
+    detail: 'Hội trường 500/200/80 • Ăn 450 • Nghỉ 110',
+  },
+  'Long Hải': {
+    maxDirect: 100,
+    venue: 'CSĐT Long Hải (516 Võ Thị Sáu)',
+    detail: 'Hội trường 100 • Ăn 150 • Nghỉ 100 (thuê thêm ngoài → 100)',
+  },
+  'Hà Nội': {
+    maxDirect: 100,
+    venue: '18 Trần Hữu Dực (525/70) & 36 Đại Từ - Viện NCĐT (66)',
+    detail: 'Tòa nhà 18 Trần Hữu Dực & 36 Đại Từ (66 HV) • C3 Phương Liệt không khai thác 2027',
+  },
+  HCM: {
+    maxDirect: 100,
+    venue: 'VPĐD MN 2A Phó Đức Chính (200) & 20 Hoàng Diệu (60)',
+    detail: 'Hội trường 200 / 60 • Ăn 200 / 60',
+  },
+  'Đà Nẵng': {
+    maxDirect: 100,
+    venue: 'VPĐD MT 228 đường 2/9 & KS Minh Toàn Athena',
+    detail: 'Hội trường 100 • KS Minh Toàn Athena',
+  },
+  'Cần Thơ': {
+    maxDirect: 100,
+    venue: 'KS Ninh Kiều Riverside (02 Hai Bà Trưng)',
+    detail: 'Hội trường 100',
+  },
+  'Bắc Ninh': {
+    maxDirect: 100,
+    venue: 'Cơ sở đào tạo / Hội trường địa phương',
+    detail: 'Sức chứa tiêu chuẩn 100',
+  },
+  'Nước ngoài (Dự kiến)': {
+    maxDirect: 100,
+    venue: 'Đào tạo tại nước ngoài',
+    detail: 'Theo kế hoạch',
+  },
+};
+
+export function getClassDirectCapacity(cls) {
+  if (!cls) return 100;
+  if (cls.location === 'Hà Nội' && (cls.programCode === 'SP-BHCS' || cls.programCode === 'NV-HNAG')) {
+    return 66;
+  }
+  return LOCATION_CAPACITY_META[cls.location]?.maxDirect || 100;
+}
+
+export function getClassVenueInfo(cls) {
+  const base = LOCATION_CAPACITY_META[cls?.location] || {
+    maxDirect: 100,
+    venue: cls?.location || '',
+    detail: 'Sức chứa tiêu chuẩn 100',
+  };
+  const maxDirect = getClassDirectCapacity(cls);
+  if (cls?.location === 'Hà Nội' && maxDirect === 66) {
+    return {
+      maxDirect: 66,
+      venue: 'Trường Đào tạo cán bộ (Viện NCĐT) — 36 Đại Từ',
+      detail: 'Hội trường 66 • Phòng ăn 80',
+    };
+  }
+  return { ...base, maxDirect };
+}
+
 export const STRICT_LOC_AREAS = {
   'Hà Nội': ['Hà Nội'],
   HCM: ['TPHCM'],
@@ -352,21 +456,29 @@ export function autoAllocateSingleClass(
     }
 
     const trimmed = progressiveTrimMap(unitQuota, targetSeats);
+    const localWant = {};
     for (const u of activeUnits) {
       const q = trimmed[u.id] || 0;
       if (q <= 0) continue;
       const isLocalDirect = isStrictLoc
         ? STRICT_LOC_AREAS[cls.location].includes(u.area)
         : u.area === prefAreas[0];
-
-      let dTake = 0;
       if (isLocalDirect) {
-        dTake = Math.min(q, HYBRID_MAX_DIRECT_PER_UNIT);
-        if (dTake > 0) directOut[u.id] = dTake;
+        localWant[u.id] = Math.min(q, HYBRID_MAX_DIRECT_PER_UNIT);
       }
+    }
+    const maxDirCap = Math.min(getClassDirectCapacity(cls), targetSeats);
+    const trimmedDirect = progressiveTrimMap(localWant, maxDirCap);
+    for (const [uid, dq] of Object.entries(trimmedDirect)) {
+      if (dq > 0) directOut[uid] = dq;
+    }
+
+    for (const u of activeUnits) {
+      const q = trimmed[u.id] || 0;
+      if (q <= 0) continue;
+      const dTake = directOut[u.id] || 0;
       const remOl = q - dTake;
       if (remOl > 0) {
-        // Share evenly across K classes (capped at 20/unit/class)
         const perClsOl = Math.min(HYBRID_MAX_ONLINE_PER_UNIT_CLASS, Math.max(1, Math.round(remOl / K)));
         if (perClsOl > 0) onlineOut[u.id] = perClsOl;
       }
@@ -374,7 +486,9 @@ export function autoAllocateSingleClass(
     return { direct: directOut, online: onlineOut };
   }
 
-  // Pure Direct class
+  // Pure Direct class (respect venue direct capacity!)
+  const venueCap = getClassDirectCapacity(cls);
+  const effTargetSeats = Math.min(targetSeats, venueCap);
   const allowedUnits = activeUnits.filter((u) => isUnitAllowedAtLocation(u, cls.location));
   const wkLoadReport = computeUnitWeeklyLoad(
     allClasses,
@@ -398,7 +512,7 @@ export function autoAllocateSingleClass(
       const effRem = !hasSat && curWk >= 6 ? Math.max(1, Math.floor(rem * 0.5)) : rem;
       candidates[u.id] = effRem;
     }
-    if (!isStrictLoc && Object.values(candidates).reduce((a, b) => a + b, 0) < targetSeats * 0.7) {
+    if (!isStrictLoc && Object.values(candidates).reduce((a, b) => a + b, 0) < effTargetSeats * 0.7) {
       for (const u of allowedUnits) {
         if (candidates[u.id]) continue;
         const raw = progMeta.demands[u.id] || 0;
@@ -409,11 +523,11 @@ export function autoAllocateSingleClass(
   } else {
     const eligible = allowedUnits.filter((u) => (isStrictLoc ? true : prefAreas.includes(u.area)));
     const pool = eligible.length > 0 ? eligible : allowedUnits;
-    const perU = Math.max(1, Math.ceil(targetSeats / Math.max(1, pool.length)));
+    const perU = Math.max(1, Math.ceil(effTargetSeats / Math.max(1, pool.length)));
     for (const u of pool) candidates[u.id] = perU;
   }
 
-  return { direct: progressiveTrimMap(candidates, targetSeats), online: {} };
+  return { direct: progressiveTrimMap(candidates, effTargetSeats), online: {} };
 }
 
 /**
@@ -480,19 +594,28 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
     }
 
     const perCap = {};
+    const directCap = {};
     const used = {};
-    const bCap = Math.max(1, Math.floor(scaledTarget / sortedCls.length));
-    const rCap = scaledTarget - bCap * sortedCls.length;
-    sortedCls.forEach((c, i) => {
-      perCap[c.id] = bCap + (i < rCap ? 1 : 0);
+    sortedCls.forEach((c) => {
+      directCap[c.id] = getClassDirectCapacity(c);
       used[c.id] = 0;
       nextAllocations[c.id] = {};
       if (isHybridClass(c)) nextOnlineAllocations[c.id] = {};
     });
 
     if (progIsHybrid) {
+      const bCap = Math.max(1, Math.floor(scaledTarget / sortedCls.length));
+      const rCap = scaledTarget - bCap * sortedCls.length;
+      sortedCls.forEach((c, i) => {
+        perCap[c.id] = bCap + (i < rCap ? 1 : 0);
+      });
+
       const hybridCls = sortedCls.filter((c) => isHybridClass(c));
       const K = Math.max(1, hybridCls.length);
+
+      // Phase 1: Collect local direct requests (<=5/unit), then water-fill trim each class <= venue directCap!
+      const localWantByCls = {};
+      sortedCls.forEach((c) => (localWantByCls[c.id] = {}));
       for (const [uid, qty] of Object.entries(pool).sort((a, b) => b[1] - a[1])) {
         const u = unitById.get(uid);
         if (!u) continue;
@@ -501,26 +624,39 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
           const pref = LOC_TO_AREAS[c.location] || AREA_LIST;
           return u.area === pref[0];
         });
-
-        let directTake = 0;
         if (localCands.length > 0) {
           localCands.sort(
             (a, b) =>
-              used[a.id] - used[b.id] ||
+              Object.keys(localWantByCls[a.id]).length - Object.keys(localWantByCls[b.id]).length ||
               (wkLoad.get(`${uid}|${getISOWeekKey(a.startDate)}`) || 0) -
                 (wkLoad.get(`${uid}|${getISOWeekKey(b.startDate)}`) || 0)
           );
           const bestLocal = localCands[0];
-          directTake = Math.min(qty, HYBRID_MAX_DIRECT_PER_UNIT);
-          if (directTake > 0) {
-            nextAllocations[bestLocal.id][uid] = directTake;
-            used[bestLocal.id] += directTake;
-            const wk = getISOWeekKey(bestLocal.startDate);
-            wkLoad.set(`${uid}|${wk}`, (wkLoad.get(`${uid}|${wk}`) || 0) + directTake);
+          const wantD = Math.min(qty, HYBRID_MAX_DIRECT_PER_UNIT);
+          if (wantD > 0) localWantByCls[bestLocal.id][uid] = wantD;
+        }
+      }
+
+      const directAssignedUnit = {};
+      for (const c of sortedCls) {
+        const wantMap = localWantByCls[c.id];
+        if (!wantMap || Object.keys(wantMap).length === 0) continue;
+        const maxDir = Math.min(directCap[c.id], perCap[c.id]);
+        const trimmedDir = progressiveTrimMap(wantMap, maxDir);
+        for (const [uid, dq] of Object.entries(trimmedDir)) {
+          if (dq > 0) {
+            nextAllocations[c.id][uid] = dq;
+            directAssignedUnit[uid] = (directAssignedUnit[uid] || 0) + dq;
+            used[c.id] += dq;
+            const wk = getISOWeekKey(c.startDate);
+            wkLoad.set(`${uid}|${wk}`, (wkLoad.get(`${uid}|${wk}`) || 0) + dq);
           }
         }
+      }
 
-        const remOl = qty - directTake;
+      // Phase 2: Remaining demand -> Online (<=20/unit/class), distributed EVENLY across K classes
+      for (const [uid, qty] of Object.entries(pool).sort((a, b) => b[1] - a[1])) {
+        const remOl = qty - (directAssignedUnit[uid] || 0);
         if (remOl > 0) {
           const totOl = Math.min(remOl, HYBRID_MAX_ONLINE_PER_UNIT_CLASS * K);
           const baseOl = Math.floor(totOl / K);
@@ -540,6 +676,26 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
         }
       }
     } else {
+      // Pure Direct: cap each class strictly by its venue direct capacity!
+      const totalVenueCap = sortedCls.reduce((s, c) => s + directCap[c.id], 0);
+      const effTarget = Math.min(scaledTarget, totalVenueCap);
+      if (scaledTarget > totalVenueCap) {
+        pool = progressiveTrimMap(pool, effTarget);
+      }
+      sortedCls.forEach((c) => (perCap[c.id] = 0));
+      let remT = effTarget;
+      while (remT > 0) {
+        let progressed = false;
+        for (const c of sortedCls) {
+          if (remT <= 0) break;
+          if (perCap[c.id] < directCap[c.id]) {
+            perCap[c.id]++;
+            remT--;
+            progressed = true;
+          }
+        }
+        if (!progressed) break;
+      }
       for (const [uid, qty] of Object.entries(pool).sort((a, b) => b[1] - a[1])) {
         const u = unitById.get(uid);
         if (!u) continue;
