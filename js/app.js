@@ -100,8 +100,32 @@ function App() {
     units: [],
     programDemands: {},
     initialAllocations: {},
+    initialOnlineAllocations: {},
   };
   const calendar = useMemo(() => buildCalendar2027(initialData.holidays), [initialData.holidays]);
+
+  // Upgrade older saved payloads (before dual Direct/Online Hybrid columns) WITHOUT losing any direct-class edits (like GS-PCRT)!
+  const hydrateDualAllocations = useCallback(
+    (savedDirect, savedOnline, classList) => {
+      if (savedOnline && Object.keys(savedOnline).length > 0) {
+        return {
+          allocations: savedDirect || cloneDeepObj(initialAllocData.initialAllocations),
+          onlineAllocations: savedOnline,
+        };
+      }
+      const nextDirect = cloneDeepObj(savedDirect || initialAllocData.initialAllocations);
+      const nextOnline = cloneDeepObj(initialAllocData.initialOnlineAllocations || {});
+      // For Hybrid classes in legacy saves (where online column didn't exist yet), adopt the clean <=5 Direct baseline
+      const hybridIds = new Set((classList || initialData.classes).filter((c) => isHybridClass(c)).map((c) => c.id));
+      for (const cid of hybridIds) {
+        if (initialAllocData.initialAllocations && initialAllocData.initialAllocations[cid]) {
+          nextDirect[cid] = cloneDeepObj(initialAllocData.initialAllocations[cid]);
+        }
+      }
+      return { allocations: nextDirect, onlineAllocations: nextOnline };
+    },
+    [initialAllocData, initialData.classes]
+  );
 
   const loadInitialState = () => {
     try {
@@ -116,6 +140,7 @@ function App() {
             assignedTeam:
               c.assignedTeam || teamById.get(c.id) || teamByProg.get(c.programCode) || '100% Giảng viên Agribank',
           }));
+          const dual = hydrateDualAllocations(parsed.allocations, parsed.onlineAllocations, hydratedClasses);
           return {
             classes: renumberClassesChronologically(hydratedClasses, { syncBaselineCodes: true }),
             locations: parsed.locations || initialData.locations,
@@ -125,7 +150,8 @@ function App() {
                 : cloneDeepObj(initialAllocData.units)
             ),
             programDemands: parsed.programDemands || cloneDeepObj(initialAllocData.programDemands),
-            allocations: parsed.allocations || cloneDeepObj(initialAllocData.initialAllocations),
+            allocations: dual.allocations,
+            onlineAllocations: dual.onlineAllocations,
             orgLog: Array.isArray(parsed.orgLog) ? parsed.orgLog : [],
             defaultThreshold: parsed.defaultThreshold || 2,
             locationThresholds: parsed.locationThresholds || { ...DEFAULT_LOCATION_THRESHOLDS },
@@ -145,6 +171,7 @@ function App() {
       units: cloneDeepObj(initialAllocData.units),
       programDemands: cloneDeepObj(initialAllocData.programDemands),
       allocations: cloneDeepObj(initialAllocData.initialAllocations),
+      onlineAllocations: cloneDeepObj(initialAllocData.initialOnlineAllocations || {}),
       orgLog: [],
       defaultThreshold: 2,
       locationThresholds: { ...DEFAULT_LOCATION_THRESHOLDS },
@@ -166,6 +193,7 @@ function App() {
   const [units, setUnits] = useState(boot.units);
   const [programDemands, setProgramDemands] = useState(boot.programDemands);
   const [allocations, setAllocations] = useState(boot.allocations);
+  const [onlineAllocations, setOnlineAllocations] = useState(boot.onlineAllocations);
   const [orgLog, setOrgLog] = useState(boot.orgLog);
   const [activeView, setActiveView] = useState('gantt'); // 'gantt' | 'allocation' | 'unitload'
   const [isOrgModalOpen, setIsOrgModalOpen] = useState(false);
@@ -302,7 +330,11 @@ function App() {
         setUnits(normalizeUnitsArea(payload.units));
       }
       if (payload.programDemands) setProgramDemands(payload.programDemands);
-      if (payload.allocations) setAllocations(payload.allocations);
+      if (payload.allocations || payload.onlineAllocations) {
+        const dual = hydrateDualAllocations(payload.allocations, payload.onlineAllocations, renumbered);
+        setAllocations(dual.allocations);
+        setOnlineAllocations(dual.onlineAllocations);
+      }
       if (Array.isArray(payload.orgLog)) setOrgLog(payload.orgLog);
       if (payload.defaultThreshold) setDefaultThreshold(payload.defaultThreshold);
       if (payload.locationThresholds) setLocationThresholds(payload.locationThresholds);
@@ -665,10 +697,21 @@ function App() {
     [zoomKey]
   );
 
-  // Allocation Handlers
+  // Allocation Handlers (Direct + Online for Hybrid classes)
   const handleUpdateAllocationCell = useCallback((classId, unitId, qty) => {
     const n = Math.max(0, parseInt(qty, 10) || 0);
     setAllocations((prev) => {
+      const curMap = { ...(prev[classId] || {}) };
+      if (n > 0) curMap[unitId] = n;
+      else delete curMap[unitId];
+      return { ...prev, [classId]: curMap };
+    });
+    setHasUnsavedChanges(true);
+  }, []);
+
+  const handleUpdateOnlineAllocationCell = useCallback((classId, unitId, qty) => {
+    const n = Math.max(0, parseInt(qty, 10) || 0);
+    setOnlineAllocations((prev) => {
       const curMap = { ...(prev[classId] || {}) };
       if (n > 0) curMap[unitId] = n;
       else delete curMap[unitId];
@@ -682,6 +725,11 @@ function App() {
     setHasUnsavedChanges(true);
   }, []);
 
+  const handleUpdateClassOnlineAllocations = useCallback((classId, nextUnitMap) => {
+    setOnlineAllocations((prev) => ({ ...prev, [classId]: { ...nextUnitMap } }));
+    setHasUnsavedChanges(true);
+  }, []);
+
   const handleAutoAllocateSingleClass = useCallback(
     (cls) => {
       const suggested = autoAllocateSingleClass(
@@ -690,37 +738,48 @@ function App() {
         locations,
         units,
         programDemands,
-        allocations
+        allocations,
+        onlineAllocations
       );
-      setAllocations((prev) => ({ ...prev, [cls.id]: suggested }));
+      setAllocations((prev) => ({ ...prev, [cls.id]: suggested.direct || {} }));
+      if (isHybridClass(cls)) {
+        setOnlineAllocations((prev) => ({ ...prev, [cls.id]: suggested.online || {} }));
+      }
       setHasUnsavedChanges(true);
-      const total = Object.values(suggested).reduce((a, b) => a + b, 0);
-      const unitCount = Object.values(suggested).filter((v) => v > 0).length;
+      const dTot = Object.values(suggested.direct || {}).reduce((a, b) => a + b, 0);
+      const oTot = Object.values(suggested.online || {}).reduce((a, b) => a + b, 0);
       showToast(
-        `Đã tự động gợi ý phân bổ ${total} HV (${unitCount} đơn vị) cho lớp ${cls.code}.`,
+        isHybridClass(cls)
+          ? `Đã tự động gợi ý phân bổ lớp ${cls.code}: ${dTot} HV Trực tiếp (≤5/ĐV) + ${oTot} HV Trực tuyến (≤20/ĐV).`
+          : `Đã tự động gợi ý phân bổ ${dTot} HV cho lớp ${cls.code}.`,
         'success'
       );
     },
-    [locations, units, programDemands, allocations, showToast]
+    [locations, units, programDemands, allocations, onlineAllocations, showToast]
   );
 
   const handleAutoAllocateAll = useCallback(
     (trimPct = 100) => {
-      const nextAllocs = autoAllocateAllPhysical(
+      const res = autoAllocateAllPhysical(
         classesRef.current,
         locations,
         units,
         programDemands,
         trimPct
       );
-      setAllocations(nextAllocs);
+      setAllocations(res.allocations);
+      setOnlineAllocations(res.onlineAllocations);
       setHasUnsavedChanges(true);
-      let totalSeats = 0;
-      for (const am of Object.values(nextAllocs)) {
-        for (const v of Object.values(am)) totalSeats += v;
+      let dSeats = 0;
+      let oSeats = 0;
+      for (const am of Object.values(res.allocations || {})) {
+        for (const v of Object.values(am)) dSeats += v;
+      }
+      for (const am of Object.values(res.onlineAllocations || {})) {
+        for (const v of Object.values(am)) oSeats += v;
       }
       showToast(
-        `Đã chạy tự động phân bổ toàn bộ 256 lớp Trực tiếp/Kết hợp (mức ${trimPct}%, áp dụng chặt địa bàn HN & TPHCM): ${totalSeats.toLocaleString('vi-VN')} lượt HV.`,
+        `Đã tự động phân bổ 256 lớp (mức ${trimPct}%): ${(dSeats + oSeats).toLocaleString('vi-VN')} lượt HV (Trực tiếp: ${dSeats.toLocaleString('vi-VN')} • Trực tuyến: ${oSeats.toLocaleString('vi-VN')}).`,
         'success'
       );
     },
@@ -730,10 +789,11 @@ function App() {
   const handleApplyOrgAction = useCallback(
     (action) => {
       try {
-        const res = applyOrgRestructure({ units, programDemands, allocations }, action);
+        const res = applyOrgRestructure({ units, programDemands, allocations, onlineAllocations }, action);
         setUnits(res.units);
         setProgramDemands(res.programDemands);
         setAllocations(res.allocations);
+        setOnlineAllocations(res.onlineAllocations);
         setOrgLog((prev) => [res.logEntry, ...prev]);
         setHasUnsavedChanges(true);
         showToast(res.logEntry.summary, 'success');
@@ -741,7 +801,7 @@ function App() {
         showToast(err.message || 'Lỗi cập nhật biến động đơn vị.', 'error');
       }
     },
-    [units, programDemands, allocations, showToast]
+    [units, programDemands, allocations, onlineAllocations, showToast]
   );
 
   // Build snapshot payload & summary stats for Cloud / LocalStorage / JSON
@@ -752,6 +812,7 @@ function App() {
       units,
       programDemands,
       allocations,
+      onlineAllocations,
       orgLog,
       defaultThreshold,
       locationThresholds,
@@ -765,6 +826,7 @@ function App() {
       units,
       programDemands,
       allocations,
+      onlineAllocations,
       orgLog,
       defaultThreshold,
       locationThresholds,
@@ -779,13 +841,16 @@ function App() {
     for (const am of Object.values(allocations || {})) {
       for (const v of Object.values(am || {})) allocated += Number(v) || 0;
     }
+    for (const am of Object.values(onlineAllocations || {})) {
+      for (const v of Object.values(am || {})) allocated += Number(v) || 0;
+    }
     return {
       classes: classes.length,
       modified: kpis.modifiedCount,
       allocated,
       units: activeUnitsCount,
     };
-  }, [classes.length, kpis.modifiedCount, allocations, activeUnitsCount]);
+  }, [classes.length, kpis.modifiedCount, allocations, onlineAllocations, activeUnitsCount]);
 
   // Cloud Auth & Save & 15-Version History Handlers
   const handleUnlockEditor = useCallback(
@@ -934,6 +999,7 @@ function App() {
           units,
           programDemands,
           allocations,
+          onlineAllocations,
           orgLog,
           defaultThreshold,
           locationThresholds,
@@ -958,6 +1024,7 @@ function App() {
     setUnits(cloneDeepObj(initialAllocData.units));
     setProgramDemands(cloneDeepObj(initialAllocData.programDemands));
     setAllocations(cloneDeepObj(initialAllocData.initialAllocations));
+    setOnlineAllocations(cloneDeepObj(initialAllocData.initialOnlineAllocations || {}));
     setOrgLog([]);
     commitClasses(cloneClasses(initialData.classes), 'Đã khôi phục toàn bộ lịch & phân bổ về bản gốc.');
   }, [initialData, initialAllocData, commitClasses]);
@@ -999,44 +1066,50 @@ function App() {
 
   const handleExportMasterAlloc = useCallback(() => {
     try {
-      exportMasterAllocationExcel(units, classes, locations, programDemands, allocations, orgLog);
-      showToast('Đã xuất File Phân bổ 2027 chung (.xlsx) kèm Nhật ký biến động ĐV!', 'success');
+      exportMasterAllocationExcel(units, classes, locations, programDemands, allocations, orgLog, onlineAllocations);
+      showToast('Đã xuất File Phân bổ 2027 chung (.xlsx) kèm 2 cột Trực tiếp / Trực tuyến cho lớp Kết hợp!', 'success');
     } catch (err) {
       showToast('Lỗi xuất Phân bổ chung: ' + err.message, 'error');
     }
-  }, [units, classes, locations, programDemands, allocations, orgLog, showToast]);
+  }, [units, classes, locations, programDemands, allocations, orgLog, onlineAllocations, showToast]);
 
   const handleExportClassRoster = useCallback(() => {
     try {
-      exportClassRosterExcel(units, classes, locations, allocations);
+      exportClassRosterExcel(units, classes, locations, allocations, onlineAllocations);
       showToast('Đã xuất Phiếu phân bổ chi tiết theo từng Lớp (.xlsx)!', 'success');
     } catch (err) {
       showToast('Lỗi xuất Phiếu phân bổ theo lớp: ' + err.message, 'error');
     }
-  }, [units, classes, locations, allocations, showToast]);
+  }, [units, classes, locations, allocations, onlineAllocations, showToast]);
 
   const handleExportSingleClass = useCallback(
     (cls, progMeta) => {
       try {
-        exportSingleClassAllocationExcel(cls, units, allocations, progMeta || programDemands[cls.programCode] || null);
+        exportSingleClassAllocationExcel(
+          cls,
+          units,
+          allocations,
+          progMeta || programDemands[cls.programCode] || null,
+          onlineAllocations
+        );
         showToast(`Đã xuất file Excel phân bổ riêng cho lớp ${cls.code}!`, 'success');
       } catch (err) {
         showToast('Lỗi xuất Excel lớp: ' + err.message, 'error');
       }
     },
-    [units, allocations, programDemands, showToast]
+    [units, allocations, onlineAllocations, programDemands, showToast]
   );
 
   const handleExportSingleProgram = useCallback(
     (prog) => {
       try {
-        exportSingleProgramAllocationExcel(prog, units, allocations);
+        exportSingleProgramAllocationExcel(prog, units, allocations, onlineAllocations);
         showToast(`Đã xuất file Excel phân bổ chương trình ${prog.programCode} (Tổng hợp + từng lớp)!`, 'success');
       } catch (err) {
         showToast('Lỗi xuất Excel chương trình: ' + err.message, 'error');
       }
     },
-    [units, allocations, showToast]
+    [units, allocations, onlineAllocations, showToast]
   );
 
   return html`
@@ -1152,6 +1225,7 @@ function App() {
               holidays=${holidays}
               conflictReport=${conflictReport}
               allocations=${allocations}
+              onlineAllocations=${onlineAllocations}
               zoomKey=${zoomKey}
               highlightedClassIds=${highlightedClassIds}
               scrollContainerRef=${scrollContainerRef}
@@ -1194,8 +1268,10 @@ function App() {
             locations=${locations}
             programDemands=${programDemands}
             allocations=${allocations}
+            onlineAllocations=${onlineAllocations}
             orgLog=${orgLog}
             onUpdateCell=${handleUpdateAllocationCell}
+            onUpdateOnlineCell=${handleUpdateOnlineAllocationCell}
             onOpenClassAllocation=${(cls) =>
               setEditingState({ cls, isNew: false, initialTab: 'allocation' })}
             onOpenOrgModal=${() => setIsOrgModalOpen(true)}
@@ -1214,6 +1290,7 @@ function App() {
             classes=${classes}
             locations=${locations}
             allocations=${allocations}
+            onlineAllocations=${onlineAllocations}
             onOpenClassAllocation=${(cls) =>
               setEditingState({ cls, isNew: false, initialTab: 'allocation' })}
             onJumpToClassOnGantt=${handleJumpToClassOnGantt}
@@ -1231,11 +1308,13 @@ function App() {
         units=${units}
         programDemands=${programDemands}
         allocations=${allocations}
+        onlineAllocations=${onlineAllocations}
         onClose=${() => setEditingState(null)}
         onSave=${handleModalSave}
         onDelete=${handleModalDelete}
         onDuplicate=${handleModalDuplicate}
         onUpdateClassAllocations=${handleUpdateClassAllocations}
+        onUpdateClassOnlineAllocations=${handleUpdateClassOnlineAllocations}
         onAutoAllocateClass=${handleAutoAllocateSingleClass}
         onExportSingleClass=${handleExportSingleClass}
       />

@@ -46,11 +46,13 @@ export function ClassModal({
   units = [],
   programDemands = {},
   allocations = {},
+  onlineAllocations = {},
   onClose,
   onSave,
   onDelete,
   onDuplicate,
   onUpdateClassAllocations,
+  onUpdateClassOnlineAllocations,
   onAutoAllocateClass,
   onExportSingleClass,
 }) {
@@ -70,7 +72,7 @@ export function ClassModal({
     const canAlloc = !isNew && !(locObj && locObj.isOnline) && !isExcluded;
     setActiveTab(canAlloc && initialTab === 'allocation' ? 'allocation' : 'info');
     setUnitSearch('');
-    setAreaFilter(STRICT_LOC_AREAS[cls.location]?.[0] || 'ALL');
+    setAreaFilter(isHybridClass(cls) ? 'ALL' : STRICT_LOC_AREAS[cls.location]?.[0] || 'ALL');
     setOnlyRelevantUnits(true);
     setForm({
       code: cls.code || '',
@@ -140,22 +142,25 @@ export function ClassModal({
   const isExcludedProgram = Boolean(form && EXCLUDED_ALLOCATION_PROGRAMS.has(form.programCode));
   const canAllocate = !isNew && !isOnlineLoc && !isExcludedProgram;
   const strictAreasForLoc = form ? STRICT_LOC_AREAS[form.location] || null : null;
-  const classAllocMap = (cls && allocations[cls.id]) || {};
-  const allocatedTotal = cls ? getClassAllocatedTotal(allocations, cls.id) : 0;
-  const targetLearners = Number(form?.learners) || 0;
   const isHybrid = form ? isHybridClass(form) : false;
+  const classAllocMap = (cls && allocations[cls.id]) || {};
+  const classOnlineMap = (cls && isHybrid && onlineAllocations[cls.id]) || {};
+  const directTotal = cls ? getClassAllocatedTotal(allocations, cls.id) : 0;
+  const onlineTotal = cls && isHybrid ? getClassAllocatedTotal(onlineAllocations, cls.id) : 0;
+  const allocatedTotal = directTotal + onlineTotal;
+  const targetLearners = Number(form?.learners) || 0;
   const hasSat = form ? classIncludesSaturday(form) : false;
   const progMeta = (form && programDemands[form.programCode]) || null;
 
   const usedOtherMap = useMemo(() => {
     if (!cls || !form || !canAllocate) return {};
-    return getProgramAllocatedMap(allClasses, allocations, form.programCode, cls.id);
-  }, [cls, form, canAllocate, allClasses, allocations]);
+    return getProgramAllocatedMap(allClasses, allocations, form.programCode, cls.id, onlineAllocations);
+  }, [cls, form, canAllocate, allClasses, allocations, onlineAllocations]);
 
   const weekLoadMap = useMemo(() => {
     if (!cls || !form || !canAllocate) return new Map();
     const wk = getISOWeekKey(form.startDate);
-    const report = computeUnitWeeklyLoad(allClasses, locations, units, allocations);
+    const report = computeUnitWeeklyLoad(allClasses, locations, units, allocations, {}, onlineAllocations);
     const m = new Map();
     for (const u of units) {
       if (u.status !== 'active') continue;
@@ -163,7 +168,7 @@ export function ClassModal({
       if (cell) m.set(u.id, cell);
     }
     return m;
-  }, [cls, form, canAllocate, allClasses, locations, units, allocations]);
+  }, [cls, form, canAllocate, allClasses, locations, units, allocations, onlineAllocations]);
 
   const prefAreas = useMemo(() => {
     if (!form) return AREA_LIST;
@@ -180,14 +185,14 @@ export function ClassModal({
       if (q && !`${u.name} ${u.code} ${u.area}`.toLowerCase().includes(q)) return false;
       if (onlyRelevantUnits) {
         const dem = demands[u.id] || 0;
-        const cur = classAllocMap[u.id] || 0;
+        const cur = (classAllocMap[u.id] || 0) + (classOnlineMap[u.id] || 0);
         if (dem === 0 && cur === 0) return false;
       }
       return true;
     });
     return list.sort((a, b) => {
-      const ca = classAllocMap[a.id] || 0;
-      const cb = classAllocMap[b.id] || 0;
+      const ca = (classAllocMap[a.id] || 0) + (classOnlineMap[a.id] || 0);
+      const cb = (classAllocMap[b.id] || 0) + (classOnlineMap[b.id] || 0);
       if ((cb > 0) !== (ca > 0)) return cb > 0 ? 1 : -1;
       const pa = prefAreas.includes(a.area) ? 0 : 1;
       const pb = prefAreas.includes(b.area) ? 0 : 1;
@@ -197,7 +202,7 @@ export function ClassModal({
       if (db !== da) return db - da;
       return a.name.localeCompare(b.name, 'vi');
     });
-  }, [canAllocate, units, areaFilter, unitSearch, onlyRelevantUnits, progMeta, classAllocMap, prefAreas]);
+  }, [canAllocate, units, areaFilter, unitSearch, onlyRelevantUnits, progMeta, classAllocMap, classOnlineMap, prefAreas]);
 
   if (!cls || !form) return null;
 
@@ -210,11 +215,21 @@ export function ClassModal({
     onUpdateClassAllocations(cls.id, nextMap);
   };
 
+  const handleUnitOnlineQtyChange = (unitId, rawVal) => {
+    if (!onUpdateClassOnlineAllocations) return;
+    const qty = Math.max(0, parseInt(rawVal, 10) || 0);
+    const nextMap = { ...classOnlineMap };
+    if (qty > 0) nextMap[unitId] = qty;
+    else delete nextMap[unitId];
+    onUpdateClassOnlineAllocations(cls.id, nextMap);
+  };
+
   const handleClearClassAlloc = () => {
     if (!onUpdateClassAllocations) return;
     if (allocatedTotal === 0) return;
     if (!window.confirm(`Xóa toàn bộ phân bổ (${allocatedTotal} HV) của lớp ${form.code}?`)) return;
     onUpdateClassAllocations(cls.id, {});
+    if (isHybrid && onUpdateClassOnlineAllocations) onUpdateClassOnlineAllocations(cls.id, {});
   };
 
   const durationDays = diffDaysInclusive(form.startDate, form.endDate);
@@ -364,17 +379,26 @@ export function ClassModal({
               <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
                 <!-- Allocation KPI & Quick Actions Strip -->
                 <div className="px-5 py-3 bg-emerald-50/50 border-b border-emerald-200/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <div className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200">
                       <span className="text-slate-500">Chỉ tiêu lớp: </span>
                       <strong className="text-slate-900 tabular-nums">${targetLearners} HV</strong>
                     </div>
+                    ${isHybrid
+                      ? html`
+                          <div className="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200">
+                            <span className="text-slate-500">Trực tiếp: </span>
+                            <strong className="text-[#AE1C3F] tabular-nums">${directTotal} HV</strong>
+                          </div>
+                          <div className="px-2.5 py-1.5 rounded-lg bg-white border border-cyan-300">
+                            <span className="text-slate-500">Trực tuyến: </span>
+                            <strong className="text-cyan-900 tabular-nums">${onlineTotal} HV</strong>
+                          </div>
+                        `
+                      : null}
                     <div className="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200">
-                      <span className="text-slate-500">Đã phân bổ: </span>
+                      <span className="text-slate-500">Tổng đã PB: </span>
                       <strong className="text-[#007A33] tabular-nums">${allocatedTotal} HV</strong>
-                      <span className="text-slate-400 ml-1">
-                        (${Object.values(classAllocMap).filter((v) => v > 0).length} ĐV)
-                      </span>
                     </div>
                     <div
                       className=${`px-2.5 py-1.5 rounded-lg border font-bold tabular-nums ${
@@ -474,7 +498,11 @@ export function ClassModal({
                         <th className="text-right px-2 py-2 font-bold tabular-nums">Nhu cầu ĐK</th>
                         <th className="text-right px-2 py-2 font-bold tabular-nums">Đã PB lớp khác</th>
                         <th className="text-right px-2 py-2 font-bold tabular-nums">Còn lại</th>
-                        <th className="text-center px-2 py-2 font-bold text-[#007A33]">PB lớp này</th>
+                        <th className="text-center px-2 py-2 font-bold text-[#007A33]">
+                          ${isHybrid ? 'Trực tiếp (≤5)' : 'PB lớp này'}
+                        </th>
+                        ${isHybrid &&
+                          html`<th className="text-center px-2 py-2 font-bold text-cyan-900 bg-cyan-50/70">Trực tuyến (≤20)</th>`}
                         <th className="text-center px-2 py-2 font-bold">Tải tuần này</th>
                       </tr>
                     </thead>
@@ -482,13 +510,15 @@ export function ClassModal({
                       ${filteredUnitsForAlloc.map((u) => {
                         const dem = progMeta?.demands?.[u.id] || 0;
                         const other = usedOtherMap[u.id] || 0;
-                        const cur = classAllocMap[u.id] || 0;
+                        const curD = classAllocMap[u.id] || 0;
+                        const curO = isHybrid ? classOnlineMap[u.id] || 0 : 0;
+                        const cur = curD + curO;
                         const rem = dem - other - cur;
                         const wkCell = weekLoadMap.get(u.id);
                         const wkDirect = wkCell ? wkCell.directWeekday : 0;
                         const wkTotal = wkCell ? wkCell.total : 0;
                         const isOverload = wkDirect >= 6 || wkTotal >= 15;
-                        const inPref = isHybrid || prefAreas.includes(u.area);
+                        const inPref = prefAreas.includes(u.area);
 
                         return html`
                           <tr
@@ -499,8 +529,7 @@ export function ClassModal({
                               <div className="flex items-center gap-1.5">
                                 <span className="truncate">${u.name}</span>
                                 ${inPref &&
-                                  !isHybrid &&
-                                  html`<span className="text-[9.5px] px-1 rounded bg-sky-50 text-sky-700 border border-sky-200 shrink-0">Gần điểm</span>`}
+                                  html`<span className="text-[9.5px] px-1 rounded bg-sky-50 text-sky-700 border border-sky-200 shrink-0">Địa bàn</span>`}
                               </div>
                             </td>
                             <td className="px-2 py-1.5 text-[11px] text-slate-500 whitespace-nowrap">${u.area}</td>
@@ -518,21 +547,43 @@ export function ClassModal({
                                 type="number"
                                 min="0"
                                 max="500"
-                                value=${cur || ''}
+                                value=${curD || ''}
                                 placeholder="0"
                                 onInput=${(e) => handleUnitQtyChange(u.id, e.target.value)}
                                 className=${`w-16 px-2 py-1 text-center text-xs font-bold rounded-md border tabular-nums focus:outline-none focus:border-[#007A33] ${
-                                  cur > 0
+                                  isHybrid && curD > 5
+                                    ? 'bg-amber-50 border-amber-400 text-amber-900'
+                                    : curD > 0
                                     ? 'bg-emerald-50 border-emerald-400 text-[#007A33]'
                                     : 'bg-white border-slate-300 text-slate-700'
                                 }`}
                               />
                             </td>
+                            ${isHybrid &&
+                              html`
+                                <td className="px-2 py-1 text-center bg-cyan-50/25">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max="500"
+                                    value=${curO || ''}
+                                    placeholder="0"
+                                    onInput=${(e) => handleUnitOnlineQtyChange(u.id, e.target.value)}
+                                    className=${`w-16 px-2 py-1 text-center text-xs font-bold rounded-md border tabular-nums focus:outline-none focus:border-cyan-700 ${
+                                      curO > 20
+                                        ? 'bg-amber-50 border-amber-400 text-amber-900'
+                                        : curO > 0
+                                        ? 'bg-cyan-50 border-cyan-400 text-cyan-900'
+                                        : 'bg-white border-slate-300 text-slate-700'
+                                    }`}
+                                  />
+                                </td>
+                              `}
                             <td className="px-2 py-1.5 text-center whitespace-nowrap">
                               ${wkTotal > 0
                                 ? html`
                                     <span
-                                      title=${`Trực tiếp T2–T6: ${wkDirect} HV | Kết hợp/T7: ${wkTotal - wkDirect} HV`}
+                                      title=${`Trực tiếp T2–T6: ${wkDirect} HV | Kết hợp/T7/Trực tuyến: ${wkTotal - wkDirect} HV`}
                                       className=${`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-bold tabular-nums ${
                                         isOverload
                                           ? 'bg-red-100 text-red-700 border border-red-300'
@@ -550,8 +601,8 @@ export function ClassModal({
                       ${filteredUnitsForAlloc.length === 0 &&
                         html`
                           <tr>
-                            <td colSpan="7" className="px-4 py-8 text-center text-slate-500">
-                              Không có đơn vị nào phù hợp. Hãy bỏ chọn <strong>"Chỉ hiện ĐV có nhu cầu / đã PB"</strong> để chọn từ toàn bộ 172 đơn vị.
+                            <td colSpan=${isHybrid ? 8 : 7} className="px-4 py-8 text-center text-slate-500">
+                              Không có đơn vị nào phù hợp. Hãy bỏ chọn <strong>"Chỉ hiện ĐV có nhu cầu / đã PB"</strong> để chọn từ toàn bộ 173 đơn vị.
                             </td>
                           </tr>
                         `}

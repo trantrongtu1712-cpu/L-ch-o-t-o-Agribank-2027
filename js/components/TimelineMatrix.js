@@ -28,7 +28,7 @@ import {
   isClassModified,
   isHybridClass,
 } from '../utils/scheduler.js';
-import { EXCLUDED_ALLOCATION_PROGRAMS, getClassAllocatedTotal } from '../utils/allocationUtils.js';
+import { EXCLUDED_ALLOCATION_PROGRAMS, getClassAllocatedBreakdown } from '../utils/allocationUtils.js';
 
 const { useState, useMemo, useRef, useEffect, useCallback } = window.React;
 const html = window.htm.bind(window.React.createElement);
@@ -66,6 +66,7 @@ export function TimelineMatrix({
   holidays,
   conflictReport,
   allocations = {},
+  onlineAllocations = {},
   zoomKey,
   highlightedClassIds,
   scrollContainerRef,
@@ -784,12 +785,13 @@ export function TimelineMatrix({
           holidays=${holidays}
           locations=${locations}
           allocations=${allocations}
+          onlineAllocations=${onlineAllocations}
         />`}
     </div>
   `;
 }
 
-function ClassTooltip({ tooltip, conflictReport, holidays, locations, allocations }) {
+function ClassTooltip({ tooltip, conflictReport, holidays, locations, allocations, onlineAllocations }) {
   const { cls, x, y } = tooltip;
   const aud = getAudienceStyle(cls.section);
   const isVenueConf = conflictReport.venueConflictClassIds.has(cls.id);
@@ -802,10 +804,9 @@ function ClassTooltip({ tooltip, conflictReport, holidays, locations, allocation
   const hasSun = hasSundayInRange(cls.startDate, cls.endDate);
   const isOnlineLoc = Boolean(locations.find((l) => l.id === cls.location)?.isOnline);
   const isAllocatable = !isOnlineLoc && !EXCLUDED_ALLOCATION_PROGRAMS.has(cls.programCode);
-  const allocatedCount = isAllocatable ? getClassAllocatedTotal(allocations, cls.id) : 0;
-  const allocUnitCount = isAllocatable
-    ? Object.values(allocations[cls.id] || {}).filter((v) => Number(v) > 0).length
-    : 0;
+  const allocBreakdown = isAllocatable
+    ? getClassAllocatedBreakdown(allocations, isHybrid ? onlineAllocations : null, cls.id)
+    : { direct: 0, online: 0, total: 0, unitCount: 0 };
 
   // Find specific peer audience classes if audience conflict exists
   const audPeers = isAudConf
@@ -914,8 +915,10 @@ function ClassTooltip({ tooltip, conflictReport, holidays, locations, allocation
             <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50/70 border border-emerald-200/90 flex items-center justify-between gap-2 text-[11px]">
               <span className="font-semibold text-emerald-900">👥 Phân bổ học viên:</span>
               <span className="font-extrabold tabular-nums text-[#007A33]">
-                ${allocatedCount.toLocaleString('vi-VN')} / ${(cls.learners || 0).toLocaleString('vi-VN')} HV
-                <span className="font-normal text-slate-500 ml-1">(${allocUnitCount} ĐV)</span>
+                ${allocBreakdown.total.toLocaleString('vi-VN')} / ${(cls.learners || 0).toLocaleString('vi-VN')} HV
+                ${isHybrid
+                  ? html`<span className="font-semibold text-cyan-800 ml-1">(TT: ${allocBreakdown.direct} • OL: ${allocBreakdown.online})</span>`
+                  : html`<span className="font-normal text-slate-500 ml-1">(${allocBreakdown.unitCount} ĐV)</span>`}
               </span>
             </div>
           `}

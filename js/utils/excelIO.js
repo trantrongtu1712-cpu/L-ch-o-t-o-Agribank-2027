@@ -343,7 +343,15 @@ export function exportMatrixScheduleExcel(classes, locations, holidays, programC
 // ============================================================================
 // MODE 3 EXPORT: PHÂN BỔ 2027 CHUNG (.xlsx) — GIỐNG CẤU TRÚC PHÂN BỔ 2026 CHUNG
 // ============================================================================
-export function exportMasterAllocationExcel(units, classes, locations, programDemands, allocations, orgLog = []) {
+export function exportMasterAllocationExcel(
+  units,
+  classes,
+  locations,
+  programDemands,
+  allocations,
+  orgLog = [],
+  onlineAllocations = {}
+) {
   const XLSX = getXLSX();
   const wb = XLSX.utils.book_new();
   const onlineSet = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
@@ -384,10 +392,23 @@ export function exportMasterAllocationExcel(units, classes, locations, programDe
     cIdx++;
 
     for (const cls of clsList) {
-      r0.push('');
-      r1.push(`${cls.code}\n(${cls.location} ${formatShortRange(cls.startDate, cls.endDate)})`);
-      colDefs.push({ type: 'cls', pc, cls });
-      cIdx++;
+      const hyb = isHybridClass(cls);
+      const locDate = `${cls.location} ${formatShortRange(cls.startDate, cls.endDate)}`;
+      if (hyb) {
+        r0.push('');
+        r1.push(`${cls.code} - Trực tiếp\n(${locDate})`);
+        colDefs.push({ type: 'cls_direct', pc, cls });
+        cIdx++;
+        r0.push('');
+        r1.push(`${cls.code} - Trực tuyến\n(${locDate})`);
+        colDefs.push({ type: 'cls_online', pc, cls });
+        cIdx++;
+      } else {
+        r0.push('');
+        r1.push(`${cls.code}\n(${locDate})`);
+        colDefs.push({ type: 'cls_direct', pc, cls });
+        cIdx++;
+      }
     }
 
     r0.push('');
@@ -409,14 +430,21 @@ export function exportMasterAllocationExcel(units, classes, locations, programDe
     if (cd.type === 'dem') {
       const demMap = programDemands[cd.pc]?.demands || {};
       rTotal.push(activeUnits.reduce((s, u) => s + (demMap[u.id] || 0), 0));
-    } else if (cd.type === 'cls') {
+    } else if (cd.type === 'cls_direct') {
       rTotal.push(getClassAllocatedTotal(allocations, cd.cls.id));
+    } else if (cd.type === 'cls_online') {
+      rTotal.push(getClassAllocatedTotal(onlineAllocations, cd.cls.id));
     } else if (cd.type === 'sum') {
-      rTotal.push(cd.clsList.reduce((s, cl) => s + getClassAllocatedTotal(allocations, cl.id), 0));
+      rTotal.push(
+        cd.clsList.reduce((s, cl) => s + getClassAllocatedTotal(allocations, cl.id, onlineAllocations), 0)
+      );
     } else {
       const demMap = programDemands[cd.pc]?.demands || {};
       const totD = activeUnits.reduce((s, u) => s + (demMap[u.id] || 0), 0);
-      const totA = cd.clsList.reduce((s, cl) => s + getClassAllocatedTotal(allocations, cl.id), 0);
+      const totA = cd.clsList.reduce(
+        (s, cl) => s + getClassAllocatedTotal(allocations, cl.id, onlineAllocations),
+        0
+      );
       rTotal.push(totD - totA);
     }
   }
@@ -432,13 +460,29 @@ export function exportMasterAllocationExcel(units, classes, locations, programDe
       for (const cd of colDefs) {
         if (cd.type === 'dem') {
           row.push(programDemands[cd.pc]?.demands?.[u.id] || 0);
-        } else if (cd.type === 'cls') {
+        } else if (cd.type === 'cls_direct') {
           row.push(allocations[cd.cls.id]?.[u.id] || 0);
+        } else if (cd.type === 'cls_online') {
+          row.push(onlineAllocations[cd.cls.id]?.[u.id] || 0);
         } else if (cd.type === 'sum') {
-          row.push(cd.clsList.reduce((s, cl) => s + (allocations[cl.id]?.[u.id] || 0), 0));
+          row.push(
+            cd.clsList.reduce(
+              (s, cl) =>
+                s +
+                (allocations[cl.id]?.[u.id] || 0) +
+                (isHybridClass(cl) ? onlineAllocations[cl.id]?.[u.id] || 0 : 0),
+              0
+            )
+          );
         } else {
           const dem = programDemands[cd.pc]?.demands?.[u.id] || 0;
-          const pb = cd.clsList.reduce((s, cl) => s + (allocations[cl.id]?.[u.id] || 0), 0);
+          const pb = cd.clsList.reduce(
+            (s, cl) =>
+              s +
+              (allocations[cl.id]?.[u.id] || 0) +
+              (isHybridClass(cl) ? onlineAllocations[cl.id]?.[u.id] || 0 : 0),
+            0
+          );
           row.push(dem - pb);
         }
       }
@@ -473,7 +517,7 @@ export function exportMasterAllocationExcel(units, classes, locations, programDe
 // ============================================================================
 // MODE 4 EXPORT: PHIẾU PHÂN BỔ CHI TIẾT THEO TỪNG LỚP (.xlsx) — TRIỆU TẬP
 // ============================================================================
-export function exportClassRosterExcel(units, classes, locations, allocations) {
+export function exportClassRosterExcel(units, classes, locations, allocations, onlineAllocations = {}) {
   const XLSX = getXLSX();
   const wb = XLSX.utils.book_new();
   const onlineSet = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
@@ -494,23 +538,50 @@ export function exportClassRosterExcel(units, classes, locations, allocations) {
     'Khu vực ĐV',
     'Mã đơn vị',
     'Tên đơn vị được phân bổ',
-    'Số lượng HV',
+    'SL Trực tiếp',
+    'SL Trực tuyến',
+    'Tổng SL HV',
   ];
   const detailRows = [detailHeaders];
   const summaryRows = [
-    ['TT', 'Mã lớp', 'Tên chương trình', 'Hình thức', 'Địa điểm', 'Thời gian', 'Chỉ tiêu HV', 'Tổng Đã PB', 'Chênh lệch', 'Số ĐV tham gia'],
+    [
+      'TT',
+      'Mã lớp',
+      'Tên chương trình',
+      'Hình thức',
+      'Địa điểm',
+      'Thời gian',
+      'Chỉ tiêu HV',
+      'PB Trực tiếp',
+      'PB Trực tuyến',
+      'Tổng Đã PB',
+      'Chênh lệch',
+      'Số ĐV tham gia',
+    ],
   ];
 
   let dSeq = 1;
   phys.forEach((cls, idx) => {
-    const am = allocations[cls.id] || {};
-    const entries = Object.entries(am)
-      .filter(([, q]) => q > 0)
-      .map(([uid, q]) => ({ u: unitMap.get(uid), q }))
-      .filter((x) => x.u)
-      .sort((a, b) => AREA_LIST.indexOf(a.u.area) - AREA_LIST.indexOf(b.u.area) || a.u.name.localeCompare(b.u.name, 'vi'));
+    const hyb = isHybridClass(cls);
+    const dm = allocations[cls.id] || {};
+    const om = hyb ? onlineAllocations[cls.id] || {} : {};
+    const uids = new Set([...Object.keys(dm), ...Object.keys(om)]);
+    const entries = Array.from(uids)
+      .map((uid) => ({
+        u: unitMap.get(uid),
+        dq: Number(dm[uid]) || 0,
+        oq: Number(om[uid]) || 0,
+      }))
+      .filter((x) => x.u && x.dq + x.oq > 0)
+      .sort(
+        (a, b) =>
+          AREA_LIST.indexOf(a.u.area) - AREA_LIST.indexOf(b.u.area) ||
+          a.u.name.localeCompare(b.u.name, 'vi')
+      );
 
-    const sumQ = entries.reduce((s, x) => s + x.q, 0);
+    const sumD = entries.reduce((s, x) => s + x.dq, 0);
+    const sumO = entries.reduce((s, x) => s + x.oq, 0);
+    const sumQ = sumD + sumO;
     summaryRows.push([
       idx + 1,
       cls.code,
@@ -519,12 +590,14 @@ export function exportClassRosterExcel(units, classes, locations, allocations) {
       cls.location,
       `${formatVNDate(cls.startDate)} - ${formatVNDate(cls.endDate)}`,
       cls.learners || 0,
+      sumD,
+      hyb ? sumO : 0,
       sumQ,
       sumQ - (cls.learners || 0),
       entries.length,
     ]);
 
-    for (const { u, q } of entries) {
+    for (const { u, dq, oq } of entries) {
       detailRows.push([
         dSeq++,
         cls.code,
@@ -537,7 +610,9 @@ export function exportClassRosterExcel(units, classes, locations, allocations) {
         u.area,
         u.code,
         u.name,
-        q,
+        dq || '',
+        hyb ? oq || '' : '',
+        dq + oq,
       ]);
     }
   });
@@ -545,14 +620,15 @@ export function exportClassRosterExcel(units, classes, locations, allocations) {
   const wsDet = XLSX.utils.aoa_to_sheet(detailRows);
   wsDet['!cols'] = [
     { wch: 6 }, { wch: 16 }, { wch: 42 }, { wch: 14 }, { wch: 16 },
-    { wch: 13 }, { wch: 13 }, { wch: 22 }, { wch: 16 }, { wch: 10 }, { wch: 30 }, { wch: 12 },
+    { wch: 13 }, { wch: 13 }, { wch: 22 }, { wch: 16 }, { wch: 10 }, { wch: 30 },
+    { wch: 12 }, { wch: 13 }, { wch: 12 },
   ];
   XLSX.utils.book_append_sheet(wb, wsDet, 'Chi Tiet Trieu Tap');
 
   const wsSum = XLSX.utils.aoa_to_sheet(summaryRows);
   wsSum['!cols'] = [
     { wch: 5 }, { wch: 16 }, { wch: 44 }, { wch: 14 }, { wch: 16 },
-    { wch: 24 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 14 },
+    { wch: 24 }, { wch: 12 }, { wch: 12 }, { wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 14 },
   ];
   XLSX.utils.book_append_sheet(wb, wsSum, 'Tong Hop Theo Lop');
 
@@ -577,25 +653,47 @@ function safeSheetName(str, fallback = 'Sheet') {
 // ============================================================================
 // MODE 5 EXPORT: PHIẾU PHÂN BỔ RIÊNG CHO 1 LỚP CỤ THỂ (.xlsx)
 // ============================================================================
-export function exportSingleClassAllocationExcel(cls, units, allocations, programMeta = null) {
+export function exportSingleClassAllocationExcel(
+  cls,
+  units,
+  allocations,
+  programMeta = null,
+  onlineAllocations = {}
+) {
   const XLSX = getXLSX();
   const wb = XLSX.utils.book_new();
   const unitMap = new Map(units.map((u) => [u.id, u]));
-  const am = allocations[cls.id] || {};
+  const hyb = isHybridClass(cls);
+  const dm = allocations[cls.id] || {};
+  const om = hyb ? onlineAllocations[cls.id] || {} : {};
   const demands = programMeta?.demands || {};
 
-  const entries = Object.entries(am)
-    .filter(([, q]) => Number(q) > 0)
-    .map(([uid, q]) => ({ u: unitMap.get(uid), q: Number(q) }))
-    .filter((x) => x.u)
+  const uids = new Set([...Object.keys(dm), ...Object.keys(om)]);
+  const entries = Array.from(uids)
+    .map((uid) => ({
+      u: unitMap.get(uid),
+      dq: Number(dm[uid]) || 0,
+      oq: Number(om[uid]) || 0,
+    }))
+    .filter((x) => x.u && x.dq + x.oq > 0)
     .sort(
       (a, b) =>
         AREA_LIST.indexOf(a.u.area) - AREA_LIST.indexOf(b.u.area) ||
         a.u.name.localeCompare(b.u.name, 'vi')
     );
 
-  const totalPB = entries.reduce((s, x) => s + x.q, 0);
+  const totalDirect = entries.reduce((s, x) => s + x.dq, 0);
+  const totalOnline = entries.reduce((s, x) => s + x.oq, 0);
+  const totalPB = totalDirect + totalOnline;
   const audienceTxt = programMeta?.audience || cls.audience || '';
+
+  const headerRow = hyb
+    ? ['TT', 'Khu vực', 'Mã đơn vị', 'Tên đơn vị được phân bổ', 'Nhu cầu ĐK (Mẫu 04)', 'SL Trực tiếp', 'SL Trực tuyến', 'Tổng HV', 'Ghi chú']
+    : ['TT', 'Khu vực', 'Mã đơn vị', 'Tên đơn vị được phân bổ', 'Nhu cầu ĐK (Mẫu 04)', 'Số lượng HV phân bổ', 'Ghi chú'];
+
+  const summaryLabel = hyb
+    ? `${totalPB} / ${cls.learners || 0} HV (Trực tiếp: ${totalDirect} • Trực tuyến: ${totalOnline} • ${entries.length} ĐV)`
+    : `${totalPB} / ${cls.learners || 0} HV (${entries.length} đơn vị)`;
 
   const rows = [
     ['NGÂN HÀNG NÔNG NGHIỆP VÀ PHÁT TRIỂN NÔNG THÔN VIỆT NAM (AGRIBANK)'],
@@ -604,32 +702,35 @@ export function exportSingleClassAllocationExcel(cls, units, allocations, progra
     ['Mã lớp:', cls.code, 'Địa điểm tổ chức:', cls.location],
     ['Tên chương trình:', cls.programName, 'Thời gian học:', `${formatVNDate(cls.startDate)} – ${formatVNDate(cls.endDate)} (${diffDaysInclusive(cls.startDate, cls.endDate)} ngày)`],
     ['Hình thức đào tạo:', cls.mode, 'Đơn vị / Tổ phụ trách:', cls.assignedTeam || '100% Giảng viên Agribank'],
-    ['Đối tượng (Phụ lục I):', audienceTxt, 'Chỉ tiêu / Đã phân bổ:', `${totalPB} / ${cls.learners || 0} HV (${entries.length} đơn vị)`],
+    ['Đối tượng (Phụ lục I):', audienceTxt, 'Chỉ tiêu / Đã phân bổ:', summaryLabel],
     [],
-    ['TT', 'Khu vực', 'Mã đơn vị', 'Tên đơn vị được phân bổ', 'Nhu cầu ĐK (Mẫu 04)', 'Số lượng HV phân bổ', 'Ghi chú'],
+    headerRow,
   ];
 
-  entries.forEach(({ u, q }, idx) => {
+  entries.forEach(({ u, dq, oq }, idx) => {
     const dem = demands[u.id] || '';
-    rows.push([idx + 1, u.area, u.code || '', u.name, dem, q, '']);
+    if (hyb) {
+      rows.push([idx + 1, u.area, u.code || '', u.name, dem, dq || '', oq || '', dq + oq, '']);
+    } else {
+      rows.push([idx + 1, u.area, u.code || '', u.name, dem, dq, '']);
+    }
   });
 
-  rows.push(['', '', '', `TỔNG CỘNG (${entries.length} đơn vị)`, '', totalPB, '']);
+  if (hyb) {
+    rows.push(['', '', '', `TỔNG CỘNG (${entries.length} đơn vị)`, '', totalDirect, totalOnline, totalPB, '']);
+  } else {
+    rows.push(['', '', '', `TỔNG CỘNG (${entries.length} đơn vị)`, '', totalPB, '']);
+  }
 
+  const lastCol = hyb ? 8 : 6;
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!merges'] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } },
-    { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } },
+    { s: { r: 0, c: 0 }, e: { r: 0, c: lastCol } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: lastCol } },
   ];
-  ws['!cols'] = [
-    { wch: 6 },
-    { wch: 18 },
-    { wch: 12 },
-    { wch: 36 },
-    { wch: 18 },
-    { wch: 20 },
-    { wch: 22 },
-  ];
+  ws['!cols'] = hyb
+    ? [{ wch: 6 }, { wch: 18 }, { wch: 12 }, { wch: 36 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 20 }]
+    : [{ wch: 6 }, { wch: 18 }, { wch: 12 }, { wch: 36 }, { wch: 18 }, { wch: 20 }, { wch: 22 }];
 
   XLSX.utils.book_append_sheet(wb, ws, safeSheetName(cls.code, 'PhanBoLop'));
   const stamp = new Date().toISOString().slice(0, 10);
@@ -639,21 +740,32 @@ export function exportSingleClassAllocationExcel(cls, units, allocations, progra
 // ============================================================================
 // MODE 6 EXPORT: BẢNG PHÂN BỔ RIÊNG CHO 1 CHƯƠNG TRÌNH (TỔNG HỢP + TỪNG LỚP)
 // ============================================================================
-export function exportSingleProgramAllocationExcel(prog, units, allocations) {
+export function exportSingleProgramAllocationExcel(prog, units, allocations, onlineAllocations = {}) {
   const XLSX = getXLSX();
   const wb = XLSX.utils.book_new();
   const activeUnits = units.filter((u) => u.status === 'active');
   const clsList = [...(prog.classes || [])].sort((a, b) => a.startDate.localeCompare(b.startDate));
   const demands = prog.demands || {};
 
-  // Sheet 1: Bảng tổng hợp theo chương trình (Nhu cầu | Lớp 1..k | Tổng PB | Còn lại)
+  // Build dynamic class columns (2 cols for Hybrid classes, 1 col for Direct classes)
+  const clsCols = [];
+  for (const c of clsList) {
+    const locDate = `${c.location} ${formatShortRange(c.startDate, c.endDate)}`;
+    if (isHybridClass(c)) {
+      clsCols.push({ cls: c, kind: 'direct', label: `${c.code} - Trực tiếp\n(${locDate})` });
+      clsCols.push({ cls: c, kind: 'online', label: `${c.code} - Trực tuyến\n(${locDate})` });
+    } else {
+      clsCols.push({ cls: c, kind: 'direct', label: `${c.code}\n(${locDate})` });
+    }
+  }
+
   const rHeader = [
     'TT',
     'Khu vực',
     'Mã đơn vị',
     'Tên đơn vị',
     'Nhu cầu ĐK',
-    ...clsList.map((c) => `${c.code}\n(${c.location} ${formatShortRange(c.startDate, c.endDate)})`),
+    ...clsCols.map((cc) => cc.label),
     'Tổng Đã PB',
     'Còn lại',
   ];
@@ -667,25 +779,29 @@ export function exportSingleProgramAllocationExcel(prog, units, allocations) {
   ];
 
   let seq = 1;
-  const colTotals = clsList.map(() => 0);
+  const colTotals = clsCols.map(() => 0);
   let totDem = 0;
   let totPB = 0;
 
   for (const u of activeUnits) {
     const dem = demands[u.id] || 0;
-    const perCls = clsList.map((c) => Number(allocations[c.id]?.[u.id]) || 0);
-    const sumPB = perCls.reduce((a, b) => a + b, 0);
+    const perCols = clsCols.map((cc) =>
+      cc.kind === 'online'
+        ? Number(onlineAllocations[cc.cls.id]?.[u.id]) || 0
+        : Number(allocations[cc.cls.id]?.[u.id]) || 0
+    );
+    const sumPB = perCols.reduce((a, b) => a + b, 0);
     if (dem === 0 && sumPB === 0) continue;
     totDem += dem;
     totPB += sumPB;
-    perCls.forEach((v, idx) => (colTotals[idx] += v));
+    perCols.forEach((v, idx) => (colTotals[idx] += v));
     rows.push([
       seq++,
       u.area,
       u.code || '',
       u.name,
       dem || '',
-      ...perCls.map((v) => v || ''),
+      ...perCols.map((v) => v || ''),
       sumPB || '',
       prog.hasMau04 ? dem - sumPB : '',
     ]);
@@ -709,7 +825,7 @@ export function exportSingleProgramAllocationExcel(prog, units, allocations) {
     { wch: 11 },
     { wch: 34 },
     { wch: 12 },
-    ...clsList.map(() => ({ wch: 16 })),
+    ...clsCols.map(() => ({ wch: 15 })),
     { wch: 12 },
     { wch: 12 },
   ];
@@ -719,27 +835,42 @@ export function exportSingleProgramAllocationExcel(prog, units, allocations) {
   const usedSheetNames = new Set(['Tong Hop CT']);
   const unitMap = new Map(units.map((u) => [u.id, u]));
   clsList.forEach((cls, idx) => {
-    const am = allocations[cls.id] || {};
-    const entries = Object.entries(am)
-      .filter(([, q]) => Number(q) > 0)
-      .map(([uid, q]) => ({ u: unitMap.get(uid), q: Number(q) }))
-      .filter((x) => x.u)
+    const hyb = isHybridClass(cls);
+    const dm = allocations[cls.id] || {};
+    const om = hyb ? onlineAllocations[cls.id] || {} : {};
+    const uids = new Set([...Object.keys(dm), ...Object.keys(om)]);
+    const entries = Array.from(uids)
+      .map((uid) => ({ u: unitMap.get(uid), dq: Number(dm[uid]) || 0, oq: Number(om[uid]) || 0 }))
+      .filter((x) => x.u && x.dq + x.oq > 0)
       .sort(
         (a, b) =>
           AREA_LIST.indexOf(a.u.area) - AREA_LIST.indexOf(b.u.area) ||
           a.u.name.localeCompare(b.u.name, 'vi')
       );
-    const sumQ = entries.reduce((s, x) => s + x.q, 0);
-    const cRows = [
-      [`PHIẾU PHÂN BỔ LỚP ${cls.code} — ${cls.programName}`],
-      [`Địa điểm: ${cls.location} | Thời gian: ${formatVNDate(cls.startDate)} – ${formatVNDate(cls.endDate)} | Hình thức: ${cls.mode} | Đã PB: ${sumQ}/${cls.learners || 0} HV`],
-      [],
-      ['TT', 'Khu vực', 'Mã đơn vị', 'Tên đơn vị được phân bổ', 'Số lượng HV'],
-      ...entries.map((x, i) => [i + 1, x.u.area, x.u.code || '', x.u.name, x.q]),
-      ['', '', '', `TỔNG CỘNG (${entries.length} đơn vị)`, sumQ],
-    ];
+    const sumD = entries.reduce((s, x) => s + x.dq, 0);
+    const sumO = entries.reduce((s, x) => s + x.oq, 0);
+    const sumQ = sumD + sumO;
+    const cRows = hyb
+      ? [
+          [`PHIẾU PHÂN BỔ LỚP ${cls.code} — ${cls.programName}`],
+          [`Địa điểm: ${cls.location} | Thời gian: ${formatVNDate(cls.startDate)} – ${formatVNDate(cls.endDate)} | Hình thức: ${cls.mode} | TT: ${sumD} • Trực tuyến: ${sumO} • Tổng: ${sumQ}/${cls.learners || 0} HV`],
+          [],
+          ['TT', 'Khu vực', 'Mã đơn vị', 'Tên đơn vị được phân bổ', 'SL Trực tiếp', 'SL Trực tuyến', 'Tổng HV'],
+          ...entries.map((x, i) => [i + 1, x.u.area, x.u.code || '', x.u.name, x.dq || '', x.oq || '', x.dq + x.oq]),
+          ['', '', '', `TỔNG CỘNG (${entries.length} đơn vị)`, sumD, sumO, sumQ],
+        ]
+      : [
+          [`PHIẾU PHÂN BỔ LỚP ${cls.code} — ${cls.programName}`],
+          [`Địa điểm: ${cls.location} | Thời gian: ${formatVNDate(cls.startDate)} – ${formatVNDate(cls.endDate)} | Hình thức: ${cls.mode} | Đã PB: ${sumQ}/${cls.learners || 0} HV`],
+          [],
+          ['TT', 'Khu vực', 'Mã đơn vị', 'Tên đơn vị được phân bổ', 'Số lượng HV'],
+          ...entries.map((x, i) => [i + 1, x.u.area, x.u.code || '', x.u.name, x.dq]),
+          ['', '', '', `TỔNG CỘNG (${entries.length} đơn vị)`, sumQ],
+        ];
     const wsC = XLSX.utils.aoa_to_sheet(cRows);
-    wsC['!cols'] = [{ wch: 6 }, { wch: 18 }, { wch: 12 }, { wch: 36 }, { wch: 14 }];
+    wsC['!cols'] = hyb
+      ? [{ wch: 6 }, { wch: 18 }, { wch: 12 }, { wch: 36 }, { wch: 13 }, { wch: 13 }, { wch: 12 }]
+      : [{ wch: 6 }, { wch: 18 }, { wch: 12 }, { wch: 36 }, { wch: 14 }];
     let sName = safeSheetName(cls.code, `Lop_${idx + 1}`);
     if (usedSheetNames.has(sName)) sName = safeSheetName(`${sName.slice(0, 27)}_${idx + 1}`);
     usedSheetNames.add(sName);

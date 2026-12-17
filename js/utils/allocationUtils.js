@@ -13,6 +13,8 @@ import { isHybridClass } from './scheduler.js';
 export const AREA_LIST = ['Hà Nội', 'Miền Bắc', 'Miền Trung', 'TPHCM', 'Đông Tây Nam Bộ'];
 
 export const EXCLUDED_ALLOCATION_PROGRAMS = new Set(['LĐ-AI11']);
+export const HYBRID_MAX_DIRECT_PER_UNIT = 5;
+export const HYBRID_MAX_ONLINE_PER_UNIT_CLASS = 20;
 
 export const STRICT_LOC_AREAS = {
   'Hà Nội': ['Hà Nội'],
@@ -81,23 +83,69 @@ export function getWeekLabelVN(iso) {
   return `${fmt(mon)}–${fmt(sun)}`;
 }
 
-export function getClassAllocatedTotal(allocations, classId) {
-  const m = allocations && allocations[classId];
-  if (!m) return 0;
+export function getClassAllocatedTotal(allocations, classId, onlineAllocations = null) {
   let sum = 0;
-  for (const v of Object.values(m)) sum += Number(v) || 0;
+  const dm = allocations && allocations[classId];
+  if (dm) {
+    for (const v of Object.values(dm)) sum += Number(v) || 0;
+  }
+  const om = onlineAllocations && onlineAllocations[classId];
+  if (om) {
+    for (const v of Object.values(om)) sum += Number(v) || 0;
+  }
   return sum;
 }
 
-export function getProgramAllocatedMap(classes, allocations, programCode, excludeClassId = null) {
+export function getClassAllocatedBreakdown(allocations, onlineAllocations, classId) {
+  let direct = 0;
+  let online = 0;
+  const unitSet = new Set();
+  const dm = allocations && allocations[classId];
+  if (dm) {
+    for (const [uid, v] of Object.entries(dm)) {
+      const n = Number(v) || 0;
+      if (n > 0) {
+        direct += n;
+        unitSet.add(uid);
+      }
+    }
+  }
+  const om = onlineAllocations && onlineAllocations[classId];
+  if (om) {
+    for (const [uid, v] of Object.entries(om)) {
+      const n = Number(v) || 0;
+      if (n > 0) {
+        online += n;
+        unitSet.add(uid);
+      }
+    }
+  }
+  return { direct, online, total: direct + online, unitCount: unitSet.size };
+}
+
+export function getProgramAllocatedMap(
+  classes,
+  allocations,
+  programCode,
+  excludeClassId = null,
+  onlineAllocations = null
+) {
   const totals = {};
   for (const cls of classes) {
     if (cls.programCode !== programCode || cls.id === excludeClassId) continue;
-    const m = allocations[cls.id];
-    if (!m) continue;
-    for (const [uid, qty] of Object.entries(m)) {
-      const n = Number(qty) || 0;
-      if (n > 0) totals[uid] = (totals[uid] || 0) + n;
+    const dm = allocations && allocations[cls.id];
+    if (dm) {
+      for (const [uid, qty] of Object.entries(dm)) {
+        const n = Number(qty) || 0;
+        if (n > 0) totals[uid] = (totals[uid] || 0) + n;
+      }
+    }
+    const om = onlineAllocations && onlineAllocations[cls.id];
+    if (om) {
+      for (const [uid, qty] of Object.entries(om)) {
+        const n = Number(qty) || 0;
+        if (n > 0) totals[uid] = (totals[uid] || 0) + n;
+      }
     }
   }
   return totals;
@@ -168,41 +216,59 @@ export function progressiveTrimMap(demandMap, targetTotal) {
 /**
  * Computes weekly learner load across all active units for all Direct & Hybrid classes.
  */
-export function computeUnitWeeklyLoad(classes, locations, units, allocations, { directLimit = 6, totalLimit = 15 } = {}) {
+export function computeUnitWeeklyLoad(
+  classes,
+  locations,
+  units,
+  allocations,
+  { directLimit = 6, totalLimit = 15 } = {},
+  onlineAllocations = {}
+) {
   const onlineSet = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
   const activeUnitMap = new Map(units.filter((u) => u.status === 'active').map((u) => [u.id, u]));
 
-  const weekMeta = new Map(); // weekKey -> { key, label, firstISO }
-  const cellMap = new Map(); // `${uid}|${weekKey}` -> { unitId, weekKey, directWeekday, hybridOrSat, total, items }
+  const weekMeta = new Map();
+  const cellMap = new Map();
   const unitMaxDirect = new Map();
   const unitTotalYear = new Map();
 
   for (const cls of classes) {
     if (!isClassAllocatable(cls, onlineSet)) continue;
-    const alloc = allocations[cls.id];
-    if (!alloc) continue;
+    const isHyb = isHybridClass(cls);
+    const dMap = (allocations && allocations[cls.id]) || {};
+    const oMap = isHyb && onlineAllocations ? onlineAllocations[cls.id] || {} : {};
+    const uids = new Set([...Object.keys(dMap), ...Object.keys(oMap)]);
+    if (uids.size === 0) continue;
 
     const wkKey = getISOWeekKey(cls.startDate);
     if (!weekMeta.has(wkKey)) {
       weekMeta.set(wkKey, { key: wkKey, label: getWeekLabelVN(cls.startDate), firstISO: cls.startDate });
     }
-    const isHyb = isHybridClass(cls);
     const hasSat = classIncludesSaturday(cls);
-    const isRelaxed = isHyb || hasSat;
 
-    for (const [uid, rawQty] of Object.entries(alloc)) {
-      const qty = Number(rawQty) || 0;
-      if (qty <= 0 || !activeUnitMap.has(uid)) continue;
+    for (const uid of uids) {
+      if (!activeUnitMap.has(uid)) continue;
+      const directQty = Number(dMap[uid]) || 0;
+      const onlineQty = Number(oMap[uid]) || 0;
+      const qty = directQty + onlineQty;
+      if (qty <= 0) continue;
+
       const ck = `${uid}|${wkKey}`;
       let cell = cellMap.get(ck);
       if (!cell) {
         cell = { unitId: uid, weekKey: wkKey, directWeekday: 0, hybridOrSat: 0, total: 0, items: [] };
         cellMap.set(ck, cell);
       }
-      if (isRelaxed) cell.hybridOrSat += qty;
-      else cell.directWeekday += qty;
+      // Direct attendees on Mon-Fri count toward weekday direct load; Saturday direct + Online count toward relaxed load
+      if (directQty > 0) {
+        if (hasSat) cell.hybridOrSat += directQty;
+        else cell.directWeekday += directQty;
+      }
+      if (onlineQty > 0) {
+        cell.hybridOrSat += onlineQty;
+      }
       cell.total += qty;
-      cell.items.push({ cls, qty, isHybrid: isHyb, hasSat });
+      cell.items.push({ cls, qty, directQty, onlineQty, isHybrid: isHyb, hasSat });
       unitTotalYear.set(uid, (unitTotalYear.get(uid) || 0) + qty);
       unitMaxDirect.set(uid, Math.max(unitMaxDirect.get(uid) || 0, cell.directWeekday));
     }
@@ -235,11 +301,20 @@ export function computeUnitWeeklyLoad(classes, locations, units, allocations, { 
 }
 
 /**
- * Smart Single-Class Auto-Allocator (triggered from ClassModal "✨ Tự động gợi ý phân bổ")
+ * Smart Single-Class Auto-Allocator (returns { direct, online })
+ * For Hybrid classes: Direct <= 5 for local venue units; Online <= 20/class divided evenly across K classes.
  */
-export function autoAllocateSingleClass(cls, allClasses, locations, units, programDemands, currentAllocations) {
-  if (EXCLUDED_ALLOCATION_PROGRAMS.has(cls.programCode)) return {};
-  const activeUnits = units.filter((u) => u.status === 'active' && isUnitAllowedAtLocation(u, cls.location));
+export function autoAllocateSingleClass(
+  cls,
+  allClasses,
+  locations,
+  units,
+  programDemands,
+  currentAllocations,
+  currentOnlineAllocations = {}
+) {
+  if (EXCLUDED_ALLOCATION_PROGRAMS.has(cls.programCode)) return { direct: {}, online: {} };
+  const activeUnits = units.filter((u) => u.status === 'active');
   const progMeta = programDemands[cls.programCode];
   const targetSeats = Math.max(10, Number(cls.learners) || 60);
   const prefAreas = LOC_TO_AREAS[cls.location] || AREA_LIST;
@@ -247,25 +322,84 @@ export function autoAllocateSingleClass(cls, allClasses, locations, units, progr
   const isHyb = isHybridClass(cls);
   const hasSat = classIncludesSaturday(cls);
 
-  // Remaining demand per unit (excluding this class)
-  const usedOther = getProgramAllocatedMap(allClasses, currentAllocations, cls.programCode, cls.id);
-  const wkLoadReport = computeUnitWeeklyLoad(allClasses, locations, units, { ...currentAllocations, [cls.id]: {} });
+  const usedOther = getProgramAllocatedMap(
+    allClasses,
+    currentAllocations,
+    cls.programCode,
+    cls.id,
+    currentOnlineAllocations
+  );
+
+  if (isHyb) {
+    const onlineSet = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
+    const peerHybrid = allClasses.filter(
+      (c) => c.programCode === cls.programCode && !onlineSet.has(c.location) && isHybridClass(c)
+    );
+    const K = Math.max(1, peerHybrid.length);
+    const directOut = {};
+    const onlineOut = {};
+
+    const hasM04 = Boolean(progMeta && progMeta.hasMau04 && Object.keys(progMeta.demands || {}).length > 0);
+    const unitQuota = {};
+    if (hasM04) {
+      for (const u of activeUnits) {
+        const rem = Math.max(0, (progMeta.demands[u.id] || 0) - (usedOther[u.id] || 0));
+        if (rem > 0) unitQuota[u.id] = rem;
+      }
+    } else {
+      const perU = Math.max(1, Math.ceil(targetSeats / Math.max(1, activeUnits.length)));
+      for (const u of activeUnits) unitQuota[u.id] = perU;
+    }
+
+    const trimmed = progressiveTrimMap(unitQuota, targetSeats);
+    for (const u of activeUnits) {
+      const q = trimmed[u.id] || 0;
+      if (q <= 0) continue;
+      const isLocalDirect = isStrictLoc
+        ? STRICT_LOC_AREAS[cls.location].includes(u.area)
+        : u.area === prefAreas[0];
+
+      let dTake = 0;
+      if (isLocalDirect) {
+        dTake = Math.min(q, HYBRID_MAX_DIRECT_PER_UNIT);
+        if (dTake > 0) directOut[u.id] = dTake;
+      }
+      const remOl = q - dTake;
+      if (remOl > 0) {
+        // Share evenly across K classes (capped at 20/unit/class)
+        const perClsOl = Math.min(HYBRID_MAX_ONLINE_PER_UNIT_CLASS, Math.max(1, Math.round(remOl / K)));
+        if (perClsOl > 0) onlineOut[u.id] = perClsOl;
+      }
+    }
+    return { direct: directOut, online: onlineOut };
+  }
+
+  // Pure Direct class
+  const allowedUnits = activeUnits.filter((u) => isUnitAllowedAtLocation(u, cls.location));
+  const wkLoadReport = computeUnitWeeklyLoad(
+    allClasses,
+    locations,
+    units,
+    { ...currentAllocations, [cls.id]: {} },
+    {},
+    currentOnlineAllocations
+  );
   const thisWeek = getISOWeekKey(cls.startDate);
 
   const candidates = {};
   if (progMeta && progMeta.hasMau04 && Object.keys(progMeta.demands || {}).length > 0) {
-    for (const u of activeUnits) {
+    for (const u of allowedUnits) {
       const raw = progMeta.demands[u.id] || 0;
       const rem = Math.max(0, raw - (usedOther[u.id] || 0));
       if (rem <= 0) continue;
-      const inPref = isStrictLoc ? true : isHyb || prefAreas.includes(u.area);
+      const inPref = isStrictLoc ? true : prefAreas.includes(u.area);
       const curWk = wkLoadReport.cellMap.get(`${u.id}|${thisWeek}`)?.directWeekday || 0;
-      if (!inPref && !isHyb) continue;
-      const effRem = !isHyb && !hasSat && curWk >= 6 ? Math.max(1, Math.floor(rem * 0.5)) : rem;
+      if (!inPref) continue;
+      const effRem = !hasSat && curWk >= 6 ? Math.max(1, Math.floor(rem * 0.5)) : rem;
       candidates[u.id] = effRem;
     }
     if (!isStrictLoc && Object.values(candidates).reduce((a, b) => a + b, 0) < targetSeats * 0.7) {
-      for (const u of activeUnits) {
+      for (const u of allowedUnits) {
         if (candidates[u.id]) continue;
         const raw = progMeta.demands[u.id] || 0;
         const rem = Math.max(0, raw - (usedOther[u.id] || 0));
@@ -273,17 +407,18 @@ export function autoAllocateSingleClass(cls, allClasses, locations, units, progr
       }
     }
   } else {
-    const eligible = activeUnits.filter((u) => (isStrictLoc ? true : isHyb ? true : prefAreas.includes(u.area)));
-    const pool = eligible.length > 0 ? eligible : activeUnits;
+    const eligible = allowedUnits.filter((u) => (isStrictLoc ? true : prefAreas.includes(u.area)));
+    const pool = eligible.length > 0 ? eligible : allowedUnits;
     const perU = Math.max(1, Math.ceil(targetSeats / Math.max(1, pool.length)));
     for (const u of pool) candidates[u.id] = perU;
   }
 
-  return progressiveTrimMap(candidates, targetSeats);
+  return { direct: progressiveTrimMap(candidates, targetSeats), online: {} };
 }
 
 /**
- * Global Auto-Allocator for all Direct & Hybrid classes (excludes LĐ-AI11, strict HN/HCM areas)
+ * Global Auto-Allocator for all Direct & Hybrid classes
+ * Returns { allocations, onlineAllocations }
  */
 export function autoAllocateAllPhysical(classes, locations, units, programDemands, trimPercent = 100) {
   const onlineSet = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
@@ -299,15 +434,17 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
   }
 
   const nextAllocations = {};
+  const nextOnlineAllocations = {};
   const wkLoad = new Map();
 
   for (const [pc, clsList] of byProg.entries()) {
     const sortedCls = [...clsList].sort((a, b) => a.startDate.localeCompare(b.startDate));
     const pm = programDemands[pc];
+    const progIsHybrid = sortedCls.some((c) => isHybridClass(c));
     const baseTarget = pm ? pm.targetTotal : sortedCls.reduce((s, c) => s + (c.learners || 60), 0);
     const scaledTarget = Math.max(sortedCls.length, Math.round((baseTarget * trimPercent) / 100));
 
-    const allStrict = sortedCls.every((c) => Boolean(STRICT_LOC_AREAS[c.location]));
+    const allStrict = !progIsHybrid && sortedCls.every((c) => Boolean(STRICT_LOC_AREAS[c.location]));
     const strictAreaSet = new Set();
     if (allStrict) {
       sortedCls.forEach((c) => (STRICT_LOC_AREAS[c.location] || []).forEach((a) => strictAreaSet.add(a)));
@@ -325,7 +462,9 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
       pool = progressiveTrimMap(activeDem, scaledTarget);
     } else {
       const areas = new Set();
-      if (allStrict) {
+      if (progIsHybrid) {
+        AREA_LIST.forEach((a) => areas.add(a));
+      } else if (allStrict) {
         strictAreaSet.forEach((a) => areas.add(a));
       } else {
         sortedCls.forEach((c) => (LOC_TO_AREAS[c.location] || AREA_LIST).forEach((a) => areas.add(a)));
@@ -348,51 +487,109 @@ export function autoAllocateAllPhysical(classes, locations, units, programDemand
       perCap[c.id] = bCap + (i < rCap ? 1 : 0);
       used[c.id] = 0;
       nextAllocations[c.id] = {};
+      if (isHybridClass(c)) nextOnlineAllocations[c.id] = {};
     });
 
-    for (const [uid, qty] of Object.entries(pool).sort((a, b) => b[1] - a[1])) {
-      const u = unitById.get(uid);
-      if (!u) continue;
-      let left = qty;
-      while (left > 0) {
-        let bestC = null;
-        let bestScore = Infinity;
-        for (const c of sortedCls) {
-          const remC = perCap[c.id] - used[c.id];
-          if (remC <= 0) continue;
-          if (!isUnitAllowedAtLocation(u, c.location)) continue;
+    if (progIsHybrid) {
+      const hybridCls = sortedCls.filter((c) => isHybridClass(c));
+      const K = Math.max(1, hybridCls.length);
+      for (const [uid, qty] of Object.entries(pool).sort((a, b) => b[1] - a[1])) {
+        const u = unitById.get(uid);
+        if (!u) continue;
+        const localCands = sortedCls.filter((c) => {
+          if (STRICT_LOC_AREAS[c.location]) return STRICT_LOC_AREAS[c.location].includes(u.area);
           const pref = LOC_TO_AREAS[c.location] || AREA_LIST;
-          const hyb = isHybridClass(c);
-          const geo = u.area === pref[0] ? 0 : pref.includes(u.area) ? 30 : u.region === locMeta.get(c.location)?.region ? 60 : hyb ? 40 : 220;
-          const wk = getISOWeekKey(c.startDate);
-          const wl = wkLoad.get(`${uid}|${wk}`) || 0;
-          const wWeight = hyb || classIncludesSaturday(c) ? 12 : 45;
-          const sc = geo + wl * wWeight - remC * 0.2;
-          if (sc < bestScore) {
-            bestScore = sc;
-            bestC = c;
+          return u.area === pref[0];
+        });
+
+        let directTake = 0;
+        if (localCands.length > 0) {
+          localCands.sort(
+            (a, b) =>
+              used[a.id] - used[b.id] ||
+              (wkLoad.get(`${uid}|${getISOWeekKey(a.startDate)}`) || 0) -
+                (wkLoad.get(`${uid}|${getISOWeekKey(b.startDate)}`) || 0)
+          );
+          const bestLocal = localCands[0];
+          directTake = Math.min(qty, HYBRID_MAX_DIRECT_PER_UNIT);
+          if (directTake > 0) {
+            nextAllocations[bestLocal.id][uid] = directTake;
+            used[bestLocal.id] += directTake;
+            const wk = getISOWeekKey(bestLocal.startDate);
+            wkLoad.set(`${uid}|${wk}`, (wkLoad.get(`${uid}|${wk}`) || 0) + directTake);
           }
         }
-        if (!bestC) break;
-        const remC = perCap[bestC.id] - used[bestC.id];
-        const take = Math.min(left, remC);
-        nextAllocations[bestC.id][uid] = (nextAllocations[bestC.id][uid] || 0) + take;
-        used[bestC.id] += take;
-        const wk = getISOWeekKey(bestC.startDate);
-        wkLoad.set(`${uid}|${wk}`, (wkLoad.get(`${uid}|${wk}`) || 0) + take);
-        left -= take;
+
+        const remOl = qty - directTake;
+        if (remOl > 0) {
+          const totOl = Math.min(remOl, HYBRID_MAX_ONLINE_PER_UNIT_CLASS * K);
+          const baseOl = Math.floor(totOl / K);
+          const extraOl = totOl % K;
+          const orderedOl = [...hybridCls].sort(
+            (a, b) => used[a.id] - used[b.id] || a.startDate.localeCompare(b.startDate)
+          );
+          orderedOl.forEach((c, idx) => {
+            const qOl = baseOl + (idx < extraOl ? 1 : 0);
+            if (qOl > 0) {
+              nextOnlineAllocations[c.id][uid] = (nextOnlineAllocations[c.id][uid] || 0) + qOl;
+              used[c.id] += qOl;
+              const wk = getISOWeekKey(c.startDate);
+              wkLoad.set(`${uid}|${wk}`, (wkLoad.get(`${uid}|${wk}`) || 0) + Math.max(1, Math.floor(qOl / 3)));
+            }
+          });
+        }
+      }
+    } else {
+      for (const [uid, qty] of Object.entries(pool).sort((a, b) => b[1] - a[1])) {
+        const u = unitById.get(uid);
+        if (!u) continue;
+        let left = qty;
+        while (left > 0) {
+          let bestC = null;
+          let bestScore = Infinity;
+          for (const c of sortedCls) {
+            const remC = perCap[c.id] - used[c.id];
+            if (remC <= 0) continue;
+            if (!isUnitAllowedAtLocation(u, c.location)) continue;
+            const pref = LOC_TO_AREAS[c.location] || AREA_LIST;
+            const geo =
+              u.area === pref[0]
+                ? 0
+                : pref.includes(u.area)
+                ? 30
+                : u.region === locMeta.get(c.location)?.region
+                ? 60
+                : 220;
+            const wk = getISOWeekKey(c.startDate);
+            const wl = wkLoad.get(`${uid}|${wk}`) || 0;
+            const wWeight = classIncludesSaturday(c) ? 12 : 45;
+            const sc = geo + wl * wWeight - remC * 0.2;
+            if (sc < bestScore) {
+              bestScore = sc;
+              bestC = c;
+            }
+          }
+          if (!bestC) break;
+          const remC = perCap[bestC.id] - used[bestC.id];
+          const take = Math.min(left, remC);
+          nextAllocations[bestC.id][uid] = (nextAllocations[bestC.id][uid] || 0) + take;
+          used[bestC.id] += take;
+          const wk = getISOWeekKey(bestC.startDate);
+          wkLoad.set(`${uid}|${wk}`, (wkLoad.get(`${uid}|${wk}`) || 0) + take);
+          left -= take;
+        }
       }
     }
   }
 
-  return nextAllocations;
+  return { allocations: nextAllocations, onlineAllocations: nextOnlineAllocations };
 }
 
 /**
  * ORGANIZATIONAL RESTRUCTURING ENGINE (SÁP NHẬP / ĐỔI TÊN / GIẢI THỂ)
- * Returns { units, programDemands, allocations, logEntry }
+ * Migrates BOTH direct allocations AND hybrid onlineAllocations cleanly!
  */
-export function applyOrgRestructure({ units, programDemands, allocations }, action) {
+export function applyOrgRestructure({ units, programDemands, allocations, onlineAllocations = {} }, action) {
   const nowStr = new Date().toLocaleString('vi-VN');
   const nextUnits = units.map((u) => ({ ...u }));
   const nextDemands = {};
@@ -400,8 +597,12 @@ export function applyOrgRestructure({ units, programDemands, allocations }, acti
     nextDemands[pc] = { ...pm, demands: { ...(pm.demands || {}) } };
   }
   const nextAllocs = {};
-  for (const [cid, am] of Object.entries(allocations)) {
+  for (const [cid, am] of Object.entries(allocations || {})) {
     nextAllocs[cid] = { ...(am || {}) };
+  }
+  const nextOnlineAllocs = {};
+  for (const [cid, am] of Object.entries(onlineAllocations || {})) {
+    nextOnlineAllocs[cid] = { ...(am || {}) };
   }
 
   const src = nextUnits.find((u) => u.id === action.sourceId);
@@ -426,6 +627,7 @@ export function applyOrgRestructure({ units, programDemands, allocations }, acti
       units: nextUnits,
       programDemands: nextDemands,
       allocations: nextAllocs,
+      onlineAllocations: nextOnlineAllocs,
       logEntry: {
         id: `ORG-${Date.now()}`,
         time: nowStr,
@@ -449,27 +651,30 @@ export function applyOrgRestructure({ units, programDemands, allocations }, acti
     let movedDemandTotal = 0;
     let movedAllocTotal = 0;
 
-    // Migrate or remove demands across all programs
     for (const pm of Object.values(nextDemands)) {
       const val = pm.demands[src.id] || 0;
       if (val > 0) {
         movedDemandTotal += val;
-        if (tgt) {
-          pm.demands[tgt.id] = (pm.demands[tgt.id] || 0) + val;
-        }
+        if (tgt) pm.demands[tgt.id] = (pm.demands[tgt.id] || 0) + val;
         delete pm.demands[src.id];
         pm.rawTotal = Object.values(pm.demands).reduce((a, b) => a + b, 0);
       }
     }
 
-    // Migrate or remove class allocations across all classes
     for (const am of Object.values(nextAllocs)) {
       const val = am[src.id] || 0;
       if (val > 0) {
         movedAllocTotal += val;
-        if (tgt) {
-          am[tgt.id] = (am[tgt.id] || 0) + val;
-        }
+        if (tgt) am[tgt.id] = (am[tgt.id] || 0) + val;
+        delete am[src.id];
+      }
+    }
+
+    for (const am of Object.values(nextOnlineAllocs)) {
+      const val = am[src.id] || 0;
+      if (val > 0) {
+        movedAllocTotal += val;
+        if (tgt) am[tgt.id] = (am[tgt.id] || 0) + val;
         delete am[src.id];
       }
     }
@@ -487,6 +692,7 @@ export function applyOrgRestructure({ units, programDemands, allocations }, acti
       units: nextUnits,
       programDemands: nextDemands,
       allocations: nextAllocs,
+      onlineAllocations: nextOnlineAllocs,
       logEntry: {
         id: `ORG-${Date.now()}`,
         time: nowStr,

@@ -25,8 +25,10 @@ export function AllocationMatrixView({
   locations,
   programDemands,
   allocations,
+  onlineAllocations = {},
   orgLog,
   onUpdateCell,
+  onUpdateOnlineCell,
   onOpenClassAllocation,
   onOpenOrgModal,
   onAutoAllocateAll,
@@ -75,7 +77,12 @@ export function AllocationMatrixView({
           rawTotal: 0,
           demands: {},
         };
-        const totalAllocated = sortedCls.reduce((s, c) => s + getClassAllocatedTotal(allocations, c.id), 0);
+        const totalDirect = sortedCls.reduce((s, c) => s + getClassAllocatedTotal(allocations, c.id), 0);
+        const totalOnline = sortedCls.reduce(
+          (s, c) => s + (isHybridClass(c) ? getClassAllocatedTotal(onlineAllocations, c.id) : 0),
+          0
+        );
+        const totalAllocated = totalDirect + totalOnline;
         const audienceDetail = pm.audience || sortedCls[0].audience || '';
         const locationsList = Array.from(new Set(sortedCls.map((c) => c.location)));
         return {
@@ -88,12 +95,14 @@ export function AllocationMatrixView({
           hasHN: locationsList.includes('Hà Nội'),
           hasHCM: locationsList.includes('HCM'),
           classes: sortedCls,
+          totalDirect,
+          totalOnline,
           totalAllocated,
           isHybrid: sortedCls.some((c) => isHybridClass(c)),
         };
       })
       .sort((a, b) => (a.section !== b.section ? a.section.localeCompare(b.section) : a.programCode.localeCompare(b.programCode)));
-  }, [classes, onlineSet, programDemands, allocations]);
+  }, [classes, onlineSet, programDemands, allocations, onlineAllocations]);
 
   // Filter programs
   const filteredPrograms = useMemo(() => {
@@ -150,19 +159,36 @@ export function AllocationMatrixView({
     (safeChronoPage + 1) * CLASSES_PER_PAGE
   );
 
-  // Group pageChronoClasses into contiguous Month spans for Tier-1 Header
+  // Group pageChronoClasses into contiguous Month spans for Tier-1 Header (accounting for 2 cols per Hybrid class)
   const chronoMonthGroups = useMemo(() => {
     const groups = [];
     for (const cls of pageChronoClasses) {
       const m = getMonthFromISO(cls.startDate);
+      const colW = isHybridClass(cls) ? 2 : 1;
       if (groups.length === 0 || groups[groups.length - 1].month !== m) {
-        groups.push({ month: m, label: `Tháng ${String(m).padStart(2, '0')}/2027`, count: 1 });
+        groups.push({ month: m, label: `Tháng ${String(m).padStart(2, '0')}/2027`, count: 1, colSpan: colW });
       } else {
         groups[groups.length - 1].count++;
+        groups[groups.length - 1].colSpan += colW;
       }
     }
     return groups;
   }, [pageChronoClasses]);
+
+  const anyChronoHybrid = useMemo(
+    () => pageChronoClasses.some((c) => isHybridClass(c)),
+    [pageChronoClasses]
+  );
+
+  const anyExpandedHybrid = useMemo(
+    () => pagePrograms.some((p) => expandedProgs.has(p.programCode) && p.isHybrid),
+    [pagePrograms, expandedProgs]
+  );
+
+  const chronoTotalCols = useMemo(
+    () => pageChronoClasses.reduce((s, c) => s + (isHybridClass(c) ? 2 : 1), 0),
+    [pageChronoClasses]
+  );
 
   // Filter active units
   const activeUnits = useMemo(() => {
@@ -180,8 +206,10 @@ export function AllocationMatrixView({
     const activeCount = units.filter((u) => u.status === 'active').length;
     const totalRaw = allPrograms.reduce((s, p) => s + (p.rawTotal || 0), 0);
     const totalTarget = allPrograms.reduce((s, p) => s + (p.targetTotal || 0), 0);
-    const totalAlloc = allPrograms.reduce((s, p) => s + p.totalAllocated, 0);
-    return { activeCount, totalRaw, totalTarget, totalAlloc };
+    const totalDirect = allPrograms.reduce((s, p) => s + (p.totalDirect || 0), 0);
+    const totalOnline = allPrograms.reduce((s, p) => s + (p.totalOnline || 0), 0);
+    const totalAlloc = totalDirect + totalOnline;
+    return { activeCount, totalRaw, totalTarget, totalDirect, totalOnline, totalAlloc };
   }, [units, allPrograms]);
 
   const toggleExpand = (pc) => {
@@ -218,6 +246,9 @@ export function AllocationMatrixView({
             <strong className="ml-1 text-[#007A33] tabular-nums">
               ${summary.totalAlloc.toLocaleString('vi-VN')} (${Math.round((100 * summary.totalAlloc) / Math.max(1, summary.totalTarget))}%)
             </strong>
+            <span className="ml-1.5 text-[10.5px] text-slate-500 tabular-nums hidden xl:inline">
+              (TT: ${summary.totalDirect.toLocaleString('vi-VN')} • Trực tuyến: <strong className="text-cyan-800">${summary.totalOnline.toLocaleString('vi-VN')}</strong>)
+            </span>
           </div>
         </div>
 
@@ -441,7 +472,7 @@ export function AllocationMatrixView({
                     <!-- Tier 1: Month Grouping Header -->
                     <tr className="border-b border-slate-300">
                       <th
-                        rowSpan=${2}
+                        rowSpan=${anyChronoHybrid ? 3 : 2}
                         style=${{ width: '230px', minWidth: '230px', maxWidth: '230px' }}
                         className="sticky left-0 z-40 bg-slate-50 border-r border-slate-300 px-3 py-2 text-left"
                       >
@@ -449,13 +480,13 @@ export function AllocationMatrixView({
                           Đơn vị (${activeUnits.length})
                         </div>
                         <div className="text-[10px] font-normal text-slate-500 mt-0.5">
-                          Quét ngang theo trình tự ngày khai giảng • 📥 xuất Excel từng lớp
+                          Quét ngang theo ngày khai giảng • Lớp Kết hợp gồm 2 cột TT & Trực tuyến
                         </div>
                       </th>
                       <th
-                        rowSpan=${2}
+                        rowSpan=${anyChronoHybrid ? 3 : 2}
                         style=${{ left: '230px' }}
-                        title="Tổng học viên của đơn vị trên trang/tháng đang hiển thị"
+                        title="Tổng học viên (Trực tiếp + Trực tuyến) của đơn vị trên trang đang hiển thị"
                         className="sticky z-40 bg-emerald-50/95 border-r-2 border-slate-300 sticky-left-shadow px-2 py-2 text-center min-w-[64px]"
                       >
                         <div className="text-[10px] font-extrabold text-[#007A33] uppercase">Tổng</div>
@@ -464,7 +495,7 @@ export function AllocationMatrixView({
                       ${chronoMonthGroups.map((mg, idx) => html`
                         <th
                           key=${`${mg.month}-${idx}`}
-                          colSpan=${mg.count}
+                          colSpan=${mg.colSpan}
                           className=${`border-r-2 border-slate-300 px-2.5 py-1.5 text-left font-extrabold text-[11px] ${
                             idx % 2 === 0 ? 'bg-slate-100/90 text-slate-800' : 'bg-emerald-50/70 text-[#007A33]'
                           }`}
@@ -485,12 +516,16 @@ export function AllocationMatrixView({
                         return html`
                           <th
                             key=${cls.id}
+                            colSpan=${hyb ? 2 : 1}
+                            rowSpan=${!hyb && anyChronoHybrid ? 2 : 1}
                             onMouseEnter=${(e) =>
                               pm && setProgTooltip({ prog: pm, cls, x: e.clientX, y: e.clientY })}
                             onMouseMove=${(e) =>
                               setProgTooltip((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : null))}
                             onMouseLeave=${() => setProgTooltip(null)}
-                            className="border-r border-slate-200 px-1.5 py-1.5 text-center align-top min-w-[122px] hover:bg-rose-50/50 transition"
+                            className=${`border-r border-slate-300 px-1.5 py-1.5 text-center align-top ${
+                              hyb ? 'min-w-[138px] bg-cyan-50/35' : 'min-w-[116px]'
+                            } hover:bg-rose-50/50 transition`}
                           >
                             <div
                               onClick=${() => onOpenClassAllocation(cls)}
@@ -530,6 +565,32 @@ export function AllocationMatrixView({
                       })}
                     </tr>
 
+                    <!-- Tier 2b (only when Hybrid classes exist on page): TT | Tr.tuyến sub-headers -->
+                    ${anyChronoHybrid &&
+                      html`
+                        <tr className="border-b border-slate-300 text-[9.5px] font-extrabold">
+                          ${pageChronoClasses.map((cls) => {
+                            if (!isHybridClass(cls)) return null;
+                            return html`
+                              <th
+                                key=${`ch-d-${cls.id}`}
+                                title="Trực tiếp tại hội trường (tối đa 5 HV/đơn vị địa bàn)"
+                                className="border-r border-slate-200 px-1 py-1 text-center bg-rose-50/80 text-[#AE1C3F] min-w-[66px]"
+                              >
+                                TT ≤5
+                              </th>
+                              <th
+                                key=${`ch-o-${cls.id}`}
+                                title="Trực tuyến tại điểm cầu (tối đa 20 HV/đơn vị/lớp)"
+                                className="border-r border-slate-300 px-1 py-1 text-center bg-cyan-100/75 text-cyan-900 min-w-[68px]"
+                              >
+                                Tr.tuyến
+                              </th>
+                            `;
+                          })}
+                        </tr>
+                      `}
+
                     <!-- Tier 3: Sticky TỔNG CỘNG Row -->
                     <tr className="border-b-2 border-slate-300 bg-rose-50/90 font-extrabold text-[11px] tabular-nums">
                       <td className="sticky left-0 z-40 bg-rose-100/95 border-r border-slate-300 px-3 py-1.5 text-[#8E1432]">
@@ -540,17 +601,50 @@ export function AllocationMatrixView({
                         className="sticky z-40 bg-emerald-100/95 border-r-2 border-slate-300 sticky-left-shadow px-2 py-1.5 text-center text-[#007A33]"
                       >
                         ${pageChronoClasses.reduce(
-                          (s, cl) => s + activeUnits.reduce((a, u) => a + (allocations[cl.id]?.[u.id] || 0), 0),
+                          (s, cl) =>
+                            s +
+                            activeUnits.reduce(
+                              (a, u) =>
+                                a +
+                                (allocations[cl.id]?.[u.id] || 0) +
+                                (isHybridClass(cl) ? onlineAllocations[cl.id]?.[u.id] || 0 : 0),
+                              0
+                            ),
                           0
                         )}
                       </td>
                       ${pageChronoClasses.map((cls) => {
-                        const cSum = activeUnits.reduce((a, u) => a + (allocations[cls.id]?.[u.id] || 0), 0);
+                        const hyb = isHybridClass(cls);
+                        const dSum = activeUnits.reduce((a, u) => a + (allocations[cls.id]?.[u.id] || 0), 0);
+                        const oSum = hyb
+                          ? activeUnits.reduce((a, u) => a + (onlineAllocations[cls.id]?.[u.id] || 0), 0)
+                          : 0;
+                        const cSum = dSum + oSum;
                         const over = cSum > (cls.learners || 0) * 1.15;
+                        if (hyb) {
+                          return html`
+                            <td
+                              key=${`ctot-d-${cls.id}`}
+                              title=${`Trực tiếp: ${dSum} HV | Tổng lớp: ${cSum}/${cls.learners || 0} HV`}
+                              className="border-r border-slate-200 px-1 py-1.5 text-center text-[#AE1C3F]"
+                            >
+                              ${dSum}
+                            </td>
+                            <td
+                              key=${`ctot-o-${cls.id}`}
+                              title=${`Trực tuyến: ${oSum} HV | Tổng lớp: ${cSum}/${cls.learners || 0} HV`}
+                              className=${`border-r border-slate-300 px-1 py-1.5 text-center ${
+                                over ? 'text-red-700 bg-red-100/70' : 'text-cyan-900 bg-cyan-50/70'
+                              }`}
+                            >
+                              ${oSum}
+                            </td>
+                          `;
+                        }
                         return html`
                           <td
                             key=${`ctot-${cls.id}`}
-                            className=${`border-r border-slate-200 px-1.5 py-1.5 text-center ${
+                            className=${`border-r border-slate-300 px-1.5 py-1.5 text-center ${
                               over ? 'text-red-700 bg-red-100/70' : 'text-[#AE1C3F]'
                             }`}
                             title=${`Đã phân bổ ${cSum} / Chỉ tiêu ${cls.learners || 0} HV`}
@@ -569,7 +663,7 @@ export function AllocationMatrixView({
                       return html`
                         <tr key=${`c-area-${area}`} className="bg-slate-200/75 border-y border-slate-300">
                           <td
-                            colSpan=${2 + pageChronoClasses.length}
+                            colSpan=${2 + chronoTotalCols}
                             className="sticky left-0 z-20 px-3 py-1 font-extrabold text-[11px] uppercase tracking-wide text-slate-700"
                           >
                             📍 Khu vực ${area} (${areaUnits.length} đơn vị)
@@ -579,7 +673,9 @@ export function AllocationMatrixView({
                           const wkCount = new Map();
                           let rowSum = 0;
                           for (const cls of pageChronoClasses) {
-                            const v = allocations[cls.id]?.[u.id] || 0;
+                            const vd = allocations[cls.id]?.[u.id] || 0;
+                            const vo = isHybridClass(cls) ? onlineAllocations[cls.id]?.[u.id] || 0 : 0;
+                            const v = vd + vo;
                             if (v > 0) {
                               rowSum += v;
                               const wk = getISOWeekKey(cls.startDate);
@@ -604,7 +700,7 @@ export function AllocationMatrixView({
                               <td
                                 style=${{ left: '230px' }}
                                 className=${`sticky z-20 border-r-2 border-slate-300 sticky-left-shadow px-2 py-1 text-center tabular-nums font-extrabold ${
-                                  rowSum >= 12
+                                  rowSum >= 25
                                     ? 'bg-amber-50 text-amber-900'
                                     : rowSum > 0
                                     ? 'bg-emerald-50/80 text-[#007A33]'
@@ -614,38 +710,90 @@ export function AllocationMatrixView({
                                 ${rowSum || '—'}
                               </td>
                               ${pageChronoClasses.map((cls) => {
-                                const val = allocations[cls.id]?.[u.id] || 0;
+                                const hyb = isHybridClass(cls);
+                                const valD = allocations[cls.id]?.[u.id] || 0;
+                                const valO = hyb ? onlineAllocations[cls.id]?.[u.id] || 0 : 0;
                                 const allowed = isUnitAllowedAtLocation(u, cls.location);
-                                const sameWkCnt = val > 0 ? wkCount.get(getISOWeekKey(cls.startDate)) || 0 : 0;
+                                const sameWkCnt = valD + valO > 0 ? wkCount.get(getISOWeekKey(cls.startDate)) || 0 : 0;
                                 const outAreaHint = !allowed
                                   ? cls.location === 'Hà Nội'
                                     ? 'Ngoài địa bàn HN (vẫn cho phép điền thủ công)'
                                     : 'Ngoài địa bàn TPHCM (vẫn cho phép điền thủ công)'
                                   : '';
-                                const cellTitle =
+                                const dTitle =
                                   sameWkCnt >= 2
-                                    ? `⚠️ Đơn vị đang có ${sameWkCnt} lớp trong cùng tuần (${formatShortRange(cls.startDate, cls.endDate)})${outAreaHint ? ' • ' + outAreaHint : ''}`
-                                    : `${cls.code} (${cls.location})${outAreaHint ? ' • ' + outAreaHint : ''}`;
+                                    ? `⚠️ Đơn vị có ${sameWkCnt} lớp cùng tuần (${formatShortRange(cls.startDate, cls.endDate)})${outAreaHint ? ' • ' + outAreaHint : ''}`
+                                    : `${cls.code} — Trực tiếp (${cls.location})${outAreaHint ? ' • ' + outAreaHint : ''}`;
+
+                                if (hyb) {
+                                  return html`
+                                    <td
+                                      key=${`ccd-${u.id}-${cls.id}`}
+                                      title=${dTitle}
+                                      className=${`border-r border-slate-100 px-0.5 py-0.5 text-center ${
+                                        sameWkCnt >= 2 ? 'bg-amber-50/80' : !allowed ? 'bg-slate-50/50' : ''
+                                      }`}
+                                    >
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value=${valD === 0 ? '' : valD}
+                                        placeholder="0"
+                                        onChange=${(e) => onUpdateCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
+                                        className=${`w-12 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-[#AE1C3F] ${
+                                          valD > 5 || (valD > 0 && !allowed)
+                                            ? 'bg-amber-50 border-amber-400 text-amber-900'
+                                            : valD > 0
+                                            ? 'bg-emerald-50 border-emerald-300 text-[#007A33]'
+                                            : 'bg-white border-slate-200 text-slate-400'
+                                        }`}
+                                      />
+                                    </td>
+                                    <td
+                                      key=${`cco-${u.id}-${cls.id}`}
+                                      title=${`${cls.code} — Trực tuyến tại điểm cầu (tối đa 20 HV/ĐV/lớp)`}
+                                      className="border-r border-slate-200 px-0.5 py-0.5 text-center bg-cyan-50/30"
+                                    >
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value=${valO === 0 ? '' : valO}
+                                        placeholder="0"
+                                        onChange=${(e) =>
+                                          onUpdateOnlineCell &&
+                                          onUpdateOnlineCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
+                                        className=${`w-12 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-cyan-700 ${
+                                          valO > 20
+                                            ? 'bg-amber-50 border-amber-400 text-amber-900'
+                                            : valO > 0
+                                            ? 'bg-cyan-50 border-cyan-400 text-cyan-900'
+                                            : 'bg-white border-slate-200 text-slate-400'
+                                        }`}
+                                      />
+                                    </td>
+                                  `;
+                                }
+
                                 return html`
                                   <td
                                     key=${`cc-${u.id}-${cls.id}`}
-                                    title=${cellTitle}
-                                    className=${`border-r border-slate-100 px-1 py-0.5 text-center ${
+                                    title=${dTitle}
+                                    className=${`border-r border-slate-200 px-1 py-0.5 text-center ${
                                       sameWkCnt >= 2 ? 'bg-amber-50/80' : !allowed ? 'bg-slate-50/50' : ''
                                     }`}
                                   >
                                     <input
                                       type="number"
                                       min="0"
-                                      value=${val === 0 ? '' : val}
+                                      value=${valD === 0 ? '' : valD}
                                       placeholder="0"
                                       onChange=${(e) => onUpdateCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
                                       className=${`w-14 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-[#AE1C3F] ${
                                         sameWkCnt >= 2
                                           ? 'bg-amber-100/90 border-amber-400 text-amber-950'
-                                          : val > 0 && !allowed
+                                          : valD > 0 && !allowed
                                           ? 'bg-amber-50 border-amber-400 text-amber-900'
-                                          : val > 0
+                                          : valD > 0
                                           ? 'bg-emerald-50 border-emerald-300 text-[#007A33]'
                                           : 'bg-white border-slate-200 text-slate-400'
                                       }`}
@@ -670,20 +818,21 @@ export function AllocationMatrixView({
               <!-- Tier 1: Program Headers -->
               <tr className="border-b border-slate-300">
                 <th
-                  rowSpan=${2}
+                  rowSpan=${anyExpandedHybrid ? 3 : 2}
                   className="sticky left-0 z-40 bg-slate-50 border-r border-slate-300 sticky-left-shadow px-3 py-2 text-left min-w-[240px] max-w-[260px]"
                 >
                   <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#AE1C3F]">
                     Đơn vị (${activeUnits.length})
                   </div>
                   <div className="text-[10px] font-normal text-slate-500 mt-0.5">
-                    Bấm <strong>[+]</strong> trên từng CT để nhập số từng lớp
+                    Bấm <strong>[+]</strong> từng CT để nhập số • CT Kết hợp có 2 cột <strong>TT</strong> & <strong>Tr.tuyến</strong>
                   </div>
                 </th>
 
                 ${pagePrograms.map((prog) => {
                   const isExp = expandedProgs.has(prog.programCode);
-                  const colSpan = isExp ? 3 + prog.classes.length : 3;
+                  const clsColsCount = prog.classes.reduce((s, c) => s + (isHybridClass(c) ? 2 : 1), 0);
+                  const colSpan = isExp ? 3 + clsColsCount : 3;
                   const audStyle = getAudienceStyle(prog.section);
                   return html`
                     <th
@@ -750,18 +899,27 @@ export function AllocationMatrixView({
                 ${pagePrograms.map((prog) => {
                   const isExp = expandedProgs.has(prog.programCode);
                   return html`
-                    <th key=${`${prog.programCode}-dem`} className="border-r border-slate-200 px-2 py-1.5 text-right min-w-[66px]">
+                    <th
+                      key=${`${prog.programCode}-dem`}
+                      rowSpan=${anyExpandedHybrid ? 2 : 1}
+                      className="border-r border-slate-200 px-2 py-1.5 text-right min-w-[66px]"
+                    >
                       Nhu cầu
                     </th>
                     ${isExp &&
                       prog.classes.map((cls) => {
+                        const hyb = isHybridClass(cls);
                         const hasSat = classIncludesSaturday(cls);
                         return html`
                           <th
                             key=${cls.id}
+                            colSpan=${hyb ? 2 : 1}
+                            rowSpan=${!hyb && anyExpandedHybrid ? 2 : 1}
                             onClick=${() => onOpenClassAllocation(cls)}
                             title=${`Bấm mở phân bổ chi tiết lớp ${cls.code} (${cls.location}, ${formatShortRange(cls.startDate, cls.endDate)})`}
-                            className="border-r border-slate-200 px-1.5 py-1 text-center min-w-[78px] bg-rose-50/70 hover:bg-rose-100 cursor-pointer transition"
+                            className=${`border-r border-slate-300 px-1.5 py-1 text-center ${
+                              hyb ? 'min-w-[136px] bg-cyan-50/45 hover:bg-cyan-100/60' : 'min-w-[78px] bg-rose-50/70 hover:bg-rose-100'
+                            } cursor-pointer transition`}
                           >
                             <div className="text-[10px] font-extrabold text-[#AE1C3F] truncate">${cls.code.split('/').pop()}</div>
                             <div className="text-[9px] font-medium text-slate-600 truncate">${cls.location}</div>
@@ -783,15 +941,52 @@ export function AllocationMatrixView({
                           </th>
                         `;
                       })}
-                    <th key=${`${prog.programCode}-sum`} className="border-r border-slate-200 px-2 py-1.5 text-right min-w-[66px] bg-emerald-50/70 text-[#007A33]">
+                    <th
+                      key=${`${prog.programCode}-sum`}
+                      rowSpan=${anyExpandedHybrid ? 2 : 1}
+                      className="border-r border-slate-200 px-2 py-1.5 text-right min-w-[66px] bg-emerald-50/70 text-[#007A33]"
+                    >
                       Đã PB
                     </th>
-                    <th key=${`${prog.programCode}-rem`} className="border-r-2 border-slate-300 px-2 py-1.5 text-right min-w-[66px] bg-amber-50/60 text-amber-900">
+                    <th
+                      key=${`${prog.programCode}-rem`}
+                      rowSpan=${anyExpandedHybrid ? 2 : 1}
+                      className="border-r-2 border-slate-300 px-2 py-1.5 text-right min-w-[66px] bg-amber-50/60 text-amber-900"
+                    >
                       Còn lại
                     </th>
                   `;
                 })}
               </tr>
+
+              <!-- Tier 2b (only when an expanded Hybrid program is on screen): TT | Tr.tuyến -->
+              ${anyExpandedHybrid &&
+                html`
+                  <tr className="border-b border-slate-300 text-[9.5px] font-extrabold">
+                    ${pagePrograms.map((prog) => {
+                      if (!expandedProgs.has(prog.programCode)) return null;
+                      return prog.classes.map((cls) => {
+                        if (!isHybridClass(cls)) return null;
+                        return html`
+                          <th
+                            key=${`ph-d-${cls.id}`}
+                            title="Trực tiếp tại hội trường (tối đa 5 HV/đơn vị địa bàn)"
+                            className="border-r border-slate-200 px-1 py-1 text-center bg-rose-50/80 text-[#AE1C3F] min-w-[66px]"
+                          >
+                            Trực tiếp
+                          </th>
+                          <th
+                            key=${`ph-o-${cls.id}`}
+                            title="Trực tuyến tại điểm cầu (tối đa 20 HV/đơn vị/lớp)"
+                            className="border-r border-slate-300 px-1 py-1 text-center bg-cyan-100/75 text-cyan-900 min-w-[68px]"
+                          >
+                            Trực tuyến
+                          </th>
+                        `;
+                      });
+                    })}
+                  </tr>
+                `}
 
               <!-- Tier 3: Sticky TỔNG CỘNG Row -->
               <tr className="border-b-2 border-slate-300 bg-rose-50/90 font-extrabold text-[11px] tabular-nums">
@@ -802,7 +997,15 @@ export function AllocationMatrixView({
                   const isExp = expandedProgs.has(prog.programCode);
                   const totDem = activeUnits.reduce((s, u) => s + (prog.demands?.[u.id] || 0), 0);
                   const totPB = prog.classes.reduce(
-                    (s, cl) => s + activeUnits.reduce((a, u) => a + (allocations[cl.id]?.[u.id] || 0), 0),
+                    (s, cl) =>
+                      s +
+                      activeUnits.reduce(
+                        (a, u) =>
+                          a +
+                          (allocations[cl.id]?.[u.id] || 0) +
+                          (isHybridClass(cl) ? onlineAllocations[cl.id]?.[u.id] || 0 : 0),
+                        0
+                      ),
                     0
                   );
                   const refTotal = prog.hasMau04 ? totDem : prog.targetTotal || 0;
@@ -819,12 +1022,37 @@ export function AllocationMatrixView({
                     </td>
                     ${isExp &&
                       prog.classes.map((cls) => {
-                        const cSum = activeUnits.reduce((a, u) => a + (allocations[cls.id]?.[u.id] || 0), 0);
+                        const hyb = isHybridClass(cls);
+                        const dSum = activeUnits.reduce((a, u) => a + (allocations[cls.id]?.[u.id] || 0), 0);
+                        const oSum = hyb
+                          ? activeUnits.reduce((a, u) => a + (onlineAllocations[cls.id]?.[u.id] || 0), 0)
+                          : 0;
+                        const cSum = dSum + oSum;
                         const over = cSum > (cls.learners || 0) * 1.15;
+                        if (hyb) {
+                          return html`
+                            <td
+                              key=${`tot-d-${cls.id}`}
+                              title=${`Trực tiếp: ${dSum} HV | Tổng lớp (TT+OL): ${cSum}/${cls.learners || 0} HV`}
+                              className="border-r border-slate-200 px-1 py-1.5 text-center text-[#AE1C3F]"
+                            >
+                              ${dSum}
+                            </td>
+                            <td
+                              key=${`tot-o-${cls.id}`}
+                              title=${`Trực tuyến: ${oSum} HV | Tổng lớp (TT+OL): ${cSum}/${cls.learners || 0} HV`}
+                              className=${`border-r border-slate-300 px-1 py-1.5 text-center ${
+                                over ? 'text-red-700 bg-red-100/70' : 'text-cyan-900 bg-cyan-50/70'
+                              }`}
+                            >
+                              ${oSum}
+                            </td>
+                          `;
+                        }
                         return html`
                           <td
                             key=${`tot-${cls.id}`}
-                            className=${`border-r border-slate-200 px-1.5 py-1.5 text-center ${
+                            className=${`border-r border-slate-300 px-1.5 py-1.5 text-center ${
                               over ? 'text-red-700 bg-red-100/70' : 'text-[#AE1C3F]'
                             }`}
                             title=${`Chỉ tiêu lớp: ${cls.learners || 0} HV`}
@@ -853,10 +1081,21 @@ export function AllocationMatrixView({
               ${AREA_LIST.map((area) => {
                 const areaUnits = activeUnits.filter((u) => u.area === area);
                 if (areaUnits.length === 0) return null;
+                const progAreaColSpan =
+                  1 +
+                  pagePrograms.reduce(
+                    (s, p) =>
+                      s +
+                      3 +
+                      (expandedProgs.has(p.programCode)
+                        ? p.classes.reduce((cAcc, c) => cAcc + (isHybridClass(c) ? 2 : 1), 0)
+                        : 0),
+                    0
+                  );
                 return html`
                   <tr key=${`area-${area}`} className="bg-slate-200/75 border-y border-slate-300">
                     <td
-                      colSpan=${1 + pagePrograms.reduce((s, p) => s + 3 + (expandedProgs.has(p.programCode) ? p.classes.length : 0), 0)}
+                      colSpan=${progAreaColSpan}
                       className="sticky left-0 z-20 px-3 py-1 font-extrabold text-[11px] uppercase tracking-wide text-slate-700"
                     >
                       📍 Khu vực ${area} (${areaUnits.length} đơn vị)
@@ -878,7 +1117,13 @@ export function AllocationMatrixView({
                       ${pagePrograms.map((prog) => {
                         const isExp = expandedProgs.has(prog.programCode);
                         const dem = prog.demands?.[u.id] || 0;
-                        const pb = prog.classes.reduce((s, cl) => s + (allocations[cl.id]?.[u.id] || 0), 0);
+                        const pb = prog.classes.reduce(
+                          (s, cl) =>
+                            s +
+                            (allocations[cl.id]?.[u.id] || 0) +
+                            (isHybridClass(cl) ? onlineAllocations[cl.id]?.[u.id] || 0 : 0),
+                          0
+                        );
                         const rem = dem - pb;
                         return html`
                           <td key=${`${u.id}-${prog.programCode}-d`} className="border-r border-slate-100 px-2 py-1 text-right tabular-nums text-slate-600">
@@ -886,29 +1131,79 @@ export function AllocationMatrixView({
                           </td>
                           ${isExp &&
                             prog.classes.map((cls) => {
-                              const val = allocations[cls.id]?.[u.id] || 0;
+                              const hyb = isHybridClass(cls);
+                              const valD = allocations[cls.id]?.[u.id] || 0;
+                              const valO = hyb ? onlineAllocations[cls.id]?.[u.id] || 0 : 0;
                               const allowed = isUnitAllowedAtLocation(u, cls.location);
-                              const tip = !allowed
+                              const tipD = !allowed
                                 ? cls.location === 'Hà Nội'
                                   ? 'Đơn vị ngoài địa bàn Hà Nội (vẫn có thể điền số để điều chuyển thủ công)'
                                   : 'Đơn vị ngoài địa bàn TPHCM (vẫn có thể điền số để điều chuyển thủ công)'
+                                : hyb
+                                ? `${cls.code} — Trực tiếp tại ${cls.location} (tối đa 5 HV/ĐV)`
                                 : `${cls.code} (${cls.location})`;
+                              if (hyb) {
+                                return html`
+                                  <td
+                                    key=${`${u.id}-${cls.id}-d`}
+                                    title=${tipD}
+                                    className=${`border-r border-slate-100 px-0.5 py-0.5 text-center ${!allowed ? 'bg-slate-50/50' : ''}`}
+                                  >
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      value=${valD === 0 ? '' : valD}
+                                      placeholder="0"
+                                      onChange=${(e) => onUpdateCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
+                                      className=${`w-12 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-[#AE1C3F] ${
+                                        valD > 5 || (valD > 0 && !allowed)
+                                          ? 'bg-amber-50 border-amber-400 text-amber-900'
+                                          : valD > 0
+                                          ? 'bg-emerald-50 border-emerald-300 text-[#007A33]'
+                                          : 'bg-white border-slate-200 text-slate-400'
+                                      }`}
+                                    />
+                                  </td>
+                                  <td
+                                    key=${`${u.id}-${cls.id}-o`}
+                                    title=${`${cls.code} — Trực tuyến tại điểm cầu (tối đa 20 HV/ĐV/lớp)`}
+                                    className="border-r border-slate-200 px-0.5 py-0.5 text-center bg-cyan-50/30"
+                                  >
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      value=${valO === 0 ? '' : valO}
+                                      placeholder="0"
+                                      onChange=${(e) =>
+                                        onUpdateOnlineCell &&
+                                        onUpdateOnlineCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
+                                      className=${`w-12 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-cyan-700 ${
+                                        valO > 20
+                                          ? 'bg-amber-50 border-amber-400 text-amber-900'
+                                          : valO > 0
+                                          ? 'bg-cyan-50 border-cyan-400 text-cyan-900'
+                                          : 'bg-white border-slate-200 text-slate-400'
+                                      }`}
+                                    />
+                                  </td>
+                                `;
+                              }
                               return html`
                                 <td
                                   key=${`${u.id}-${cls.id}`}
-                                  title=${tip}
-                                  className=${`border-r border-slate-100 px-1 py-0.5 text-center ${!allowed ? 'bg-slate-50/50' : ''}`}
+                                  title=${tipD}
+                                  className=${`border-r border-slate-200 px-1 py-0.5 text-center ${!allowed ? 'bg-slate-50/50' : ''}`}
                                 >
                                   <input
                                     type="number"
                                     min="0"
-                                    value=${val === 0 ? '' : val}
+                                    value=${valD === 0 ? '' : valD}
                                     placeholder="0"
                                     onChange=${(e) => onUpdateCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
                                     className=${`w-14 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-[#AE1C3F] ${
-                                      val > 0 && !allowed
+                                      valD > 0 && !allowed
                                         ? 'bg-amber-50 border-amber-400 text-amber-900'
-                                        : val > 0
+                                        : valD > 0
                                         ? 'bg-emerald-50 border-emerald-300 text-[#007A33]'
                                         : 'bg-white border-slate-200 text-slate-400'
                                     }`}

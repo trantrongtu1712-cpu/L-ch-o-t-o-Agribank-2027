@@ -16,6 +16,7 @@ export function UnitLoadView({
   classes,
   locations,
   allocations,
+  onlineAllocations = {},
   onOpenClassAllocation,
   onJumpToClassOnGantt,
 }) {
@@ -27,8 +28,16 @@ export function UnitLoadView({
   const [selectedCell, setSelectedCell] = useState(null);
 
   const report = useMemo(
-    () => computeUnitWeeklyLoad(classes, locations, units, allocations, { directLimit, totalLimit }),
-    [classes, locations, units, allocations, directLimit, totalLimit]
+    () =>
+      computeUnitWeeklyLoad(
+        classes,
+        locations,
+        units,
+        allocations,
+        { directLimit, totalLimit },
+        onlineAllocations
+      ),
+    [classes, locations, units, allocations, onlineAllocations, directLimit, totalLimit]
   );
 
   const overloadedUnitIds = useMemo(
@@ -212,12 +221,14 @@ export function UnitLoadView({
 
           <div className="thin-scroll flex-1 overflow-y-auto p-3 space-y-2">
             ${selectedCell
-              ? selectedCell.items.map(({ cls, qty, isHybrid, hasSat }) => html`
+              ? selectedCell.items.map(({ cls, qty, directQty, onlineQty, isHybrid, hasSat }) => html`
                   <div key=${cls.id} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-extrabold text-[#AE1C3F]">${cls.code}</span>
                       <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-[#007A33] font-extrabold tabular-nums">
-                        ${qty} HV
+                        ${isHybrid && (onlineQty || 0) > 0
+                          ? `${directQty || 0} TT + ${onlineQty || 0} OL`
+                          : `${qty} HV`}
                       </span>
                     </div>
                     <div className="font-semibold text-slate-800 leading-snug">${cls.programName}</div>
