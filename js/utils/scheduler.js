@@ -23,6 +23,69 @@ export function isSchoolFacultyClass(cls) {
   return pc.includes('BHCS') || code.includes('BHCS') || pc.includes('HNAG') || code.includes('HNAG');
 }
 
+/**
+ * Automatically renumbers class sequence codes (01, 02, 03, ...) in strict chronological order
+ * within each program / module group (e.g., GS-PCRT/27-01, GS-PCRT/27-02; QH-PĐV/27-01-HP1..06-HP1).
+ * Preserves `cls.id` so all learner allocations stay 100% bound to the exact class!
+ */
+export function renumberClassesChronologically(classes, { syncBaselineCodes = false } = {}) {
+  if (!Array.isArray(classes) || classes.length === 0) return classes;
+
+  const groups = new Map(); // `${prefix}||${suffix}` -> [{ idx, cls, prefix, oldNum, suffix }]
+  classes.forEach((cls, idx) => {
+    const rawCode = String(cls?.code || '').trim();
+    const m = rawCode.match(/^(.+\/\d{2})-(\d+)(.*)$/);
+    if (!m) return;
+    const prefix = m[1];
+    const oldNum = parseInt(m[2], 10) || 0;
+    const rawSuffix = m[3] || '';
+    const suffix = rawSuffix === '-COPY' ? '' : rawSuffix;
+    const key = `${prefix}||${suffix}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ idx, cls, prefix, oldNum, suffix });
+  });
+
+  const codeUpdates = new Map(); // idx -> newCode
+  for (const items of groups.values()) {
+    items.sort((a, b) => {
+      if (a.cls.startDate !== b.cls.startDate) {
+        return a.cls.startDate < b.cls.startDate ? -1 : 1;
+      }
+      if (a.cls.endDate !== b.cls.endDate) {
+        return a.cls.endDate < b.cls.endDate ? -1 : 1;
+      }
+      if (a.oldNum !== b.oldNum) return a.oldNum - b.oldNum;
+      return String(a.cls.id || '').localeCompare(String(b.cls.id || ''));
+    });
+
+    items.forEach((item, seqIdx) => {
+      const seqStr = String(seqIdx + 1).padStart(2, '0');
+      const newCode = `${item.prefix}-${seqStr}${item.suffix}`;
+      if (newCode !== item.cls.code) {
+        codeUpdates.set(item.idx, newCode);
+      }
+    });
+  }
+
+  if (codeUpdates.size === 0) return classes;
+
+  return classes.map((cls, idx) => {
+    const newCode = codeUpdates.get(idx);
+    if (!newCode) return cls;
+    const updated = { ...cls, code: newCode };
+    if (syncBaselineCodes && cls.original) {
+      const sameSchedule =
+        cls.location === cls.original.location &&
+        cls.startDate === cls.original.startDate &&
+        cls.endDate === cls.original.endDate;
+      if (sameSchedule) {
+        updated.original = { ...cls.original, code: newCode };
+      }
+    }
+    return updated;
+  });
+}
+
 // 15 Nhóm đối tượng / Lĩnh vực nghiệp vụ theo Kế hoạch Đào tạo Agribank 2027
 export const AUDIENCE_SECTIONS = {
   I: {

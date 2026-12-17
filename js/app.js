@@ -37,6 +37,7 @@ import {
   detectConflicts,
   isClassModified,
   isHybridClass,
+  renumberClassesChronologically,
 } from './utils/scheduler.js';
 import {
   applyOrgRestructure,
@@ -84,6 +85,15 @@ function cloneDeepObj(obj) {
   return JSON.parse(JSON.stringify(obj || {}));
 }
 
+function normalizeUnitsArea(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map((u) =>
+    u && typeof u.name === 'string' && u.name.toLowerCase().includes('hoàng mai') && u.area !== 'Hà Nội'
+      ? { ...u, area: 'Hà Nội', region: 'Miền Bắc' }
+      : u
+  );
+}
+
 function App() {
   const initialData = window.AGRIBANK_INITIAL_DATA_2027;
   const initialAllocData = window.AGRIBANK_ALLOCATION_DATA_2027 || {
@@ -107,9 +117,13 @@ function App() {
               c.assignedTeam || teamById.get(c.id) || teamByProg.get(c.programCode) || '100% Giảng viên Agribank',
           }));
           return {
-            classes: hydratedClasses,
+            classes: renumberClassesChronologically(hydratedClasses, { syncBaselineCodes: true }),
             locations: parsed.locations || initialData.locations,
-            units: Array.isArray(parsed.units) && parsed.units.length > 0 ? parsed.units : cloneDeepObj(initialAllocData.units),
+            units: normalizeUnitsArea(
+              Array.isArray(parsed.units) && parsed.units.length > 0
+                ? parsed.units
+                : cloneDeepObj(initialAllocData.units)
+            ),
             programDemands: parsed.programDemands || cloneDeepObj(initialAllocData.programDemands),
             allocations: parsed.allocations || cloneDeepObj(initialAllocData.initialAllocations),
             orgLog: Array.isArray(parsed.orgLog) ? parsed.orgLog : [],
@@ -126,7 +140,7 @@ function App() {
       console.warn('Cannot read draft from localStorage:', err);
     }
     return {
-      classes: cloneClasses(initialData.classes),
+      classes: renumberClassesChronologically(cloneClasses(initialData.classes), { syncBaselineCodes: true }),
       locations: initialData.locations,
       units: cloneDeepObj(initialAllocData.units),
       programDemands: cloneDeepObj(initialAllocData.programDemands),
@@ -213,7 +227,8 @@ function App() {
 
   const commitClasses = useCallback((updater, toastMsg) => {
     const prev = classesRef.current;
-    const next = typeof updater === 'function' ? updater(prev) : updater;
+    const rawNext = typeof updater === 'function' ? updater(prev) : updater;
+    const next = renumberClassesChronologically(rawNext);
     classesRef.current = next;
     setClasses(next);
     setUndoStack((u) => [...u.slice(-59), prev]);
@@ -279,10 +294,13 @@ function App() {
   const applyFullStatePayload = useCallback(
     (payload, metaObj = null) => {
       if (!payload || !Array.isArray(payload.classes) || payload.classes.length === 0) return;
-      classesRef.current = payload.classes;
-      setClasses(payload.classes);
+      const renumbered = renumberClassesChronologically(payload.classes, { syncBaselineCodes: true });
+      classesRef.current = renumbered;
+      setClasses(renumbered);
       if (Array.isArray(payload.locations) && payload.locations.length > 0) setLocations(payload.locations);
-      if (Array.isArray(payload.units) && payload.units.length > 0) setUnits(payload.units);
+      if (Array.isArray(payload.units) && payload.units.length > 0) {
+        setUnits(normalizeUnitsArea(payload.units));
+      }
       if (payload.programDemands) setProgramDemands(payload.programDemands);
       if (payload.allocations) setAllocations(payload.allocations);
       if (Array.isArray(payload.orgLog)) setOrgLog(payload.orgLog);
@@ -552,19 +570,25 @@ function App() {
   const handleClassMoveOrResize = useCallback(
     (classId, patch) => {
       const target = classesRef.current.find((c) => c.id === classId);
-      commitClasses(
-        (prev) =>
-          prev.map((c) =>
-            c.id === classId
-              ? { ...c, ...patch, plannedMonth: getMonthFromISO(patch.startDate) }
-              : c
-          ),
-        target
-          ? `Đã cập nhật ${target.code}: ${patch.location} (${formatShortRange(patch.startDate, patch.endDate)})`
-          : 'Đã cập nhật lịch học.'
+      const oldCode = target?.code || '';
+      commitClasses((prev) =>
+        prev.map((c) =>
+          c.id === classId
+            ? { ...c, ...patch, plannedMonth: getMonthFromISO(patch.startDate) }
+            : c
+        )
+      );
+      const afterTarget = classesRef.current.find((c) => c.id === classId);
+      const newCode = afterTarget?.code || oldCode;
+      const renumNote = oldCode && newCode && oldCode !== newCode ? ` (đổi mã ${oldCode} → ${newCode})` : '';
+      showToast(
+        afterTarget
+          ? `Đã cập nhật ${newCode}: ${patch.location} (${formatShortRange(patch.startDate, patch.endDate)})${renumNote}`
+          : 'Đã cập nhật lịch học.',
+        'success'
       );
     },
-    [commitClasses]
+    [commitClasses, showToast]
   );
 
   const handleModalSave = useCallback(

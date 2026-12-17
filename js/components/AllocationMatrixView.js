@@ -617,27 +617,21 @@ export function AllocationMatrixView({
                                 const val = allocations[cls.id]?.[u.id] || 0;
                                 const allowed = isUnitAllowedAtLocation(u, cls.location);
                                 const sameWkCnt = val > 0 ? wkCount.get(getISOWeekKey(cls.startDate)) || 0 : 0;
-                                if (!allowed && val === 0) {
-                                  const reason =
-                                    cls.location === 'Hà Nội'
-                                      ? 'Lớp tại Hà Nội chỉ phân bổ Trụ sở chính & Chi nhánh địa bàn Hà Nội'
-                                      : 'Lớp tại TPHCM chỉ phân bổ CN TPHCM, VPĐD khu vực miền Nam & TT PDTD tại TPHCM';
-                                  return html`
-                                    <td
-                                      key=${`cc-${u.id}-${cls.id}`}
-                                      title=${reason}
-                                      className="border-r border-slate-100 px-1 py-0.5 text-center bg-slate-50/70 text-slate-300 select-none"
-                                    >
-                                      —
-                                    </td>
-                                  `;
-                                }
+                                const outAreaHint = !allowed
+                                  ? cls.location === 'Hà Nội'
+                                    ? 'Ngoài địa bàn HN (vẫn cho phép điền thủ công)'
+                                    : 'Ngoài địa bàn TPHCM (vẫn cho phép điền thủ công)'
+                                  : '';
+                                const cellTitle =
+                                  sameWkCnt >= 2
+                                    ? `⚠️ Đơn vị đang có ${sameWkCnt} lớp trong cùng tuần (${formatShortRange(cls.startDate, cls.endDate)})${outAreaHint ? ' • ' + outAreaHint : ''}`
+                                    : `${cls.code} (${cls.location})${outAreaHint ? ' • ' + outAreaHint : ''}`;
                                 return html`
                                   <td
                                     key=${`cc-${u.id}-${cls.id}`}
-                                    title=${sameWkCnt >= 2 ? `⚠️ Đơn vị đang có ${sameWkCnt} lớp trong cùng tuần (${formatShortRange(cls.startDate, cls.endDate)})` : `${cls.code} (${cls.location})`}
+                                    title=${cellTitle}
                                     className=${`border-r border-slate-100 px-1 py-0.5 text-center ${
-                                      sameWkCnt >= 2 ? 'bg-amber-50/80' : ''
+                                      sameWkCnt >= 2 ? 'bg-amber-50/80' : !allowed ? 'bg-slate-50/50' : ''
                                     }`}
                                   >
                                     <input
@@ -649,6 +643,8 @@ export function AllocationMatrixView({
                                       className=${`w-14 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-[#AE1C3F] ${
                                         sameWkCnt >= 2
                                           ? 'bg-amber-100/90 border-amber-400 text-amber-950'
+                                          : val > 0 && !allowed
+                                          ? 'bg-amber-50 border-amber-400 text-amber-900'
                                           : val > 0
                                           ? 'bg-emerald-50 border-emerald-300 text-[#007A33]'
                                           : 'bg-white border-slate-200 text-slate-400'
@@ -892,23 +888,17 @@ export function AllocationMatrixView({
                             prog.classes.map((cls) => {
                               const val = allocations[cls.id]?.[u.id] || 0;
                               const allowed = isUnitAllowedAtLocation(u, cls.location);
-                              if (!allowed && val === 0) {
-                                const reason =
-                                  cls.location === 'Hà Nội'
-                                    ? 'Lớp tại Hà Nội chỉ phân bổ Trụ sở chính & Chi nhánh địa bàn Hà Nội'
-                                    : 'Lớp tại TPHCM chỉ phân bổ CN TPHCM, VPĐD khu vực miền Nam & TT PDTD tại TPHCM';
-                                return html`
-                                  <td
-                                    key=${`${u.id}-${cls.id}`}
-                                    title=${reason}
-                                    className="border-r border-slate-100 px-1 py-0.5 text-center bg-slate-50/70 text-slate-300 select-none"
-                                  >
-                                    —
-                                  </td>
-                                `;
-                              }
+                              const tip = !allowed
+                                ? cls.location === 'Hà Nội'
+                                  ? 'Đơn vị ngoài địa bàn Hà Nội (vẫn có thể điền số để điều chuyển thủ công)'
+                                  : 'Đơn vị ngoài địa bàn TPHCM (vẫn có thể điền số để điều chuyển thủ công)'
+                                : `${cls.code} (${cls.location})`;
                               return html`
-                                <td key=${`${u.id}-${cls.id}`} className="border-r border-slate-100 px-1 py-0.5 text-center">
+                                <td
+                                  key=${`${u.id}-${cls.id}`}
+                                  title=${tip}
+                                  className=${`border-r border-slate-100 px-1 py-0.5 text-center ${!allowed ? 'bg-slate-50/50' : ''}`}
+                                >
                                   <input
                                     type="number"
                                     min="0"
@@ -916,7 +906,9 @@ export function AllocationMatrixView({
                                     placeholder="0"
                                     onChange=${(e) => onUpdateCell(cls.id, u.id, Math.max(0, Number(e.target.value) || 0))}
                                     className=${`w-14 px-1 py-0.5 text-center text-xs font-bold rounded border tabular-nums focus:outline-none focus:border-[#AE1C3F] ${
-                                      val > 0
+                                      val > 0 && !allowed
+                                        ? 'bg-amber-50 border-amber-400 text-amber-900'
+                                        : val > 0
                                         ? 'bg-emerald-50 border-emerald-300 text-[#007A33]'
                                         : 'bg-white border-slate-200 text-slate-400'
                                     }`}

@@ -176,7 +176,6 @@ export function ClassModal({
     const demands = progMeta?.demands || {};
     const list = units.filter((u) => {
       if (u.status !== 'active') return false;
-      if (strictAreasForLoc && !isUnitAllowedAtLocation(u, form.location)) return false;
       if (areaFilter !== 'ALL' && u.area !== areaFilter) return false;
       if (q && !`${u.name} ${u.code} ${u.area}`.toLowerCase().includes(q)) return false;
       if (onlyRelevantUnits) {
@@ -434,15 +433,15 @@ export function ClassModal({
                     <select
                       value=${areaFilter}
                       onChange=${(e) => setAreaFilter(e.target.value)}
-                      disabled=${Boolean(strictAreasForLoc)}
-                      className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg disabled:bg-sky-50 disabled:text-sky-900"
+                      className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"
                     >
-                      ${strictAreasForLoc
-                        ? strictAreasForLoc.map((a) => html`<option key=${a} value=${a}>🔒 Chỉ địa bàn ${a}</option>`)
-                        : html`
-                            <option value="ALL">Tất cả 5 Khu vực</option>
-                            ${AREA_LIST.map((a) => html`<option key=${a} value=${a}>${a}</option>`)}
-                          `}
+                      <option value="ALL">Tất cả 5 Khu vực (mọi đơn vị)</option>
+                      ${AREA_LIST.map(
+                        (a) =>
+                          html`<option key=${a} value=${a}>
+                            ${strictAreasForLoc && strictAreasForLoc.includes(a) ? `★ ${a} (Khuyến nghị)` : a}
+                          </option>`
+                      )}
                     </select>
                     <label className="inline-flex items-center gap-1.5 cursor-pointer select-none px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">
                       <input
