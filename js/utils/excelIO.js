@@ -326,6 +326,8 @@ export function exportPlanByProgramExcel(classes, conflictReport) {
   const headers = [
     'STT',
     'Tên chương trình đào tạo',
+    'Đối tượng tham gia',
+    'Nội dung đào tạo',
     'Mã CT',
     'Tổ phụ trách',
     'Phân nhóm',
@@ -339,7 +341,6 @@ export function exportPlanByProgramExcel(classes, conflictReport) {
     'Tháng triển khai',
     'Số HV dự kiến/lớp',
     'Giảng viên / Đơn vị phối hợp',
-    'Đối tượng tham gia',
     'Tính chất (Mới 2027 / Kế thừa)',
     'Trạng thái điều chỉnh',
     'Ghi chú điều chỉnh (So với gốc)',
@@ -360,8 +361,11 @@ export function exportPlanByProgramExcel(classes, conflictReport) {
     { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } },
   ];
 
-  // Columns that are program-level and merged vertically when a program has >= 2 classes
-  const MERGED_PROG_COLS = [0, 1, 2, 3, 4, 5, 15, 16];
+  // Program-level columns merged vertically when a program has >= 2 classes:
+  // STT(0), Tên CT(1), Đối tượng(2), Nội dung(3), Mã CT(4), Tổ phụ trách(5), Phân nhóm(6), Tổng số lớp(7), Tính chất(17)
+  const MERGED_PROG_COLS = [0, 1, 2, 3, 4, 5, 6, 7, 17];
+  const baseContents = window.AGRIBANK_INITIAL_DATA_2027?.programContents || {};
+  const baseAudiences = window.AGRIBANK_INITIAL_DATA_2027?.programAudiences || {};
 
   let curSec = null;
   let secSeq = 0;
@@ -385,6 +389,8 @@ export function exportPlanByProgramExcel(classes, conflictReport) {
       entry.rep.assignedTeam && String(entry.rep.assignedTeam).trim()
         ? String(entry.rep.assignedTeam).trim()
         : '100% Giảng viên Agribank';
+    const audienceText = entry.rep.audience || baseAudiences[entry.pc] || '';
+    const contentText = entry.rep.content || baseContents[entry.pc] || '';
 
     entry.classes.forEach((cls, idx) => {
       const isFirst = idx === 0;
@@ -393,6 +399,8 @@ export function exportPlanByProgramExcel(classes, conflictReport) {
       rows.push([
         isFirst ? secSeq : '',
         isFirst ? entry.rep.programName || '' : '',
+        isFirst ? audienceText : '',
+        isFirst ? contentText : '',
         isFirst ? entry.pc : '',
         isFirst ? teamText : '',
         isFirst ? entry.rep.group || 'A' : '',
@@ -406,7 +414,6 @@ export function exportPlanByProgramExcel(classes, conflictReport) {
         `Tháng ${String(getMonthFromISO(cls.startDate)).padStart(2, '0')}/2027`,
         cls.learners || 0,
         cls.lecturer || '',
-        isFirst ? entry.rep.audience || '' : '',
         isFirst ? entry.rep.programStatus || '' : '',
         cls.isAdded ? 'Thêm mới' : modified ? 'Đã điều chỉnh' : 'Giữ nguyên',
         diffNote,
@@ -426,7 +433,9 @@ export function exportPlanByProgramExcel(classes, conflictReport) {
   wsProg['!merges'] = merges;
   wsProg['!cols'] = [
     { wch: 6 },  // STT
-    { wch: 48 }, // Tên chương trình
+    { wch: 46 }, // Tên chương trình
+    { wch: 42 }, // Đối tượng tham gia
+    { wch: 52 }, // Nội dung đào tạo (Phụ lục I)
     { wch: 13 }, // Mã CT
     { wch: 24 }, // Tổ phụ trách
     { wch: 10 }, // Phân nhóm
@@ -440,7 +449,6 @@ export function exportPlanByProgramExcel(classes, conflictReport) {
     { wch: 15 }, // Tháng
     { wch: 15 }, // Số HV
     { wch: 24 }, // Giảng viên
-    { wch: 40 }, // Đối tượng
     { wch: 22 }, // Tính chất
     { wch: 15 }, // Trạng thái
     { wch: 38 }, // Ghi chú điều chỉnh
