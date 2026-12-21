@@ -53,6 +53,7 @@ import {
   exportClassRosterExcel,
   exportMasterAllocationExcel,
   exportMatrixScheduleExcel,
+  exportPlanByProgramExcel,
   exportSingleClassAllocationExcel,
   exportSingleProgramAllocationExcel,
   exportUpdatedPlanExcel,
@@ -1331,9 +1332,18 @@ function App() {
   const handleExportPlan = useCallback(() => {
     try {
       exportUpdatedPlanExcel(classes, conflictReport);
-      showToast('Đã xuất File Kế hoạch Cập nhật (.xlsx) kèm sheet Trùng địa điểm & Trùng đối tượng!', 'success');
+      showToast('Đã xuất File Kế hoạch Cập nhật theo Thời gian (.xlsx) kèm sheet Trùng địa điểm & Trùng đối tượng!', 'success');
     } catch (err) {
       showToast('Lỗi xuất Excel: ' + err.message, 'error');
+    }
+  }, [classes, conflictReport, showToast]);
+
+  const handleExportPlanByProgram = useCallback(() => {
+    try {
+      exportPlanByProgramExcel(classes, conflictReport);
+      showToast('Đã xuất File Kế hoạch Cập nhật theo Chương trình (Thứ tự Phụ lục I, gộp ô tên CT & Tổ phụ trách)!', 'success');
+    } catch (err) {
+      showToast('Lỗi xuất Excel theo Chương trình: ' + err.message, 'error');
     }
   }, [classes, conflictReport, showToast]);
 
@@ -1441,6 +1451,7 @@ function App() {
         onSaveDraft=${handleSaveDraft}
         onUploadExcel=${handleUploadExcel}
         onExportPlan=${handleExportPlan}
+        onExportPlanByProgram=${handleExportPlanByProgram}
         onExportMatrix=${handleExportMatrix}
         onExportMasterAlloc=${handleExportMasterAlloc}
         onExportClassRoster=${handleExportClassRoster}

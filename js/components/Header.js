@@ -36,6 +36,7 @@ export function Header({
   onSaveDraft,
   onUploadExcel,
   onExportPlan,
+  onExportPlanByProgram,
   onExportMatrix,
   onExportMasterAlloc,
   onExportClassRoster,
@@ -74,7 +75,7 @@ export function Header({
     }
     if (exportBtnRef.current) {
       const rect = exportBtnRef.current.getBoundingClientRect();
-      const menuW = Math.min(330, window.innerWidth - 20);
+      const menuW = Math.min(360, window.innerWidth - 20);
       const left = Math.max(10, Math.min(rect.right - menuW, window.innerWidth - menuW - 10));
       const top = rect.bottom + 8;
       setExportMenuPos({ left, top, width: menuW });
@@ -244,14 +245,29 @@ export function Header({
                       setExportMenuPos(null);
                       onExportPlan();
                     }}
-                    className="w-full text-left px-3.5 py-3 hover:bg-rose-50/70 transition border-b border-slate-100"
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-rose-50/70 transition border-b border-slate-100"
                   >
-                    <div className="font-bold text-xs text-[#AE1C3F] flex items-center justify-between">
-                      <span>1. Dữ liệu Kế hoạch Cập nhật (.xlsx)</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-[#AE1C3F]">Trình ký</span>
+                    <div className="font-bold text-xs text-[#AE1C3F] flex items-center justify-between gap-1">
+                      <span>1a. Kế hoạch Cập nhật — Theo Thời gian (.xlsx)</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-[#AE1C3F] shrink-0">Trình tự ngày</span>
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                      Đủ cột gốc + Tổ phụ trách + Ngày/Địa điểm mới + Sheet Nhật ký điều chỉnh & Cảnh báo.
+                      Danh sách phẳng theo ngày khai giảng + Tổ phụ trách + Nhật ký điều chỉnh & Cảnh báo.
+                    </div>
+                  </button>
+                  <button
+                    onClick=${() => {
+                      setExportMenuPos(null);
+                      onExportPlanByProgram && onExportPlanByProgram();
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-amber-50/70 transition border-b border-slate-100"
+                  >
+                    <div className="font-bold text-xs text-[#8E1432] flex items-center justify-between gap-1">
+                      <span>1b. Kế hoạch Cập nhật — Theo Chương trình (.xlsx)</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 shrink-0">Phụ lục I</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                      Thứ tự 30.11 Phụ lục I (chốt), gộp ô Tên CT & Tổ phụ trách, tách từng lớp thành dòng riêng.
                     </div>
                   </button>
                   <button

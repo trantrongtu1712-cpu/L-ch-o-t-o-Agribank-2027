@@ -232,6 +232,269 @@ export function exportUpdatedPlanExcel(classes, conflictReport) {
 }
 
 // ============================================================================
+// EXACT ORDER FROM '30.11. Phụ lục I (chốt)' -> sheet 'Bản IN' (132 programs)
+// ============================================================================
+const PHU_LUC_I_SECTION_ORDER = [
+  'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII',
+];
+
+const PHU_LUC_I_SECTION_TITLES = {
+  I: 'Chương trình dành cho Lãnh đạo cấp cao Agribank',
+  II: 'Chương trình dành cho Lãnh đạo và Quy hoạch Lãnh đạo đơn vị',
+  III: 'Chương trình dành cho Lãnh đạo Chi nhánh loại II',
+  IV: 'Chương trình dành cho Lãnh đạo cấp phòng',
+  V: 'Chương trình đào tạo dành cho Nhân viên',
+  VI: 'Chương trình đào tạo chung dành cho Người lao động',
+  VII: 'Chương trình đào tạo dành cho người lao động làm nghiệp vụ liên quan đến lĩnh vực tín dụng',
+  VIII: 'Chương trình đào tạo dành cho người lao động làm nghiệp vụ liên quan đến lĩnh vực kế toán',
+  IX: 'Chương trình đào tạo dành cho người lao động làm nghiệp vụ liên quan đến lĩnh vực Kiểm tra giám sát nội bộ, Pháp chế',
+  X: 'Chương trình đào tạo dành cho người lao động làm nghiệp vụ liên quan đến lĩnh vực Kế hoạch, quản lý rủi ro',
+  XI: 'Chương trình đào tạo dành cho người lao động làm nghiệp vụ liên quan đến lĩnh vực Thanh toán quốc tế, Tài trợ thương mại',
+  XII: 'Chương trình đào tạo dành cho người lao động làm nghiệp vụ liên quan đến lĩnh vực nhân sự, tổng hợp, công nghệ thông tin…',
+  XIII: 'Chương trình dành cho người lao động làm nghiệp vụ liên quan đến lĩnh vực marketing, truyền thông, chăm sóc khách hàng',
+  XIV: 'Chương trình đào tạo dành cho người lao động làm các nghiệp vụ đặc thù, chuyên sâu, chuyên gia',
+  XV: 'Chương trình dành cho Người lao động của Agribank và Khách hàng',
+  XVI: 'CHUYỂN GIAO ĐƠN VỊ TỰ ĐÀO TẠO',
+  XVII: 'NHÓM CHƯƠNG TRÌNH TRỰC TUYẾN TỰ CHỌN',
+};
+
+const PHU_LUC_I_PROGRAM_ORDER = {
+  'LĐ-AI11': 1, 'LĐ-ENG': 2,
+  'LĐ-QTCL': 3, 'LĐ-KNQT': 4, 'QH-TĐV': 5, 'QH-PĐV': 6, 'GS-PCRT': 7, 'LĐ-RRTY': 8, 'LĐ-ĐHHH': 9, 'LĐ-AIA': 10, 'LĐ-OECD': 11, 'LĐ-TTCL': 12, 'LĐ-PBAI': 13, 'LĐ-ĐMST': 14,
+  'LĐII-QLCN': 15, 'LĐII-AIAG': 16, 'LĐII-DL': 17,
+  'LĐP-KH': 18, 'LĐP-AI': 19, 'TD-PTCS': 20, 'LĐP-TPTC': 21, 'LĐP-GD': 22,
+  'NV-HNAG': 23, 'NV-LĐM': 24, 'NV-PHTC': 25,
+  'CN-PTDL': 26, 'RR-AML': 27, 'BT-NQ79': 28, 'CN-AGNT': 29, 'CN-AGTH': 30, 'CN-GENAI': 31, 'BT-UDEMY': 32,
+  'TD-TĐCS': 33, 'TD-TĐ': 34, 'TD-PL': 35, 'TD-PTDN': 36, 'TD-KHCN': 37, 'TD-KHDN': 38, 'TD-QCQĐ': 39, 'TD-XLN': 40, 'TD-DNDL': 41, 'TD-ESG': 42, 'TD-PNL': 43, 'TD-LCN': 44, 'TD-ĐBSCL': 45,
+  'KT-THUE': 46, 'KT-QLTC': 47, 'KT-RRKQ': 48, 'KT-TTG': 49, 'KT-TTS': 50, 'KT-QCQĐ': 51, 'KT-KQ': 52, 'KT-ATM': 53,
+  'GS-KNGS': 54, 'GS-AI': 55, 'GS-VPNH': 56, 'GS-PLTD': 57, 'GS-HSTT': 58, 'GS-PLNH': 59, 'GS-KTNB': 60, 'GS-TVPL': 61, 'GS-KSNB': 62, 'GS-TTNN': 63, 'GS-FINT': 64, 'KN-KHKD': 65, 'KN-KHNC': 66, 'GS-GLTC': 67,
+  'RR-TY': 68, 'RR-TD': 69, 'RR-TDCS': 70, 'RR-PTD': 71, 'RR-CAP': 72, 'RR-HĐ': 73, 'RR-QCHĐ': 74, 'RR-DL': 75, 'RR-PS': 76, 'CN-ML': 77, 'TD-CBS': 78, 'RR-TK': 79,
+  'QT-SWIFT': 80, 'QT-TTQT': 81, 'QT-PLQT': 82, 'QT-TMCS': 83,
+  'TH-TCSK': 84, 'TH-VTLT': 85, 'TH-CSLĐ': 86, 'TH-QLDA': 87, 'TH-ĐGXD': 88, 'CN-ANM': 89, 'CN-ATBM': 90, 'CN-RRIT': 91, 'TH-DTH': 92, 'TH-NSTL': 93, 'TH-TĐKT': 94, 'TH-HRAI': 95, 'CN-QTDL': 96, 'CN-DAIT': 97, 'KN-SP': 98,
+  'TT-PRTT': 99, 'TT-VHDN': 100, 'TT-CLTH': 101, 'TT-PBTH': 102, 'TT-TTNB': 103, 'SP-DMKT': 104, 'SP-BHCS': 105, 'SP-BHVM': 106, 'SP-KHUT': 107, 'SP-PTKH': 108,
+  'KT-TT2': 109, 'RR-MHTK': 110, 'TD-MRV': 111, 'CN-VIBE': 112, 'GS-RRCV': 113, 'GS-RRTC': 114, 'GS-RRBC': 115, 'GS-RRKT': 116, 'GS-RRDA': 117, 'GS-CIACB': 118, 'GS-CIATH': 119, 'GS-KTRR': 120, 'GS-KTMH': 121, 'RR-STEST': 122, 'RR-RAS': 123, 'RR-MRM': 124,
+  'KH-RRTC': 125, 'KH-CNSPS': 126, 'KH-DLSME': 127, 'KH-AISME': 128,
+  'CG-ELEARN': 130,
+  'TC-LĐAG': 166, 'TC-GTT': 167, 'TC-KING': 168,
+};
+
+function getCanonicalPhuLucSection(programCode, fallbackSection) {
+  if (programCode === 'CG-ELEARN') return 'XVI';
+  if (programCode === 'TC-LĐAG' || programCode === 'TC-GTT' || programCode === 'TC-KING') return 'XVII';
+  return fallbackSection || 'XVII';
+}
+
+// ============================================================================
+// MODE 1B EXPORT: KẾ HOẠCH CẬP NHẬT THEO CHƯƠNG TRÌNH (THỨ TỰ PHỤ LỤC I, MERGE Ô)
+// ============================================================================
+export function exportPlanByProgramExcel(classes, conflictReport) {
+  const XLSX = getXLSX();
+  const wb = XLSX.utils.book_new();
+
+  // Group all classes by programCode
+  const byProg = new Map();
+  for (const c of classes) {
+    const key = c.programCode || c.programName || c.id;
+    if (!byProg.has(key)) byProg.set(key, []);
+    byProg.get(key).push(c);
+  }
+
+  // Sort programs strictly in '30.11. Phụ lục I (chốt)' order
+  const progEntries = Array.from(byProg.entries()).map(([pc, clsList]) => {
+    const sortedCls = [...clsList].sort(
+      (a, b) =>
+        a.startDate.localeCompare(b.startDate) ||
+        a.endDate.localeCompare(b.endDate) ||
+        String(a.code || '').localeCompare(String(b.code || ''))
+    );
+    const rep = sortedCls[0];
+    const plSec = getCanonicalPhuLucSection(pc, rep.section);
+    const secIdx = PHU_LUC_I_SECTION_ORDER.indexOf(plSec);
+    const plOrd = Object.prototype.hasOwnProperty.call(PHU_LUC_I_PROGRAM_ORDER, pc)
+      ? PHU_LUC_I_PROGRAM_ORDER[pc]
+      : (secIdx >= 0 ? (secIdx + 1) * 1000 : 99000) + 500;
+    return { pc, plSec, secIdx: secIdx >= 0 ? secIdx : 99, plOrd, rep, classes: sortedCls };
+  });
+
+  progEntries.sort(
+    (a, b) =>
+      a.secIdx - b.secIdx ||
+      a.plOrd - b.plOrd ||
+      String(a.rep.programName || '').localeCompare(String(b.rep.programName || ''), 'vi')
+  );
+
+  const headers = [
+    'STT',
+    'Tên chương trình đào tạo',
+    'Mã CT',
+    'Tổ phụ trách',
+    'Phân nhóm',
+    'Tổng số lớp',
+    'Mã lớp',
+    'Hình thức',
+    'Địa điểm tổ chức',
+    'Ngày bắt đầu',
+    'Ngày kết thúc',
+    'Số ngày học',
+    'Tháng triển khai',
+    'Số HV dự kiến/lớp',
+    'Giảng viên / Đơn vị phối hợp',
+    'Đối tượng tham gia',
+    'Tính chất (Mới 2027 / Kế thừa)',
+    'Trạng thái điều chỉnh',
+    'Ghi chú điều chỉnh (So với gốc)',
+    'Ghi chú kế hoạch',
+  ];
+
+  const totalCols = headers.length;
+  const rows = [
+    ['LỊCH TRIỂN KHAI KẾ HOẠCH ĐÀO TẠO NĂM 2027 — AGRIBANK (SẮP XẾP THEO CHƯƠNG TRÌNH, THỨ TỰ PHỤ LỤC I CHỐT)'],
+    [
+      `Ngày xuất: ${new Date().toLocaleString('vi-VN')} | Tổng cộng: ${progEntries.length} chương trình • ${classes.length} lớp đào tạo`,
+    ],
+    [],
+    headers,
+  ];
+  const merges = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } },
+  ];
+
+  // Columns that are program-level and merged vertically when a program has >= 2 classes
+  const MERGED_PROG_COLS = [0, 1, 2, 3, 4, 5, 15, 16];
+
+  let curSec = null;
+  let secSeq = 0;
+
+  for (const entry of progEntries) {
+    if (entry.plSec !== curSec) {
+      curSec = entry.plSec;
+      secSeq = 0;
+      const secTitle = PHU_LUC_I_SECTION_TITLES[curSec] || entry.rep.sectionTitle || getAudienceStyle(curSec).label;
+      const secRowIdx = rows.length;
+      const secRow = new Array(totalCols).fill('');
+      secRow[0] = curSec;
+      secRow[1] = secTitle;
+      rows.push(secRow);
+      merges.push({ s: { r: secRowIdx, c: 1 }, e: { r: secRowIdx, c: totalCols - 1 } });
+    }
+
+    secSeq += 1;
+    const startR = rows.length;
+    const teamText =
+      entry.rep.assignedTeam && String(entry.rep.assignedTeam).trim()
+        ? String(entry.rep.assignedTeam).trim()
+        : '100% Giảng viên Agribank';
+
+    entry.classes.forEach((cls, idx) => {
+      const isFirst = idx === 0;
+      const modified = isClassModified(cls);
+      const diffNote = getClassDiffNote(cls);
+      rows.push([
+        isFirst ? secSeq : '',
+        isFirst ? entry.rep.programName || '' : '',
+        isFirst ? entry.pc : '',
+        isFirst ? teamText : '',
+        isFirst ? entry.rep.group || 'A' : '',
+        isFirst ? entry.classes.length : '',
+        cls.code || '',
+        cls.mode || 'Trực tiếp',
+        cls.location || '',
+        formatVNDate(cls.startDate),
+        formatVNDate(cls.endDate),
+        diffDaysInclusive(cls.startDate, cls.endDate),
+        `Tháng ${String(getMonthFromISO(cls.startDate)).padStart(2, '0')}/2027`,
+        cls.learners || 0,
+        cls.lecturer || '',
+        isFirst ? entry.rep.audience || '' : '',
+        isFirst ? entry.rep.programStatus || '' : '',
+        cls.isAdded ? 'Thêm mới' : modified ? 'Đã điều chỉnh' : 'Giữ nguyên',
+        diffNote,
+        cls.note || '',
+      ]);
+    });
+
+    const endR = rows.length - 1;
+    if (endR > startR) {
+      for (const c of MERGED_PROG_COLS) {
+        merges.push({ s: { r: startR, c }, e: { r: endR, c } });
+      }
+    }
+  }
+
+  const wsProg = XLSX.utils.aoa_to_sheet(rows);
+  wsProg['!merges'] = merges;
+  wsProg['!cols'] = [
+    { wch: 6 },  // STT
+    { wch: 48 }, // Tên chương trình
+    { wch: 13 }, // Mã CT
+    { wch: 24 }, // Tổ phụ trách
+    { wch: 10 }, // Phân nhóm
+    { wch: 11 }, // Tổng số lớp
+    { wch: 18 }, // Mã lớp
+    { wch: 18 }, // Hình thức
+    { wch: 22 }, // Địa điểm
+    { wch: 13 }, // Ngày BĐ
+    { wch: 13 }, // Ngày KT
+    { wch: 11 }, // Số ngày
+    { wch: 15 }, // Tháng
+    { wch: 15 }, // Số HV
+    { wch: 24 }, // Giảng viên
+    { wch: 40 }, // Đối tượng
+    { wch: 22 }, // Tính chất
+    { wch: 15 }, // Trạng thái
+    { wch: 38 }, // Ghi chú điều chỉnh
+    { wch: 28 }, // Ghi chú KH
+  ];
+  XLSX.utils.book_append_sheet(wb, wsProg, 'KH2027 Theo Chuong Trinh');
+
+  // Sheet 2: Nhật ký các lớp đã điều chỉnh (trình ký nhanh)
+  const changed = classes
+    .filter((c) => isClassModified(c))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.code.localeCompare(b.code));
+  const diffHeaders = [
+    'TT',
+    'Mã lớp',
+    'Tên chương trình',
+    'Tổ phụ trách',
+    'Địa điểm gốc',
+    'Địa điểm mới',
+    'Thời gian gốc',
+    'Thời gian mới',
+    'Chi tiết thay đổi',
+  ];
+  const diffRows = changed.map((c, idx) => [
+    idx + 1,
+    c.code,
+    c.programName,
+    c.assignedTeam || '100% Giảng viên Agribank',
+    c.original ? c.original.location : '(Mới)',
+    c.location,
+    c.original ? `${formatVNDate(c.original.startDate)} - ${formatVNDate(c.original.endDate)}` : '(Mới)',
+    `${formatVNDate(c.startDate)} - ${formatVNDate(c.endDate)}`,
+    getClassDiffNote(c),
+  ]);
+  const wsDiff = XLSX.utils.aoa_to_sheet([
+    ['BẢNG TỔNG HỢP CÁC LỚP ĐÃ ĐIỀU CHỈNH — KẾ HOẠCH ĐÀO TẠO AGRIBANK 2027'],
+    [`Ngày xuất: ${new Date().toLocaleString('vi-VN')} | Tổng số lớp điều chỉnh: ${changed.length}/${classes.length}`],
+    [],
+    diffHeaders,
+    ...diffRows,
+  ]);
+  wsDiff['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } },
+  ];
+  wsDiff['!cols'] = [
+    { wch: 5 }, { wch: 18 }, { wch: 46 }, { wch: 22 }, { wch: 18 }, { wch: 18 }, { wch: 24 }, { wch: 24 }, { wch: 42 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsDiff, 'Nhat Ky Dieu Chinh');
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  downloadWorkbook(wb, `Agribank_KeHoach2027_TheoChuongTrinh_${stamp}.xlsx`);
+}
+
+// ============================================================================
 // MODE 2 EXPORT: MA TRẬN LỊCH TUẦN / ĐỊA ĐIỂM (KẾ THỪA MẪU NĂM 2026)
 // ============================================================================
 export function exportMatrixScheduleExcel(classes, locations, holidays, programCodes, conflictReport) {
