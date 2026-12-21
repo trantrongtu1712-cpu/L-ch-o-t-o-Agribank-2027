@@ -384,7 +384,7 @@ export function exportMasterAllocationExcel(
     const pm = programDemands[pc];
     const clsList = [...byProg.get(pc)].sort((a, b) => a.startDate.localeCompare(b.startDate));
     const startC = cIdx;
-    const title = `${pc} - ${(pm?.programName || clsList[0].programName).slice(0, 42)}`;
+    const title = `${pc} - ${(clsList[0].programName || pm?.programName || pc).slice(0, 42)}`;
 
     r0.push(title);
     r1.push('Nhu cầu ĐK');

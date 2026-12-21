@@ -35,6 +35,7 @@ import {
 import {
   computeKpis,
   detectConflicts,
+  getAudienceStyle,
   isClassModified,
   isHybridClass,
   renumberClassesChronologically,
@@ -206,6 +207,24 @@ function mergeAllocationMapsByUnitMap(allocObj, mergeMap) {
   return next;
 }
 
+const GS_PLTD_OLD_NAME = 'Pháp luật về hoạt động tín dụng, bảo đảm và giải quyết tranh chấp, khởi kiện và thi hành án';
+const GS_PLTD_NEW_NAME = 'Pháp luật về hợp đồng tín dụng, bảo đảm và giải quyết tranh chấp, khởi kiện và thi hành án';
+
+function applyCanonicalClassPatches(classList) {
+  if (!Array.isArray(classList)) return [];
+  return classList.map((c) => {
+    if (!c || c.programCode !== 'GS-PLTD') return c;
+    let next = c;
+    if (c.programName === GS_PLTD_OLD_NAME) {
+      next = { ...next, programName: GS_PLTD_NEW_NAME };
+    }
+    if (c.assignedTeam === 'Tổ 02') {
+      next = { ...next, assignedTeam: 'Tổ 03' };
+    }
+    return next;
+  });
+}
+
 function hydrateProgramDemands(savedDemands, baseDemands, mergeMap = {}) {
   const base = baseDemands || {};
   if (!savedDemands || Object.keys(savedDemands).length === 0) {
@@ -221,6 +240,15 @@ function hydrateProgramDemands(savedDemands, baseDemands, mergeMap = {}) {
       if (bm.audience && !next[pc].audience) next[pc].audience = bm.audience;
       if (bm.mode && !next[pc].mode) next[pc].mode = bm.mode;
       if (bm.assignedTeam && !next[pc].assignedTeam) next[pc].assignedTeam = bm.assignedTeam;
+    }
+  }
+  // Canonical patch for legacy GS-PLTD saved snapshots
+  if (next['GS-PLTD']) {
+    if (next['GS-PLTD'].programName === GS_PLTD_OLD_NAME) {
+      next['GS-PLTD'].programName = GS_PLTD_NEW_NAME;
+    }
+    if (next['GS-PLTD'].assignedTeam === 'Tổ 02') {
+      next['GS-PLTD'].assignedTeam = 'Tổ 03';
     }
   }
   if (hasMerges) {
@@ -283,11 +311,13 @@ function App() {
         if (Array.isArray(parsed.classes) && parsed.classes.length > 0) {
           const teamById = new Map(initialData.classes.map((c) => [c.id, c.assignedTeam]));
           const teamByProg = new Map(initialData.classes.map((c) => [c.programCode, c.assignedTeam]));
-          const hydratedClasses = parsed.classes.map((c) => ({
-            ...c,
-            assignedTeam:
-              c.assignedTeam || teamById.get(c.id) || teamByProg.get(c.programCode) || '100% Giảng viên Agribank',
-          }));
+          const hydratedClasses = applyCanonicalClassPatches(
+            parsed.classes.map((c) => ({
+              ...c,
+              assignedTeam:
+                c.assignedTeam || teamById.get(c.id) || teamByProg.get(c.programCode) || '100% Giảng viên Agribank',
+            }))
+          );
           const { units: hydratedUnits, mergeMap } = hydrateFullUnitsWithMergeMap(parsed.units, initialAllocData.units);
           const dual = hydrateDualAllocations(parsed.allocations, parsed.onlineAllocations, hydratedClasses);
           return {
@@ -467,7 +497,9 @@ function App() {
   const applyFullStatePayload = useCallback(
     (payload, metaObj = null) => {
       if (!payload || !Array.isArray(payload.classes) || payload.classes.length === 0) return;
-      const renumbered = renumberClassesChronologically(payload.classes, { syncBaselineCodes: true });
+      const renumbered = renumberClassesChronologically(applyCanonicalClassPatches(payload.classes), {
+        syncBaselineCodes: true,
+      });
       classesRef.current = renumbered;
       setClasses(renumbered);
       if (Array.isArray(payload.locations) && payload.locations.length > 0) setLocations(payload.locations);
@@ -775,23 +807,123 @@ function App() {
 
   const handleModalSave = useCallback(
     (updatedCls) => {
+      const onlineSet = new Set(locations.filter((l) => l.isOnline).map((l) => l.id));
+      const secStyle = getAudienceStyle(updatedCls.section);
+      const nextSectionTitle = secStyle ? secStyle.label : updatedCls.sectionTitle || '';
+
       if (editingState?.isNew) {
         const newItem = {
           ...updatedCls,
+          sectionTitle: nextSectionTitle,
           id: `NEW-${Date.now()}`,
           isAdded: true,
           original: null,
         };
         commitClasses((prev) => [...prev, newItem], `Đã thêm lớp mới ${newItem.code} tại ${newItem.location}.`);
-      } else {
-        commitClasses(
-          (prev) => prev.map((c) => (c.id === updatedCls.id ? updatedCls : c)),
-          `Đã lưu thay đổi cho lớp ${updatedCls.code}.`
-        );
+        if (isHybridClass(newItem) && !onlineSet.has(newItem.location)) {
+          setOnlineAllocations((prev) => ({ ...prev, [newItem.id]: prev[newItem.id] || {} }));
+        }
+        setEditingState(null);
+        return;
       }
+
+      const prevClasses = classesRef.current;
+      const prevCls = prevClasses.find((c) => c.id === updatedCls.id) || null;
+      const progCode = updatedCls.programCode || prevCls?.programCode || '';
+      const wasHybrid = prevCls ? isHybridClass(prevCls) : false;
+      const nowHybrid = isHybridClass(updatedCls);
+
+      // Propagate program-level metadata to ALL sibling classes of the same program,
+      // EXCEPT 'mode' (Hình thức), location, dates, learners, code, and note which stay per-class!
+      let siblingCount = 0;
+      const patchedList = prevClasses.map((c) => {
+        if (c.id === updatedCls.id) {
+          return {
+            ...updatedCls,
+            sectionTitle: updatedCls.section !== prevCls?.section ? nextSectionTitle : c.sectionTitle || nextSectionTitle,
+          };
+        }
+        if (progCode && c.programCode === progCode) {
+          siblingCount++;
+          return {
+            ...c,
+            programName: updatedCls.programName,
+            assignedTeam: updatedCls.assignedTeam,
+            section: updatedCls.section,
+            sectionTitle: updatedCls.section !== prevCls?.section ? nextSectionTitle : c.sectionTitle || nextSectionTitle,
+            group: updatedCls.group,
+            lecturer: updatedCls.lecturer,
+            audience: updatedCls.audience,
+          };
+        }
+        return c;
+      });
+
+      // Synchronize programDemands immediately so Tab 2 (Phân bổ Tổng thể), Tooltips & Excel exports reflect edits
+      if (progCode) {
+        const progAllocClasses = patchedList.filter(
+          (c) => c.programCode === progCode && !onlineSet.has(c.location)
+        );
+        const anyHyb = progAllocClasses.some((c) => isHybridClass(c));
+        const anyDir = progAllocClasses.some((c) => !isHybridClass(c));
+        const nextProgMode =
+          anyHyb && anyDir
+            ? 'Kết hợp & Trực tiếp'
+            : anyHyb
+            ? 'Kết hợp'
+            : progAllocClasses.length > 0
+            ? 'Trực tiếp'
+            : updatedCls.mode;
+        const learnersChanged = prevCls && Number(prevCls.learners) !== Number(updatedCls.learners);
+        const nextTargetTotal = progAllocClasses.reduce((s, c) => s + (Number(c.learners) || 0), 0);
+
+        setProgramDemands((prevDem) => {
+          const curPm = prevDem[progCode];
+          if (!curPm && progAllocClasses.length === 0) return prevDem;
+          return {
+            ...prevDem,
+            [progCode]: {
+              ...(curPm || {
+                programCode: progCode,
+                hasMau04: false,
+                rawTotal: 0,
+                demands: {},
+              }),
+              programName: updatedCls.programName,
+              assignedTeam: updatedCls.assignedTeam,
+              section: updatedCls.section,
+              audience: updatedCls.audience,
+              mode: nextProgMode,
+              ...(learnersChanged && nextTargetTotal > 0 ? { targetTotal: nextTargetTotal } : {}),
+            },
+          };
+        });
+      }
+
+      // Synchronize Online allocation column when this class switches between Kết hợp <-> Trực tiếp
+      let modeNote = '';
+      if (wasHybrid && !nowHybrid) {
+        setOnlineAllocations((prev) => {
+          if (!prev || !(updatedCls.id in prev)) return prev;
+          const next = { ...prev };
+          delete next[updatedCls.id];
+          return next;
+        });
+        modeNote = ' • Đã ẩn cột Trực tuyến bên Phân bổ';
+      } else if (!wasHybrid && nowHybrid && !onlineSet.has(updatedCls.location)) {
+        setOnlineAllocations((prev) => ({
+          ...prev,
+          [updatedCls.id]: (prev && prev[updatedCls.id]) || {},
+        }));
+        modeNote = ' • Đã tự động thêm cột Trực tuyến bên Phân bổ';
+      }
+
+      const syncNote =
+        siblingCount > 0 ? ` (đồng bộ thông tin CT sang cả ${siblingCount + 1} lớp ${progCode})` : '';
+      commitClasses(patchedList, `Đã lưu ${updatedCls.code}${syncNote}${modeNote}.`);
       setEditingState(null);
     },
-    [editingState, commitClasses]
+    [editingState, locations, commitClasses]
   );
 
   const handleModalDelete = useCallback(

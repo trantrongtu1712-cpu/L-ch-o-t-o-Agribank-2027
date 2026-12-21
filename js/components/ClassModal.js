@@ -145,6 +145,11 @@ export function ClassModal({
   const canAllocate = !isNew && !isOnlineLoc && !isExcludedProgram;
   const strictAreasForLoc = form ? STRICT_LOC_AREAS[form.location] || null : null;
   const isHybrid = form ? isHybridClass(form) : false;
+  const wasHybridOrig = cls ? isHybridClass(cls) : false;
+  const siblingCount = useMemo(() => {
+    if (isNew || !cls || !form?.programCode) return 0;
+    return allClasses.filter((c) => c.id !== cls.id && c.programCode === form.programCode).length;
+  }, [isNew, cls, form, allClasses]);
   const classAllocMap = (cls && allocations[cls.id]) || {};
   const classOnlineMap = (cls && isHybrid && onlineAllocations[cls.id]) || {};
   const directTotal = cls ? getClassAllocatedTotal(allocations, cls.id) : 0;
@@ -855,6 +860,22 @@ export function ClassModal({
                 <option value="Kết hợp (Hội thảo chuyên đề)">Kết hợp (Hội thảo chuyên đề)</option>
                 <option value="Trực tiếp (Hội nghị chuyên đề)">Trực tiếp (Hội nghị chuyên đề)</option>
               </select>
+              ${!isNew &&
+                !isOnlineLoc &&
+                isHybrid !== wasHybridOrig &&
+                html`
+                  <div
+                    className=${`mt-1 text-[10.5px] font-semibold px-2 py-1 rounded-md border ${
+                      isHybrid
+                        ? 'bg-cyan-50 border-cyan-200 text-cyan-900'
+                        : 'bg-amber-50 border-amber-200 text-amber-900'
+                    }`}
+                  >
+                    ${isHybrid
+                      ? '🌐 Khi lưu: tự động thêm cột học Trực tuyến cho riêng lớp này bên Phân bổ.'
+                      : '🏫 Khi lưu: ẩn cột học Trực tuyến của riêng lớp này bên Phân bổ (các lớp khác giữ nguyên).'}
+                  </div>
+                `}
             </div>
           </div>
 
@@ -910,13 +931,22 @@ export function ClassModal({
             </div>
           </div>
 
-          ${form.audience &&
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Đối tượng tham gia</label>
+            <textarea
+              rows="2"
+              value=${form.audience}
+              onInput=${(e) => updateField('audience', e.target.value)}
+              placeholder="Đối tượng tham gia theo Phụ lục I..."
+              className="w-full px-3 py-2 text-xs bg-slate-50 focus:bg-white border border-slate-200 focus:border-[#AE1C3F] rounded-lg text-slate-700 focus:outline-none"
+            ></textarea>
+          </div>
+
+          ${!isNew &&
+            siblingCount > 0 &&
             html`
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Đối tượng tham gia</label>
-                <div className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-600 max-h-20 overflow-y-auto">
-                  ${form.audience}
-                </div>
+              <div className="px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-sky-900 leading-snug">
+                🔄 <strong>Đồng bộ chương trình (${siblingCount + 1} lớp ${form.programCode}):</strong> Khi lưu, thay đổi về <strong>Tên chương trình, Tổ phụ trách, Nhóm đối tượng, Phân nhóm, Giảng viên & Đối tượng</strong> sẽ tự động cập nhật cho tất cả các lớp cùng mã và bảng Phân bổ. Riêng <strong>Hình thức, Địa điểm, Thời gian & Số HV</strong> chỉ áp dụng cho lớp <strong>${form.code}</strong>.
               </div>
             `}
 

@@ -88,14 +88,27 @@ export function AllocationMatrixView({
           0
         );
         const totalAllocated = totalDirect + totalOnline;
-        const audienceDetail = pm.audience || sortedCls[0].audience || '';
+        const liveName = sortedCls[0].programName || pm.programName || pc;
+        const liveSection = sortedCls[0].section || pm.section;
+        const liveTeam = sortedCls[0].assignedTeam || pm.assignedTeam || '100% Giảng viên Agribank';
+        const audienceDetail = sortedCls[0].audience || pm.audience || '';
+        const hasHybrid = sortedCls.some((c) => isHybridClass(c));
+        const hasDirect = sortedCls.some((c) => !isHybridClass(c));
+        const liveMode =
+          hasHybrid && hasDirect
+            ? 'Kết hợp & Trực tiếp'
+            : hasHybrid
+            ? 'Kết hợp'
+            : 'Trực tiếp';
         const locationsList = Array.from(new Set(sortedCls.map((c) => c.location)));
         return {
           ...pm,
+          programName: liveName,
+          section: liveSection,
           audience: audienceDetail,
-          mode: pm.mode || sortedCls[0].mode || '',
-          assignedTeam: pm.assignedTeam || sortedCls[0].assignedTeam || '100% Giảng viên Agribank',
-          durationLabel: pm.durationLabel || sortedCls[0].durationLabel || '',
+          mode: liveMode,
+          assignedTeam: liveTeam,
+          durationLabel: sortedCls[0].durationLabel || pm.durationLabel || '',
           locationsList,
           hasHN: locationsList.includes('Hà Nội'),
           hasHCM: locationsList.includes('HCM'),
@@ -103,8 +116,11 @@ export function AllocationMatrixView({
           totalDirect,
           totalOnline,
           totalAllocated,
-          isHybrid: sortedCls.some((c) => isHybridClass(c)),
-          maxPerUnit: pm.maxPerUnit || (isHeadOnlyProgram(pm, sortedCls[0]) ? 1 : null),
+          hasHybrid,
+          hasDirect,
+          isHybrid: hasHybrid,
+          isMixedMode: hasHybrid && hasDirect,
+          maxPerUnit: pm.maxPerUnit || (isHeadOnlyProgram({ ...pm, audience: audienceDetail }, sortedCls[0]) ? 1 : null),
         };
       })
       .sort((a, b) => (a.section !== b.section ? a.section.localeCompare(b.section) : a.programCode.localeCompare(b.programCode)));
@@ -116,8 +132,8 @@ export function AllocationMatrixView({
     let directClasses = 0;
     let hybridClasses = 0;
     for (const p of allPrograms) {
-      if (p.isHybrid) hybridProgs++;
-      else directProgs++;
+      if (p.hasHybrid) hybridProgs++;
+      if (p.hasDirect) directProgs++;
       for (const c of p.classes) {
         if (isHybridClass(c)) hybridClasses++;
         else directClasses++;
@@ -131,8 +147,8 @@ export function AllocationMatrixView({
     const q = progSearch.trim().toLowerCase();
     return allPrograms.filter((p) => {
       if (sectionFilter !== 'ALL' && p.section !== sectionFilter) return false;
-      if (modeFilter === 'hybrid' && !p.isHybrid) return false;
-      if (modeFilter === 'direct' && p.isHybrid) return false;
+      if (modeFilter === 'hybrid' && !p.hasHybrid) return false;
+      if (modeFilter === 'direct' && !p.hasDirect) return false;
       if (onlyMau04 && !p.hasMau04) return false;
       if (q && !`${p.programCode} ${p.programName}`.toLowerCase().includes(q)) return false;
       return true;
@@ -908,8 +924,11 @@ export function AllocationMatrixView({
                             >
                               ${prog.programCode}
                             </span>
-                            ${prog.isHybrid &&
-                              html`<span className="px-1 py-0.2 rounded bg-cyan-200 text-cyan-950 text-[9px] font-extrabold">🌐KH</span>`}
+                            ${prog.isMixedMode
+                              ? html`<span className="px-1 py-0.2 rounded bg-cyan-100 text-cyan-950 border border-cyan-400 text-[9px] font-extrabold" title="Chương trình có cả lớp Kết hợp và lớp Trực tiếp">🌐KH+TT</span>`
+                              : prog.isHybrid
+                              ? html`<span className="px-1 py-0.2 rounded bg-cyan-200 text-cyan-950 text-[9px] font-extrabold">🌐KH</span>`
+                              : null}
                             ${prog.maxPerUnit === 1 &&
                               html`<span className="px-1 py-0.2 rounded bg-purple-100 text-purple-900 border border-purple-300 text-[9px] font-extrabold" title="Đối tượng chỉ gồm Trưởng đơn vị — mỗi đơn vị tối đa 1 học viên">👤 ≤1/ĐV</span>`}
                             ${!prog.hasMau04 &&
